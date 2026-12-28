@@ -646,6 +646,9 @@ function writePrefs(patch) {
   const next = { ...readPrefs() };
   if (Number.isFinite(Number(patch?.stardust))) next.stardust = Math.max(0, Math.min(1e7, Math.floor(Number(patch.stardust))));
   if (patch?.studioPaper === 'dark' || patch?.studioPaper === 'light') next.studioPaper = patch.studioPaper;
+  if (typeof patch?.autoSwitchByModel === 'boolean') next.autoSwitchByModel = patch.autoSwitchByModel;
+  if (typeof patch?.activeElement === 'string' && /^[a-z0-9-]+$/i.test(patch.activeElement)) next.activeElement = patch.activeElement;
+  if (typeof patch?.lastAutoElement === 'string' && /^[a-z0-9-]+$/i.test(patch.lastAutoElement)) next.lastAutoElement = patch.lastAutoElement;
   if (Array.isArray(patch?.webLinks)) {
     next.webLinks = patch.webLinks.slice(0, 8).map(l => ({
       name: String(l?.name || '').trim().slice(0, 20),
