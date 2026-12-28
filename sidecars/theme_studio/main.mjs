@@ -1,9 +1,12 @@
 import {
   copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync
 } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
+import { buildAstroSvgGroup } from './astro.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '../..');
@@ -12,6 +15,9 @@ const ASSETS_DIR = join(PLUGIN_ROOT, 'assets');
 const WALLPAPERS_DIR = join(ASSETS_DIR, 'wallpapers');
 const THUMBS_DIR = join(WALLPAPERS_DIR, 'thumbs');
 const GALLERY_MANIFEST = join(ASSETS_DIR, 'wallpapers.json');
+const RUNTIME_DIR = join(PLUGIN_ROOT, '.runtime');
+const PREFS_FILE = join(RUNTIME_DIR, 'prefs.json');
+mkdirSync(RUNTIME_DIR, { recursive: true });
 
 mkdirSync(THEMES_DIR, { recursive: true });
 mkdirSync(WALLPAPERS_DIR, { recursive: true });
@@ -499,6 +505,7 @@ function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg }) {
     </g>
   </g>
   <ellipse class="breathe" cx="450" cy="862" rx="435" ry="125" fill="url(#dcc-glow)"/>
+  ${buildAstroSvgGroup({ x: 34, y: 770, px: 3, visor: p, accent: a, cls: 'dccastro' })}
   ${[160, 290, 420, 560, 700, 810].map((x, i) => `
     <g class="rise" style="animation-duration:${10 + i * 1.4}s;animation-delay:${-i * 2.3}s">
       <circle cx="${x}" cy="792" r="2.2" fill="${i % 2 === 0 ? p : a}" fill-opacity="0.64"/>
@@ -552,6 +559,76 @@ function saveUploadedAsset({ prefix, id, upload, effect, palette }) {
   const rel = `assets/${prefix}-${id}${ext}`;
   writeAtomic(join(PLUGIN_ROOT, rel), rawBuf);
   return rel;
+}
+
+/* ---------- Usage radar via the official Antigravity CLI (`agy usage --json`) ---------- */
+const USAGE_TTL_MS = 3 * 60 * 1000;
+let usageCache = null;
+let usageInflight = null;
+const BUCKET_LABELS = { 'gemini-weekly': '每周额度', 'gemini-5h': '5 小时额度', '3p-weekly': '每周额度', '3p-5h': '5 小时额度' };
+const GROUP_LABELS = { 'Gemini Models': 'Gemini 系列', 'Claude and GPT models': 'Claude / GPT 系列' };
+
+function resolveAgy() {
+  const win = process.platform === 'win32';
+  const name = win ? 'agy.exe' : 'agy';
+  const dirs = String(process.env.PATH || process.env.Path || '').split(win ? ';' : ':').filter(Boolean);
+  const extra = win
+    ? [join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'agy', 'bin')]
+    : [join(homedir(), '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin'];
+  for (const dir of [...extra, ...dirs]) {
+    const p = join(dir.replace(/^"+|"+$/g, ''), name);
+    try { if (statSync(p).isFile()) return p; } catch {}
+  }
+  return null;
+}
+
+function runAgyUsage(exe) {
+  return new Promise(res => {
+    execFile(exe, ['usage', '--json'], { timeout: 25000, windowsHide: true, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err && !stdout) return res({ error: String(stderr || err.message || 'agy usage failed').trim().slice(0, 300) });
+      try { res({ json: JSON.parse(String(stdout).trim()) }); } catch { res({ error: 'agy 输出无法解析' }); }
+    });
+  });
+}
+
+async function readUsage(force) {
+  const now = Date.now();
+  if (!force && usageCache && now - usageCache.updatedAt < USAGE_TTL_MS) return usageCache;
+  if (usageInflight) return usageInflight;
+  usageInflight = (async () => {
+    const exe = resolveAgy();
+    if (!exe) return { installed: false, available: false, updatedAt: Date.now() };
+    const { json, error } = await runAgyUsage(exe);
+    const groupsRaw = json?.command?.data?.groups;
+    if (json?.status !== 'SUCCESS' || !Array.isArray(groupsRaw)) {
+      return { installed: true, available: false, error: error || json?.error || '未登录或暂不可用', updatedAt: Date.now() };
+    }
+    const groups = groupsRaw.map(gr => ({
+      name: GROUP_LABELS[gr?.name] || String(gr?.name || '模型'),
+      buckets: (Array.isArray(gr?.buckets) ? gr.buckets : [])
+        .filter(b => b && b.disabled !== true && Number.isFinite(b.remaining_fraction))
+        .map(b => ({
+          id: String(b.id || ''),
+          label: BUCKET_LABELS[b.id] || String(b.name || b.id || '额度'),
+          fraction: Math.max(0, Math.min(1, b.remaining_fraction)),
+          resetTime: typeof b.reset_time === 'string' ? b.reset_time : null
+        }))
+    })).filter(gr => gr.buckets.length);
+    usageCache = { installed: true, available: groups.length > 0, groups, updatedAt: Date.now() };
+    return usageCache;
+  })();
+  try { return await usageInflight; } finally { usageInflight = null; }
+}
+
+/* ---------- Tiny persisted prefs (stardust counter etc.) ---------- */
+function readPrefs() {
+  try { return JSON.parse(readFileSync(PREFS_FILE, 'utf8')); } catch { return {}; }
+}
+function writePrefs(patch) {
+  const next = { ...readPrefs() };
+  if (Number.isFinite(Number(patch?.stardust))) next.stardust = Math.max(0, Math.min(1e7, Math.floor(Number(patch.stardust))));
+  writeAtomic(PREFS_FILE, JSON.stringify(next, null, 2));
+  return next;
 }
 
 function listState() {
@@ -904,6 +981,11 @@ const app = new SidecarApp();
 app.page('/', staticFile('./index.html'));
 app.api('/styles.css', staticFile('./styles.css'), 'GET');
 app.api('/app.js', staticFile('./app.js'), 'GET');
+app.api('/fx.js', staticFile('./fx.js'), 'GET');
+app.api('/companion.js', staticFile('./companion.js'), 'GET');
+app.api('/api/usage', async data => jsonResponse(await readUsage(data?.force === '1' || data?.force === true)), 'GET');
+app.api('/api/prefs', () => jsonResponse(readPrefs()), 'GET');
+app.api('/api/prefs', data => jsonResponse(writePrefs(data)), 'POST');
 app.api('/api/state', () => jsonResponse(listState()), 'GET');
 app.api('/api/theme/preview', data => jsonResponse(getThemePreview(data)), 'POST');
 app.api('/api/theme/save', data => saveTheme(data), 'POST');

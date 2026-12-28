@@ -68,6 +68,7 @@
     if (seeds.primary) root.setProperty('--studio-accent', seeds.primary);
     if (seeds.primaryForeground) root.setProperty('--studio-accent-fg', seeds.primaryForeground);
     if (seeds.link) root.setProperty('--studio-accent2', seeds.link);
+    window.StudioEmit?.('theme-colors', seeds);
   }
 
   function flashEl(el) {
@@ -86,16 +87,19 @@
     flashEl(el);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
+    const kind = isErr ? 'error' : String(msg).startsWith('✓') ? 'success' : 'info';
+    window.StudioEmit?.('toast', { kind, msg });
   }
+  window.StudioToast = showToast;
 
+  const TABS = ['cockpit', 'gallery', 'editor'];
   function switchTab(tab) {
-    $('tab-gallery').classList.toggle('active', tab === 'gallery');
-    $('tab-editor').classList.toggle('active', tab === 'editor');
-    $('panel-gallery').hidden = tab !== 'gallery';
-    $('panel-editor').hidden = tab !== 'editor';
+    for (const t of TABS) {
+      $('tab-' + t).classList.toggle('active', t === tab);
+      $('panel-' + t).hidden = t !== tab;
+    }
   }
-  $('tab-gallery').onclick = () => switchTab('gallery');
-  $('tab-editor').onclick = () => switchTab('editor');
+  for (const t of TABS) $('tab-' + t).onclick = () => switchTab(t);
 
   function hexLum(hex) {
     const clean = String(hex || '').replace('#', '');
@@ -281,6 +285,8 @@
         if (wp?.palette?.seeds && $('gallery-sync-palette').checked) {
           applyStudioLiveColors(wp.palette.seeds);
         }
+        window.StudioEmit?.('wallpaper-select', wp);
+        window.FX?.burst(window.FX.lastPoint.x, window.FX.lastPoint.y, { count: 12, power: 0.6 });
       };
     });
 
@@ -323,6 +329,7 @@
     const themeId = $('gallery-target-theme').value;
     if (!wp || !themeId) return;
     if (clickedBtn) clickedBtn.disabled = true;
+    window.StudioEmit?.('busy', { label: surface === 'chat' ? '铺设聊天底图' : '曲率跃迁壁纸' });
     try {
       let svgUpload = null;
       if (surface === 'home-svg' && !wp.animatedSvg && wp.thumbDataUrl) {

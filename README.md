@@ -32,6 +32,11 @@ An open-source **Google Antigravity** plugin bundling **4K Ultra-HD sci-fi & cyb
   | 07 | **Gemini · Helium** | Light | `02 He` Calm dove-gray & aurora blue — from *Gemini-chan Elements* |
 
 - **Built-In Sidebar "DIY 主题工坊" (4K Wallpaper Gallery + Theme Editor)**:
+  - **🚀 Cockpit (new in v1.2)**:
+    - **Original pixel companion "Xiao Qidian"**: floats, blinks, wanders and naps; poke it to make it hop, drop hearts and collect stardust levels. While applying wallpapers it shows a Claude-Code-style `✻ Warping… 1.2s` spinner, cheers on success and sulks on errors. Its visor follows your theme, and it also appears in the main-window wallpapers and chat column of the 4 cyber themes.
+    - **📡 Usage radar**: live Gemini and Claude/GPT weekly + 5-hour quotas with reset countdowns via the official `agy usage --json` (requires the [Antigravity CLI](https://antigravity.google/docs/install)).
+    - **✨ Gemini web side-by-side**: opens Gemini in an Antigravity built-in browser tab next to your conversation (sign in with your own account), plus a quick "relay" box to copy a prompt to Gemini or send it to the current Antigravity conversation.
+    - **Tactile feedback**: springy presses, ripples and synthesized sounds on every button, pixel confetti on success, a micro-shake on errors; sound and particles can be toggled.
   - **🖼️ 4K Wallpaper Gallery (`assets/wallpapers/`)**: Store unlimited `3840×2160` 4K WebP wallpapers (up to 4 MiB each, bypassing the 32-theme preset cap). Click any thumbnail to **hot-swap your active theme's Home or Chat wallpaper in 1 click** — either as **native 4K raster** or **wrapped in a CSS-animated SVG overlay** — with optional 1-click palette sync.
   - **Drag & Drop Local 4K Importer**: Drop any local PNG/JPG/WebP into the sidebar to auto-encode a crisp 4K WebP + fast thumbnail directly into your library.
   - **🎨 Full Palette & Theme Editor**: Create, clone, edit, or delete themes (up to 32 presets), tune 8 core colors with real-time **WCAG AA contrast checks**, and adjust Home/Chat opacity with live hot reload.

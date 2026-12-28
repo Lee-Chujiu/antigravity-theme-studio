@@ -16,15 +16,65 @@
         <p class="subtitle">4K 超清壁纸库 · 多主题集合体 · 实时预览</p>
       </div>
       <div class="tab-switch">
-        <button id="tab-gallery" class="tab-btn active" type="button">🖼️ 4K 壁纸库</button>
-        <button id="tab-editor" class="tab-btn" type="button">🎨 主题编辑</button>
+        <button id="tab-cockpit" class="tab-btn active" type="button">🚀 驾驶舱</button>
+        <button id="tab-gallery" class="tab-btn" type="button">🖼️ 壁纸库</button>
+        <button id="tab-editor" class="tab-btn" type="button">🎨 编辑</button>
       </div>
     </header>
 
     <div id="toast" class="toast" hidden></div>
 
+    <!-- ==================== TAB 0: COCKPIT ==================== -->
+    <div id="panel-cockpit" class="panel-stack">
+      <section class="card astro-card">
+        <div class="section-head">
+          <h2>小奇点 · 像素伙伴</h2>
+          <span id="stardust-chip" class="stardust-chip" title="戳宇航员、换壁纸都会掉星尘">✦ <strong id="stardust-count">0</strong> <em id="stardust-level">Lv.1</em></span>
+        </div>
+        <div id="astro-stage" class="astro-stage">
+          <canvas id="astro-canvas"></canvas>
+          <div id="astro-bubble" class="astro-bubble" hidden></div>
+          <div class="stardust-track"><div id="stardust-bar" class="stardust-fill"></div></div>
+        </div>
+        <div class="preset-chips">
+          <button id="chip-wave" class="preset-chip" type="button">👋 打个招呼</button>
+          <button id="chip-sound" class="preset-chip" type="button">🔊 音效开</button>
+          <button id="chip-particles" class="preset-chip" type="button">✨ 粒子开</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>📡 用量雷达</h2>
+          <div class="mini-actions">
+            <span id="usage-status" class="muted-mini">读取中…</span>
+            <button id="btn-usage-refresh" class="btn btn-ghost btn-xs" type="button">↻ 刷新</button>
+          </div>
+        </div>
+        <div id="usage-body" class="usage-body"><div class="usage-empty">正在通过官方 agy CLI 读取额度…</div></div>
+      </section>
+
+      <section class="card gemini-card">
+        <div class="section-head">
+          <h2>✨ Gemini 网页版 · 并排聊天</h2>
+          <span class="tag-pill">用你自己的账号</span>
+        </div>
+        <button id="btn-gemini-pane" class="btn btn-primary btn-full btn-glow" type="button">🔐 登录 / 打开 Gemini（右侧并排标签）</button>
+        <button id="btn-gemini-ext" class="btn btn-ghost btn-full" type="button">↗ 在系统浏览器打开 Gemini</button>
+        <label class="field">
+          <span>快速传话筒：一句话带去 Gemini，或直接丢给反重力</span>
+          <textarea id="bridge-input" rows="3" placeholder="比如：帮我解释一下这段报错 / 把这段 Gemini 的回答交给反重力去改代码…"></textarea>
+        </label>
+        <div class="dock-buttons">
+          <button id="btn-bridge-gemini" class="btn btn-action" type="button">📋 复制并去 Gemini 问</button>
+          <button id="btn-bridge-agy" class="btn btn-action" type="button">📤 发给当前反重力对话</button>
+        </div>
+        <p class="host-tip">💡 Google 禁止网页版被嵌进插件面板，所以它会在 Antigravity 右侧<strong>另开一个内置浏览器标签</strong>，和你的反重力对话并排；如果内置标签里 Google 拒绝登录，就点「系统浏览器打开」。</p>
+      </section>
+    </div>
+
     <!-- ==================== TAB 1: 4K WALLPAPER GALLERY ==================== -->
-    <div id="panel-gallery" class="panel-stack">
+    <div id="panel-gallery" class="panel-stack" hidden>
       <section class="card">
         <div class="section-head">
           <h2>快捷换壁纸目标主题</h2>
@@ -237,6 +287,8 @@
     </div>
   </main>
 
+  <script src="/fx.js"></script>
+  <script src="/companion.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
