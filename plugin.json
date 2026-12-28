@@ -1,8 +1,8 @@
 {
   "name": "antigravity-theme-studio",
   "displayName": "Antigravity Theme Studio · 4K 主题工坊",
-  "version": "2.0.0",
-  "description": "All-in-one Antigravity theme & wallpaper studio featuring a Claude-inspired hand-drawn editorial UI with stepped stop-motion animations, 12 WCAG-AA themes (including Gemini-chan Elements), 8 curated 4K Spotlight wallpapers with story cards, an open Mascot & Desktop Studio (presets, 12x12 2-frame pixel painter, custom image upload), live usage radar, and a dual-mode Web Account + direct API micro-chat hub.",
+  "version": "2.2.0",
+  "description": "All-in-one Antigravity theme & wallpaper studio featuring a compact warm-paper hand-inked editorial UI, 38-frame stepped stop-motion Desk Fox companion with live Agent sync & Focus Pomodoro, bespoke Analog Dial + Woodblock Quota Instrument, 12 WCAG-AA themes with rich layered Chat wallpapers, 8 curated 4K Spotlight wallpapers, Open Mascot Studio, and a Web / API / Scratchpad workspace.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Lee-Chujiu",

@@ -86,9 +86,12 @@
   let currentAnim = 'idle';
   let agentRunning = false;
   let agentWorkPhase = 'coding';
+  let focusRunning = false;
 
   function restingAnim() {
-    return agentRunning ? agentWorkPhase : 'idle';
+    if (agentRunning) return agentWorkPhase;
+    if (focusRunning) return 'coding';
+    return 'idle';
   }
 
   function setMascotAnim(state, durationMs = 0) {
@@ -217,7 +220,7 @@
     fPos.y += dy * 0.28;
     if (Math.abs(dx) > 2.8) fPos.face = dx > 0 ? 1 : -1;
     const tilt = Math.max(-13, Math.min(13, -fPos.vx * 0.55));
-    follower.style.transform = `translate3d(${(fPos.x - 51).toFixed(1)}px, ${(fPos.y - 10).toFixed(1)}px, 0)`;
+    follower.style.transform = `translate3d(${(fPos.x - 44).toFixed(1)}px, ${(fPos.y - 9).toFixed(1)}px, 0)`;
     if (followerInner) {
       followerInner.style.transform = `rotate(${tilt.toFixed(1)}deg) scaleX(${fPos.face})`;
     }
@@ -247,7 +250,7 @@
     fPos.y = fPos.ty = clientY;
     fPos.vx = 0;
     follower.hidden = false;
-    follower.style.transform = `translate3d(${(clientX - 51).toFixed(1)}px, ${(clientY - 10).toFixed(1)}px, 0)`;
+    follower.style.transform = `translate3d(${(clientX - 44).toFixed(1)}px, ${(clientY - 9).toFixed(1)}px, 0)`;
     if (astroStage) astroStage.classList.add('is-clinging');
     if (dropBtn) dropBtn.hidden = false;
     renderClingToggle();
@@ -572,23 +575,166 @@
   }
 
   /* =====================================================================
-   *  DUAL-MODE CHAT HUB (ACCOUNT WEB LOGIN + DIRECT API MICRO-CHAT)
-   *  All button IDs, event bindings, and postMessage calls preserved
+   *  QUIET FOCUS POMODORO TIMER (25m / 15m / 5m)
+   *  Wall-clock accurate, Desk Fox studies beside you & celebrates on finish
    * ===================================================================== */
-  if ($('chat-tab-web')) {
-    $('chat-tab-web').onclick = () => {
-      $('chat-tab-web').classList.add('active');
-      $('chat-tab-api').classList.remove('active');
-      $('chat-panel-web').hidden = false;
-      $('chat-panel-api').hidden = true;
+  const FOCUS_PRESETS = [25, 15, 5];
+  let focusPresetIdx = 0;
+  let focusEndAt = 0;
+  let focusTickTimer = 0;
+
+  function renderFocusButton() {
+    const btn = $('btn-focus-timer'), txt = $('focus-timer-text');
+    if (!btn || !txt) return;
+    btn.classList.toggle('is-focus-running', focusRunning);
+    btn.classList.toggle('active', focusRunning);
+    if (!focusRunning) {
+      txt.textContent = `专注 ${FOCUS_PRESETS[focusPresetIdx]}m`;
+      return;
+    }
+    const remSec = Math.max(0, Math.ceil((focusEndAt - Date.now()) / 1000));
+    const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+    const ss = String(remSec % 60).padStart(2, '0');
+    txt.textContent = `${mm}:${ss}`;
+  }
+
+  function stopFocus(completed = false) {
+    focusRunning = false;
+    clearInterval(focusTickTimer);
+    focusTickTimer = 0;
+    renderFocusButton();
+    if (completed) {
+      FX.sound('level');
+      addDust(5);
+      setMascotAnim('wave', 1375);
+      say('专注时间到，起身喝口水歇两分钟吧。', 3600);
+      toast('已完成一轮专注，获得 +5 星尘');
+    } else {
+      setMascotAnim(restingAnim());
+      say('暂停专注，随时再开始。', 1800);
+    }
+  }
+
+  function startFocus() {
+    const mins = FOCUS_PRESETS[focusPresetIdx];
+    focusRunning = true;
+    focusEndAt = Date.now() + mins * 60 * 1000;
+    if (isClinging) releaseCling(true);
+    setMascotAnim('coding');
+    FX.sound('select');
+    say(`开始 ${mins} 分钟专注，我陪你敲代码。`, 2400);
+    renderFocusButton();
+    clearInterval(focusTickTimer);
+    focusTickTimer = setInterval(() => {
+      if (!focusRunning) return;
+      if (Date.now() >= focusEndAt) stopFocus(true);
+      else renderFocusButton();
+    }, 1000);
+  }
+
+  if ($('btn-focus-timer')) {
+    $('btn-focus-timer').onclick = () => {
+      if (focusRunning) stopFocus(false);
+      else startFocus();
+    };
+    $('btn-focus-timer').oncontextmenu = e => {
+      e.preventDefault();
+      if (focusRunning) return;
+      focusPresetIdx = (focusPresetIdx + 1) % FOCUS_PRESETS.length;
+      renderFocusButton();
+      FX.sound('select');
+      say(`已切换专注时长：${FOCUS_PRESETS[focusPresetIdx]} 分钟。`, 1600);
     };
   }
-  if ($('chat-tab-api')) {
-    $('chat-tab-api').onclick = () => {
-      $('chat-tab-api').classList.add('active');
-      $('chat-tab-web').classList.remove('active');
-      $('chat-panel-api').hidden = false;
-      $('chat-panel-web').hidden = true;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && focusRunning) {
+      if (Date.now() >= focusEndAt) stopFocus(true);
+      else renderFocusButton();
+    }
+  });
+
+  /* =====================================================================
+   *  1-CLICK SHUFFLE 4K WALLPAPER FROM COCKPIT
+   * ===================================================================== */
+  if ($('btn-shuffle-4k')) {
+    $('btn-shuffle-4k').onclick = () => {
+      if (!galleryList.length) return;
+      let nextIdx = (currentStoryIndex + 1) % galleryList.length;
+      if (galleryList.length > 1) {
+        const choices = galleryList.map((_, i) => i).filter(i => i !== currentStoryIndex);
+        nextIdx = choices[Math.floor(Math.random() * choices.length)];
+      }
+      renderStoryCard(nextIdx);
+      const wp = galleryList[nextIdx];
+      if (wp) {
+        FX.sound('whoosh');
+        window.StudioEmit('spotlight-apply', wp.id);
+      }
+    };
+  }
+
+  /* =====================================================================
+   *  DUAL-MODE CHAT HUB + POCKET INK SCRATCHPAD (WEB / API / NOTES)
+   *  All button IDs, event bindings, and postMessage calls preserved
+   * ===================================================================== */
+  function switchWorkspaceTab(mode) {
+    const map = { web: ['chat-tab-web', 'chat-panel-web'], api: ['chat-tab-api', 'chat-panel-api'], notes: ['chat-tab-notes', 'chat-panel-notes'] };
+    for (const [k, [tabId, panelId]] of Object.entries(map)) {
+      $(tabId)?.classList.toggle('active', k === mode);
+      if ($(panelId)) $(panelId).hidden = k !== mode;
+    }
+  }
+  if ($('chat-tab-web')) $('chat-tab-web').onclick = () => switchWorkspaceTab('web');
+  if ($('chat-tab-api')) $('chat-tab-api').onclick = () => switchWorkspaceTab('api');
+  if ($('chat-tab-notes')) $('chat-tab-notes').onclick = () => switchWorkspaceTab('notes');
+
+  // Pocket Ink Scratchpad persistence (localStorage)
+  const NOTES_KEY = 'agy_studio_scratchpad_v1';
+  function syncNotesCount() {
+    const val = $('notes-input')?.value || '';
+    if ($('notes-count')) $('notes-count').textContent = `${val.length} 字 · 自动存于本机`;
+  }
+  if ($('notes-input')) {
+    try { $('notes-input').value = localStorage.getItem(NOTES_KEY) || ''; } catch {}
+    syncNotesCount();
+    $('notes-input').addEventListener('input', () => {
+      try { localStorage.setItem(NOTES_KEY, $('notes-input').value); } catch {}
+      syncNotesCount();
+    });
+  }
+  if ($('btn-notes-todo')) {
+    $('btn-notes-todo').onclick = () => {
+      const el = $('notes-input');
+      if (!el) return;
+      const prefix = el.value && !el.value.endsWith('\n') ? '\n' : '';
+      el.value += `${prefix}[ ] `;
+      try { localStorage.setItem(NOTES_KEY, el.value); } catch {}
+      syncNotesCount();
+      el.focus();
+    };
+  }
+  if ($('btn-notes-clear')) {
+    $('btn-notes-clear').onclick = () => {
+      if (!$('notes-input')) return;
+      $('notes-input').value = '';
+      try { localStorage.removeItem(NOTES_KEY); } catch {}
+      syncNotesCount();
+      toast('已清空便签');
+    };
+  }
+  if ($('btn-notes-copy')) {
+    $('btn-notes-copy').onclick = async () => {
+      const text = $('notes-input')?.value.trim();
+      if (!text) { FX.shake($('notes-input')); FX.sound('error'); return; }
+      const ok = await copyText(text);
+      toast(ok ? '已复制便签内容' : '复制失败', !ok);
+    };
+  }
+  if ($('btn-notes-agy')) {
+    $('btn-notes-agy').onclick = async e => {
+      const text = $('notes-input')?.value.trim();
+      if (!text) { FX.shake($('notes-input')); FX.sound('error'); return; }
+      await forwardToAntigravity(text, e.currentTarget);
     };
   }
 
@@ -1001,46 +1147,188 @@
   }
 
   /* =====================================================================
-   *  USAGE RADAR (agy usage --json) — triggers 「小奇点」 peek animation
+   *  USAGE DRAFTING INSTRUMENT (agy usage --json)
+   *  Bespoke hand-drawn semi-circular analog dial + 10-block woodblock meter
+   *  Zero vertical bloat (~110px tall), pace insights & 1-click group toggle
    * ===================================================================== */
-  function fmtReset(iso) {
-    if (!iso) return '';
+  let lastUsageData = null;
+  let activeUsageGroupIdx = 0;
+
+  function fmtResetShort(iso) {
+    if (!iso) return '—';
     const ms = Date.parse(iso) - Date.now();
-    if (!Number.isFinite(ms)) return '';
+    if (!Number.isFinite(ms)) return '—';
     if (ms <= 0) return '即将重置';
     const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
-    if (h >= 24) return `${Math.floor(h / 24)} 天 ${h % 24} 小时后重置`;
-    return h >= 1 ? `${h} 小时 ${m} 分后重置` : `${m} 分钟后重置`;
+    if (h >= 24) return `${Math.floor(h / 24)}天${h % 24}时后重置`;
+    return h >= 1 ? `${h}时${m}分后重置` : `${m}分钟后重置`;
+  }
+
+  function tierOf(pct) {
+    return pct === 0 ? 'empty' : pct < 20 ? 'low' : pct <= 50 ? 'half' : 'ok';
+  }
+
+  function tierWord(pct) {
+    return pct === 0 ? '已耗尽' : pct < 20 ? '偏紧' : pct <= 50 ? '适中' : '充裕';
+  }
+
+  function buildAnalogDialSvg(pct) {
+    const p = Math.max(0, Math.min(100, pct));
+    // Semi-circle center (66, 62), radius 48, angle 180deg (left, 0%) -> 0deg (right, 100%)
+    const cx = 66, cy = 62, r = 48;
+    const rad = Math.PI * (1 - p / 100);
+    const cos = Math.cos(rad), sin = Math.sin(rad);
+    const ex = cx + r * cos;
+    const ey = cy - r * sin;
+    // Hand-inked rim indicator wedge pointing inward at exact arc tip (never collides with center numeral!)
+    const tipX = cx + 38.5 * cos, tipY = cy - 38.5 * sin;
+    const baseR = 51.5, perpX = -sin, perpY = -cos;
+    const b1x = cx + baseR * cos + perpX * 3.8, b1y = cy - baseR * sin + perpY * 3.8;
+    const b2x = cx + baseR * cos - perpX * 3.8, b2y = cy - baseR * sin - perpY * 3.8;
+    const fillArc = p <= 0 ? '' : `<path class="dial-fill" d="M ${(cx - r).toFixed(1)} ${cy} A ${r} ${r} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" />`;
+    const ticks = [0, 25, 50, 75, 100].map(v => {
+      const a = Math.PI * (1 - v / 100);
+      const x1 = cx + 54.5 * Math.cos(a), y1 = cy - 54.5 * Math.sin(a);
+      const x2 = cx + 59.0 * Math.cos(a), y2 = cy - 59.0 * Math.sin(a);
+      return `<line class="dial-tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" />`;
+    }).join('');
+    return `<svg class="dial-svg" viewBox="0 0 132 70" aria-label="剩余 ${p}%">
+      <path class="dial-rim" d="M 11.5 62 A 54.5 54.5 0 0 1 120.5 62" />
+      ${ticks}
+      <path class="dial-track" d="M 18 62 A 48 48 0 0 1 114 62" />
+      ${fillArc}
+      <polygon class="dial-pointer" points="${tipX.toFixed(1)},${tipY.toFixed(1)} ${b1x.toFixed(1)},${b1y.toFixed(1)} ${b2x.toFixed(1)},${b2y.toFixed(1)}" />
+      <path class="dial-base" d="M 28 64 Q 66 62.6 104 64" />
+      <text class="dial-num" x="${cx}" y="53" text-anchor="middle">${p}%</text>
+    </svg>`;
+  }
+
+  function buildWoodblockSvg(pct) {
+    const p = Math.max(0, Math.min(100, pct));
+    // 10 slightly hand-cut irregular blocks (offset print registration style)
+    const jitters = [0.3, -0.4, 0.2, -0.2, 0.4, -0.3, 0.2, -0.4, 0.3, -0.2];
+    const blocks = [];
+    for (let i = 0; i < 10; i++) {
+      const x = 2 + i * 16.4;
+      const y = 3.5 + jitters[i];
+      const w = 13.2, h = 15.0;
+      const blockFill = Math.max(0, Math.min(1, (p - i * 10) / 10));
+      if (blockFill > 0.04) {
+        const fw = (w * blockFill).toFixed(1);
+        const isTip = blockFill < 1 || (i === Math.floor((p - 1) / 10));
+        blocks.push(`<rect class="wb-fill${isTip ? ' is-accent' : ''}" x="${(x + 0.9).toFixed(1)}" y="${(y + 0.9).toFixed(1)}" width="${fw}" height="${h.toFixed(1)}" rx="1.8" />`);
+      }
+      blocks.push(`<rect class="wb-outline" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2.1" />`);
+    }
+    return `<svg class="woodblock-svg" viewBox="0 0 168 23" aria-label="10 格剩余 ${p}%">${blocks.join('')}</svg>`;
+  }
+
+  function computePaceHint(bucket, pct) {
+    if (!bucket?.resetTime) return '';
+    const ms = Date.parse(bucket.resetTime) - Date.now();
+    if (!Number.isFinite(ms) || ms <= 0) return '即将刷新新一轮额度';
+    const days = ms / 86400000;
+    if (days >= 0.85) {
+      const perDay = Math.max(1, Math.round(pct / days));
+      return `日均可用约 ${perDay}% · ${pct >= 50 ? '节奏从容' : pct >= 20 ? '保持匀速' : '注意节省'}`;
+    }
+    const hrs = Math.max(1, Math.round(ms / 3600000));
+    return `距刷新约 ${hrs} 小时 · 放心使用`;
+  }
+
+  function shortGroupName(name) {
+    const s = String(name || '');
+    if (/gemini/i.test(s)) return 'Gemini';
+    if (/claude|gpt/i.test(s)) return 'Claude · GPT';
+    return s.slice(0, 12);
   }
 
   function renderUsage(data) {
-    const box = $('usage-body'), status = $('usage-status');
+    lastUsageData = data;
+    const box = $('usage-body'), status = $('usage-status'), tabsEl = $('usage-group-tabs');
     if (!box || !status) return;
     if (!data?.installed) {
+      if (tabsEl) tabsEl.innerHTML = '';
       status.textContent = '未安装 agy';
       box.innerHTML = `<div class="usage-empty">安装官方 <code>agy</code> CLI 后即可显示额度：<code>irm https://antigravity.google/cli/install.ps1 | iex</code></div>`;
       return;
     }
-    if (!data.available) {
+    if (!data.available || !data.groups?.length) {
+      if (tabsEl) tabsEl.innerHTML = '';
       status.textContent = '待登录';
       box.innerHTML = `<div class="usage-empty">在终端运行一次 <code>agy</code> 登录后点「刷新」即可。</div>`;
       return;
     }
+
+    const groups = data.groups;
+    if (activeUsageGroupIdx >= groups.length) activeUsageGroupIdx = 0;
+
     const ago = Math.max(0, Math.round((Date.now() - data.updatedAt) / 60000));
     status.textContent = ago ? `${ago} 分钟前` : '刚刚更新';
-    box.innerHTML = data.groups.map(gr => `
-      <div class="usage-group">
-        <div class="usage-group-name">${escapeHtml(gr.name)}</div>
-        ${gr.buckets.map(b => {
-          const pct = Math.round(b.fraction * 100);
-          const tier = pct === 0 ? 'empty' : pct < 20 ? 'low' : pct <= 50 ? 'half' : 'ok';
-          return `<div class="usage-row tier-${tier}">
-            <div class="usage-row-head"><span>${escapeHtml(b.label)}</span><strong>${pct}% 剩余</strong></div>
-            <div class="usage-track"><div class="usage-fill" style="width:${pct}%"></div></div>
-            <div class="usage-reset">${fmtReset(b.resetTime)}</div>
-          </div>`;
-        }).join('')}
-      </div>`).join('');
+
+    if (tabsEl) {
+      tabsEl.innerHTML = groups.map((gr, idx) =>
+        `<button class="sub-tab${idx === activeUsageGroupIdx ? ' active' : ''}" type="button" data-ug="${idx}">${escapeHtml(shortGroupName(gr.name))}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('[data-ug]').forEach(btn => {
+        btn.onclick = () => {
+          activeUsageGroupIdx = Number(btn.dataset.ug);
+          FX.sound('select');
+          renderUsage(lastUsageData);
+        };
+      });
+    }
+
+    const active = groups[activeUsageGroupIdx];
+    const buckets = active.buckets || [];
+    const primary = buckets.find(b => /week|周/i.test(b.label)) || buckets[0];
+    const secondary = buckets.find(b => b !== primary) || null;
+
+    const pPct = primary ? Math.round(primary.fraction * 100) : 0;
+    const pTier = tierOf(pPct);
+    const sPct = secondary ? Math.round(secondary.fraction * 100) : pPct;
+    const sTier = tierOf(sPct);
+
+    const othersHtml = groups.length > 1
+      ? `<div class="usage-whisper">${groups.map((gr, idx) => {
+          if (idx === activeUsageGroupIdx) return '';
+          const summary = (gr.buckets || []).map(b => {
+            const k = /week|周/i.test(b.label) ? '周' : /5/i.test(b.label) ? '5h' : b.label.slice(0, 4);
+            return `${k} <strong>${Math.round(b.fraction * 100)}%</strong>`;
+          }).join(' · ');
+          return `<button class="usage-whisper-btn" type="button" data-ug-jump="${idx}"><span>${escapeHtml(shortGroupName(gr.name))}：</span>${summary}</button>`;
+        }).join('')}</div>`
+      : '';
+
+    box.innerHTML = `
+      <div class="usage-instrument">
+        <div class="instrument-dial-col tier-${pTier}">
+          ${buildAnalogDialSvg(pPct)}
+          <div class="dial-caption">${escapeHtml(primary?.label || '周期额度')}</div>
+          <div class="dial-meta">${fmtResetShort(primary?.resetTime)}</div>
+        </div>
+        <div class="instrument-blocks-col tier-${sTier}">
+          <div class="blocks-head">
+            <span class="blocks-label">${escapeHtml(secondary ? secondary.label : '当前窗口')}</span>
+            <span class="blocks-pct">${sPct}%</span>
+          </div>
+          ${buildWoodblockSvg(sPct)}
+          <div class="blocks-foot">
+            <span>${fmtResetShort(secondary ? secondary.resetTime : primary?.resetTime)}</span>
+            <span class="blocks-state">${tierWord(sPct)}</span>
+          </div>
+          <div class="usage-pace-note">${escapeHtml(computePaceHint(primary, pPct))}</div>
+        </div>
+      </div>
+      ${othersHtml}`;
+
+    box.querySelectorAll('[data-ug-jump]').forEach(btn => {
+      btn.onclick = () => {
+        activeUsageGroupIdx = Number(btn.dataset.ugJump);
+        FX.sound('select');
+        renderUsage(lastUsageData);
+      };
+    });
   }
 
   async function loadUsage(force) {
@@ -1128,6 +1416,7 @@
     readColors();
     renderFxChips();
     renderClingToggle();
+    renderFocusButton();
     try { const p = await api('/api/prefs'); stardust = Number(p.stardust) || 0; } catch {}
     renderDust();
     loadUsage(false);

@@ -1,17 +1,73 @@
 <svg xmlns="http://www.w3.org/2000/svg" data-diy-chat="auto-orbital" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <radialGradient id="ec1" cx="84%" cy="16%" r="54%"><stop offset="0%" stop-color="#5CE1B8" stop-opacity="0.12"/><stop offset="100%" stop-color="#0B1016" stop-opacity="0"/></radialGradient>
-    <radialGradient id="ec2" cx="14%" cy="84%" r="48%"><stop offset="0%" stop-color="#8FB4FF" stop-opacity="0.09"/><stop offset="100%" stop-color="#0B1016" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dc-n1" cx="84%" cy="18%" r="54%">
+      <stop offset="0%" stop-color="#5CE1B8" stop-opacity="0.16"/>
+      <stop offset="48%" stop-color="#8FB4FF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B1016" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dc-n2" cx="14%" cy="84%" r="50%">
+      <stop offset="0%" stop-color="#8FB4FF" stop-opacity="0.12"/>
+      <stop offset="55%" stop-color="#5CE1B8" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0B1016" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dc-arc1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8FB4FF" stop-opacity="0.04"/>
+      <stop offset="48%" stop-color="#5CE1B8" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#F0C475" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="dc-arc2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5CE1B8" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#E2EDF2" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#8FB4FF" stop-opacity="0.04"/>
+    </linearGradient>
+    <style>
+      .drift { animation: dc-drift 18s ease-in-out infinite; }
+      .pulse-slow { animation: dc-pulse 10s ease-in-out infinite; }
+      .twinkle { animation: dc-twinkle 5.6s steps(3, end) infinite; }
+      @keyframes dc-drift { 0%,100% { opacity: 0.78; } 50% { opacity: 1; } }
+      @keyframes dc-pulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+      @keyframes dc-twinkle { 0%,100% { opacity: 0.28; } 50% { opacity: 0.85; } }
+      @media (prefers-reduced-motion: reduce) { .drift, .pulse-slow, .twinkle { animation: none; } }
+    </style>
   </defs>
-  <rect width="1600" height="1000" fill="url(#ec1)"/>
-  <rect width="1600" height="1000" fill="url(#ec2)"/>
-  <g fill="none" stroke="#5CE1B8" stroke-opacity="0.18" stroke-width="1.3" stroke-linecap="round">
-    <path d="M1080 180 C1240 120 1440 185 1540 320" stroke-dasharray="9 7"/>
-    <path d="M1140 240 C1280 190 1430 240 1510 350" stroke="#8FB4FF" stroke-opacity="0.18"/>
-    <path d="M60 760 C180 690 360 710 470 840" stroke-dasharray="6 8"/>
+  <rect width="1600" height="1000" fill="url(#dc-n1)"/>
+  <rect width="1600" height="1000" fill="url(#dc-n2)"/>
+  <g class="drift" fill="none" stroke-linecap="round">
+    <ellipse cx="1240" cy="310" rx="690" ry="235" transform="rotate(-21 1240 310)" stroke="url(#dc-arc1)" stroke-width="1.5"/>
+    <ellipse cx="1240" cy="310" rx="520" ry="175" transform="rotate(-21 1240 310)" stroke="url(#dc-arc2)" stroke-width="1.15" stroke-dasharray="8 11"/>
+    <ellipse cx="1280" cy="340" rx="850" ry="295" transform="rotate(-13 1280 340)" stroke="#E2EDF2" stroke-opacity="0.09" stroke-width="1"/>
+    <ellipse cx="320" cy="770" rx="540" ry="175" transform="rotate(-17 320 770)" stroke="#5CE1B8" stroke-opacity="0.14" stroke-width="1.2" stroke-dasharray="6 10"/>
+    <ellipse cx="320" cy="770" rx="410" ry="130" transform="rotate(-17 320 770)" stroke="#8FB4FF" stroke-opacity="0.11" stroke-width="1"/>
   </g>
-  <g stroke="#E2EDF2" stroke-opacity="0.14" stroke-width="1.2" fill="none" stroke-linecap="round">
-    <path d="M68 88 L68 124 M68 88 L104 88"/>
-    <path d="M1532 912 L1532 876 M1532 912 L1496 912"/>
+  <g class="pulse-slow">
+    <circle cx="942" cy="198" r="3.4" fill="#5CE1B8" fill-opacity="0.52"/>
+    <circle cx="942" cy="198" r="9" fill="none" stroke="#5CE1B8" stroke-opacity="0.22" stroke-width="1"/>
+    <circle cx="1468" cy="396" r="3.2" fill="#8FB4FF" fill-opacity="0.50"/>
+    <circle cx="1468" cy="396" r="8.5" fill="none" stroke="#8FB4FF" stroke-opacity="0.22" stroke-width="1"/>
+    <circle cx="116" cy="686" r="3.0" fill="#5CE1B8" fill-opacity="0.44"/>
+    <circle cx="116" cy="686" r="8" fill="none" stroke="#5CE1B8" stroke-opacity="0.2" stroke-width="1"/>
+  </g>
+  <g fill="none" stroke="#E2EDF2" stroke-opacity="0.16" stroke-width="1.15" stroke-linecap="round">
+    <path d="M56 76 L56 122 M56 76 L108 76"/>
+    <path d="M74 68 V76 M92 70 V76 M110 68 V76 M128 70 V76 M146 68 V76" stroke="#5CE1B8" stroke-opacity="0.28"/>
+    <path d="M48 94 H56 M50 112 H56 M48 130 H56 M50 148 H56" stroke="#5CE1B8" stroke-opacity="0.24"/>
+    <path d="M74 226 Q104 184 148 158 Q186 138 228 134" stroke="#5CE1B8" stroke-opacity="0.22" stroke-width="1.25"/>
+    <path d="M116 182 Q104 162 118 150 Q132 162 116 182 Z" stroke="#8FB4FF" stroke-opacity="0.20"/>
+    <path d="M156 154 Q152 134 168 128 Q176 144 156 154 Z" stroke="#5CE1B8" stroke-opacity="0.22"/>
+    <path d="M142 162 Q158 176 172 168 Q162 154 142 162 Z" stroke="#8FB4FF" stroke-opacity="0.18"/>
+    <path d="M1544 924 L1544 878 M1544 924 L1492 924"/>
+    <path d="M1370 792 L1490 792 M1370 832 L1490 832 M1370 872 L1490 872 M1410 752 L1410 890 M1450 752 L1450 890" stroke="#5CE1B8" stroke-opacity="0.12" stroke-dasharray="4 6"/>
+    <path d="M1486 730 Q1458 764 1430 788 M1458 758 Q1442 746 1448 730 Q1462 738 1458 758 Z" stroke="#8FB4FF" stroke-opacity="0.24"/>
+  </g>
+  <g class="twinkle" fill="none" stroke-linecap="round">
+    <path d="M1436 196 V214 M1427 205 H1445" stroke="#5CE1B8" stroke-opacity="0.50" stroke-width="1.4"/>
+    <path d="M174 786 V800 M167 793 H181" stroke="#8FB4FF" stroke-opacity="0.46" stroke-width="1.3"/>
+    <path d="M1320 632 V644 M1314 638 H1326" stroke="#F0C475" stroke-opacity="0.44" stroke-width="1.3"/>
+    <polygon points="1488,288 1493,280 1498,288 1493,296" fill="#5CE1B8" fill-opacity="0.34"/>
+    <polygon points="122,520 126,514 130,520 126,526" fill="none" stroke="#8FB4FF" stroke-opacity="0.36" stroke-width="1.1"/>
+  </g>
+  <g fill="#5CE1B8" fill-opacity="0.34">
+    <circle cx="1376" cy="142" r="2.0"/><circle cx="1518" cy="316" r="1.6"/><circle cx="1186" cy="116" r="1.5"/>
+    <circle cx="108" cy="836" r="1.9"/><circle cx="294" cy="142" r="1.5"/><circle cx="1348" cy="696" r="1.8"/>
   </g>
 </svg>

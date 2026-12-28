@@ -93,10 +93,70 @@
     api('/api/prefs', { studioPaper: next }).catch(() => {});
   };
 
-  // Auto-follow host theme-change luminance when host doesn't directly toggle vscode-light/vscode-dark
+  let lastHostVars = null;
+
+  function parseColorRgb(val) {
+    const s = String(val || '').trim();
+    const hex = s.replace('#', '');
+    if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+      return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+    }
+    const m = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  }
+  function rgbDist(a, b) {
+    if (!a || !b) return 999;
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  }
+  function detectHostTheme(vars) {
+    if (vars) lastHostVars = vars;
+    const strip = $('host-theme-strip'), txt = $('host-theme-text'), goBtn = $('btn-host-theme-go');
+    if (!strip || !txt || !state.themes?.length) return;
+    const rootStyle = document.documentElement.style;
+    const bgRaw = lastHostVars?.['--background'] || rootStyle.getPropertyValue('--background');
+    const priRaw = lastHostVars?.['--primary'] || rootStyle.getPropertyValue('--primary');
+    const bgRgb = parseColorRgb(bgRaw);
+    const priRgb = parseColorRgb(priRaw);
+    if (!bgRgb && !priRgb) {
+      strip.hidden = true;
+      return;
+    }
+    let best = null, bestScore = 999;
+    for (const t of state.themes) {
+      const dBg = bgRgb ? rgbDist(bgRgb, parseColorRgb(t.seeds?.background)) : 0;
+      const dPri = priRgb ? rgbDist(priRgb, parseColorRgb(t.seeds?.primary)) : 0;
+      const score = dBg + dPri;
+      if (score < bestScore) { bestScore = score; best = t; }
+    }
+    strip.hidden = false;
+    if (best && bestScore <= 26) {
+      strip.classList.add('is-matched');
+      txt.innerHTML = `主窗口已应用：<strong>${best.label.replace(/</g, '&lt;')}</strong>`;
+      if (goBtn) {
+        goBtn.textContent = '换壁纸';
+        goBtn.onclick = () => {
+          $('gallery-target-theme').value = best.id;
+          renderGallery();
+          switchTab('gallery');
+        };
+      }
+    } else {
+      strip.classList.remove('is-matched');
+      txt.textContent = '主窗口未启用本插件主题 · 请在 Settings > Appearance > Preset 点选';
+      if (goBtn) {
+        goBtn.textContent = '去壁纸库';
+        goBtn.onclick = () => switchTab('gallery');
+      }
+    }
+  }
+
+  // Auto-follow host theme-change luminance & detect which theme is live in main window
   window.addEventListener('message', event => {
-    if (userToggledPaper || event.data?.type !== 'theme-change') return;
-    const bg = event.data?.payload?.cssVariables?.['--background'];
+    if (event.data?.type !== 'theme-change') return;
+    const vars = event.data?.payload?.cssVariables || {};
+    detectHostTheme(vars);
+    if (userToggledPaper) return;
+    const bg = vars['--background'];
     if (typeof bg === 'string' && /^#[0-9a-fA-F]{6}$/.test(bg.trim())) {
       setPaperMode(hexLum(bg.trim()) > 0.45 ? 'light' : 'dark');
     }
@@ -682,6 +742,7 @@
       renderGallery();
       if (state.themes.length) await selectTheme(state.themes[0].id);
       else startNewTheme();
+      detectHostTheme();
       window.StudioEmit?.('state-ready', state);
     } catch (err) { showToast('加载工坊失败：' + err.message, true); }
   }

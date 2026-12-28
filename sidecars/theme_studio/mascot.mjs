@@ -106,25 +106,48 @@ export function buildAstroSvgGroup({ x, y, px = 3, visor = '#DE7356', accent = '
 }
 
 function buildDoodleSvg({ x, y, scale = 1, accent, ink, dark, cls, motionMode }) {
-  return `<g class="${cls}-wrap" transform="translate(${x} ${y}) scale(${scale})">
+  // Sharp-eared Hand-Inked Desk Fox (2-frame stepped ear twitch & tail swish + periodic blink)
+  return `<g class="${cls}-wrap" transform="translate(${x} ${y}) scale(${(scale * 0.85).toFixed(2)})">
     <style>${animStyle(cls, motionMode)}</style>
-    <g class="${cls}-bob" style="transform-box: fill-box; transform-origin: center;">
-      <ellipse cx="28" cy="57" rx="18" ry="4" fill="${accent}" fill-opacity="0.22"/>
+    <g>
+      <!-- Hand-drawn horizon perch under fox -->
+      <path d="M2 74 Q36 72.6 74 74.2" fill="none" stroke="${ink}" stroke-opacity="0.32" stroke-width="1.3" stroke-linecap="round"/>
+      <ellipse cx="38" cy="74.2" rx="15" ry="2.2" fill="${accent}" fill-opacity="0.22"/>
+      <!-- Frame 1: Poised Desk Fox -->
       <g class="${cls}-f1" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M13 38 C10 23 16 12 28 12 C40 12 45 22 43 37 C42 46 37 51 28 51 C19 51 14 46 13 38 Z" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
-        <path d="M19 50 L18 56 M36 50 L37 56 M12 31 L5 27 M43 31 L50 28" stroke="${ink}" stroke-width="2.2"/>
-        <path d="M28 4 L28 9 M40 7 L37 11 M16 8 L19 12" stroke="${ink}" stroke-width="1.6" stroke-opacity="0.82"/>
+        <path d="M31 63 C16 67 6 58 7 45 C8 36 15 33 20 38 C23 43 20 53 31 58 Z" fill="${dark}"/>
+        <path d="M9 43 C9.5 36.5 15.8 33.6 20 38.6 Q16.5 42.8 12.4 44.8 Z" fill="${accent}" fill-opacity="0.88"/>
+        <path d="M31 63 C16 67 6 58 7 45 C8 36 15 33 20 38 C23 43 20 53 31 58" stroke="${ink}" stroke-width="1.85"/>
+        <path d="M34 65 Q33 70 32 73.5 L29 73.8 M44 65 Q45 70 46 73.5 L49 73.7" stroke="${ink}" stroke-width="1.85"/>
+        <path d="M31 48 L28.5 64.5 Q39 67 49 64.5 L46.5 48 Z" fill="${dark}" stroke="${ink}" stroke-width="1.85"/>
+        <path d="M30 52 Q24 56 22.5 61 M47 52 Q52.5 56 54 61" stroke="${ink}" stroke-width="1.75"/>
+        <path d="M30 48.5 Q39 51.8 48.2 48.5 L47 53 Q39 55.6 30.8 52.8 L22.5 57.2 L25.6 51.2 Z" fill="${accent}" fill-opacity="0.88"/>
+        <path d="M29.2 47.4 Q38.5 50.6 47.2 47.4 L46.2 51.8 Q38.4 54.4 30 51.6 L21.4 56 L24.8 50" stroke="${ink}" stroke-width="1.65"/>
+        <path d="M27 34 L21.5 14 L35 28.5 Q39 27.6 43 28.5 L55 13.5 L51 33.8 L56.5 39.6 L52.5 42.6 L54.8 45 Q46.5 49.4 39.5 49.2 Q31 49.4 24 44.8 L26.4 42.2 L22 39.6 Z" fill="${dark}"/>
+        <path d="M28.6 32 L24 19.2 L33.4 30.2 Z M44.8 30.2 L52.6 19.0 L49.8 32 Z" fill="${accent}" fill-opacity="0.68"/>
+        <path d="M35.8 28.4 L21.5 14 L27 34 L22 39.6 L26.4 42.2 L24 44.8 Q31 49.4 39.5 49.2 Q46.5 49.4 54.8 45 L52.5 42.6 L56.5 39.6 L51 33.8 L55 13.5 L42.8 28.5 Q39.5 27.8 36.8 28.2" stroke="${ink}" stroke-width="1.9"/>
       </g>
+      <!-- Frame 2: Ear twitch + Tail swish -->
       <g class="${cls}-f2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M13.6 37.3 C10.4 22.6 16.5 12.5 28.3 11.6 C40.4 11.8 44.6 22.5 42.5 37.6 C41.6 46.5 36.7 50.6 27.8 51.3 C18.7 50.8 14.4 45.5 13.6 37.3 Z" fill="${accent}" stroke="${ink}" stroke-width="2.2"/>
-        <path d="M19 50 L17.4 55.6 M36 50 L37.8 55.6 M12 30.5 L4.5 25.4 M43 30.5 L50.5 26.2" stroke="${ink}" stroke-width="2.2"/>
-        <path d="M28.4 3.4 L28 8.6 M41 6.4 L37.4 10.6 M15.4 7.4 L18.4 11.6" stroke="${ink}" stroke-width="1.6" stroke-opacity="0.86"/>
+        <path d="M31 62.6 C15.8 66 5.6 54.8 7.2 41.8 C8.4 32.8 15.6 29.8 20.6 35.2 C23.4 40.5 20.2 51.6 31.2 57.4 Z" fill="${dark}"/>
+        <path d="M9.4 39.8 C10.0 33.4 16.4 30.6 20.4 35.8 Q16.8 40.0 12.8 41.8 Z" fill="${accent}" fill-opacity="0.88"/>
+        <path d="M31 62.6 C15.8 66 5.6 54.8 7.2 41.8 C8.4 32.8 15.6 29.8 20.6 35.2 C23.4 40.5 20.2 51.6 31.2 57.4" stroke="${ink}" stroke-width="1.85"/>
+        <path d="M34 64.5 Q33 69.8 32.2 73.5 L29.2 73.8 M44 64.5 Q45 69.8 46.2 73.5 L49.2 73.7" stroke="${ink}" stroke-width="1.85"/>
+        <path d="M31.2 47.4 L28.8 64.0 Q39.2 66.6 48.8 64.0 L46.4 47.4 Z" fill="${dark}" stroke="${ink}" stroke-width="1.85"/>
+        <path d="M30.2 51.4 Q24.2 55.2 22.8 60.2 M47.2 51.4 Q52.8 55.2 54.2 60.2" stroke="${ink}" stroke-width="1.75"/>
+        <path d="M30.4 48.0 Q39.2 51.2 48.4 48.0 L47.2 52.4 Q39.2 55.0 31.0 52.2 L22.0 56.2 L25.6 50.6 Z" fill="${accent}" fill-opacity="0.88"/>
+        <path d="M29.4 46.8 Q38.6 50.0 47.4 46.8 L46.4 51.2 Q38.6 53.8 30.2 51.0 L21.0 55.0 L24.8 49.4" stroke="${ink}" stroke-width="1.65"/>
+        <path d="M27.2 33.4 L18.4 15.6 L35.2 27.8 Q39.2 27.0 43.2 27.8 L55.2 12.8 L51.2 33.2 L56.8 39.0 L52.8 42.0 L55.0 44.4 Q46.6 48.8 39.6 48.6 Q31.2 48.8 24.2 44.2 L26.6 41.6 L22.2 39.0 Z" fill="${dark}"/>
+        <path d="M28.6 31.4 L21.6 20.4 L33.6 29.6 Z M45.0 29.6 L52.8 18.4 L50.0 31.4 Z" fill="${accent}" fill-opacity="0.68"/>
+        <path d="M36.0 27.8 L18.4 15.6 L27.2 33.4 L22.2 39.0 L26.6 41.6 L24.2 44.2 Q31.2 48.8 39.6 48.6 Q46.6 48.8 55.0 44.4 L52.8 42.0 L56.8 39.0 L51.2 33.2 L55.2 12.8 L43.0 27.8 Q39.6 27.2 37.0 27.6" stroke="${ink}" stroke-width="1.9"/>
       </g>
-      <g class="${cls}-blink" fill="${dark}">
-        <circle cx="22.5" cy="29" r="2.4"/>
-        <circle cx="33.5" cy="29" r="2.4"/>
+      <!-- Eyes + triangular nose + smile -->
+      <g class="${cls}-blink" fill="${ink}">
+        <ellipse cx="33.8" cy="37.6" rx="1.65" ry="1.9"/>
+        <ellipse cx="45.6" cy="37.2" rx="1.65" ry="1.9"/>
       </g>
-      <path d="M25 36 Q28 38.6 31 36" fill="none" stroke="${dark}" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M38.4 41.2 L41.8 41.1 L40.1 43.2 Z" fill="${ink}"/>
+      <path d="M37.4 44.6 Q40.1 46.6 42.8 44.4" fill="none" stroke="${ink}" stroke-width="1.45" stroke-linecap="round"/>
     </g>
   </g>`;
 }

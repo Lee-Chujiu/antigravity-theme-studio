@@ -49,15 +49,15 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 const DEFAULT_MASCOT = {
   preset: 'doodle',
-  name: '炭笔小灵',
+  name: '小奇点',
   motionMode: 'action', // 'action' | 'boil' | 'still'
   showInMainWindow: true,
   position: 'bottom-left', // 'bottom-left' | 'bottom-right' | 'top-right'
-  scale: 1,
+  scale: 1.15,
   paperGrain: 'soft', // 'none' | 'soft' | 'rich'
   quotes: [
-    '停下来看看今天这张壁纸的故事吧 ✦',
-    '写累了就歇一分钟，我帮你看着额度',
+    '停下来看看今天这张壁纸的故事吧。',
+    '写累了就歇一分钟，我帮你看着额度。',
     '手绘掉帧的感觉是不是很温柔？',
     '去「🐾 吉祥物」里可以把我画成任何样子！',
     '今天也一起慢慢写出漂亮代码～',
@@ -165,9 +165,9 @@ function readMascotConfig() {
 }
 
 function mascotPositionCoords(pos) {
-  if (pos === 'bottom-right') return { x: 808, y: 782 };
-  if (pos === 'top-right') return { x: 804, y: 82 };
-  return { x: 32, y: 782 };
+  if (pos === 'bottom-right') return { x: 778, y: 696 };
+  if (pos === 'top-right') return { x: 786, y: 82 };
+  return { x: 46, y: 696 };
 }
 
 /* ---------- Theme helpers ---------- */
@@ -370,61 +370,167 @@ function buildAnimatedHomeSvg({ base64, mime, width, height, effect, primary, ac
 `;
 }
 
-function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg, mascot }) {
+export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg, mascot }) {
   const p = isHex6(primary) ? primary : '#DE7356';
   const a = isHex6(accent) ? accent : '#E5A27C';
   const w = isHex6(warning) ? warning : '#E5B567';
   const b = isHex6(bg) ? bg : '#1B1917';
   const f = isHex6(fg) ? fg : '#EFE9DF';
-  const badgeTop = escapeXml(String(id || 'STUDIO').toUpperCase().slice(0, 12));
+  const badgeTop = escapeXml(String(id || 'ATELIER').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) || 'ATELIER');
   const badgeSub = escapeXml(String(label || 'HAND-DRAWN').slice(0, 14));
   const mCfg = mascot || readMascotConfig();
   const pos = mascotPositionCoords(mCfg.position);
   const mascotGroup = buildMascotSvgGroup({ mascot: mCfg, x: pos.x, y: pos.y, accent: p, accent2: a, ink: f, dark: b, cls: 'dccm' });
 
-  const grainLayer = mCfg.paperGrain === 'none' ? '' : `
-  <filter id="ed-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter>
-  <rect width="1600" height="1000" filter="url(#ed-grain)" opacity="${mCfg.paperGrain === 'rich' ? '0.05' : '0.025'}"/>`;
-
+  // Rich, layered editorial drafting-table chat wallpaper (zero SVG filters, GPU-friendly, high code readability)
   const chatSvg = `<svg xmlns="http://www.w3.org/2000/svg" data-diy-chat="auto-orbital" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <radialGradient id="dc-n1" cx="84%" cy="18%" r="54%"><stop offset="0%" stop-color="${p}" stop-opacity="0.12"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>
-    <radialGradient id="dc-n2" cx="14%" cy="84%" r="50%"><stop offset="0%" stop-color="${a}" stop-opacity="0.09"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dc-n1" cx="84%" cy="18%" r="54%">
+      <stop offset="0%" stop-color="${p}" stop-opacity="0.16"/>
+      <stop offset="48%" stop-color="${a}" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dc-n2" cx="14%" cy="84%" r="50%">
+      <stop offset="0%" stop-color="${a}" stop-opacity="0.12"/>
+      <stop offset="55%" stop-color="${p}" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dc-arc1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${a}" stop-opacity="0.04"/>
+      <stop offset="48%" stop-color="${p}" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="${w}" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="dc-arc2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${p}" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="${f}" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="${a}" stop-opacity="0.04"/>
+    </linearGradient>
+    <style>
+      .drift { animation: dc-drift 18s ease-in-out infinite; }
+      .pulse-slow { animation: dc-pulse 10s ease-in-out infinite; }
+      .twinkle { animation: dc-twinkle 5.6s steps(3, end) infinite; }
+      @keyframes dc-drift { 0%,100% { opacity: 0.78; } 50% { opacity: 1; } }
+      @keyframes dc-pulse { 0%,100% { opacity: 0.6; } 50% { opacity: 1; } }
+      @keyframes dc-twinkle { 0%,100% { opacity: 0.28; } 50% { opacity: 0.85; } }
+      @media (prefers-reduced-motion: reduce) { .drift, .pulse-slow, .twinkle { animation: none; } }
+    </style>
   </defs>
+
   <rect width="1600" height="1000" fill="url(#dc-n1)"/>
   <rect width="1600" height="1000" fill="url(#dc-n2)"/>
-  ${grainLayer}
-  <g fill="none" stroke="${p}" stroke-opacity="0.18" stroke-width="1.3" stroke-linecap="round">
-    <path d="M1080 180 C1240 120 1440 185 1540 320" stroke-dasharray="9 7"/>
-    <path d="M1140 240 C1280 190 1430 240 1510 350" stroke="${a}" stroke-opacity="0.15"/>
-    <path d="M60 760 C180 690 360 710 470 840" stroke-dasharray="6 8"/>
+
+  <!-- Sweeping hand-inked drafting compass arcs -->
+  <g class="drift" fill="none" stroke-linecap="round">
+    <ellipse cx="1240" cy="310" rx="690" ry="235" transform="rotate(-21 1240 310)" stroke="url(#dc-arc1)" stroke-width="1.5"/>
+    <ellipse cx="1240" cy="310" rx="520" ry="175" transform="rotate(-21 1240 310)" stroke="url(#dc-arc2)" stroke-width="1.15" stroke-dasharray="8 11"/>
+    <ellipse cx="1280" cy="340" rx="850" ry="295" transform="rotate(-13 1280 340)" stroke="${f}" stroke-opacity="0.09" stroke-width="1"/>
+    <ellipse cx="320" cy="770" rx="540" ry="175" transform="rotate(-17 320 770)" stroke="${p}" stroke-opacity="0.14" stroke-width="1.2" stroke-dasharray="6 10"/>
+    <ellipse cx="320" cy="770" rx="410" ry="130" transform="rotate(-17 320 770)" stroke="${a}" stroke-opacity="0.11" stroke-width="1"/>
   </g>
-  <g stroke="${f}" stroke-opacity="0.14" stroke-width="1.2" fill="none" stroke-linecap="round">
-    <path d="M68 88 L68 124 M68 88 L104 88"/>
-    <path d="M1532 912 L1532 876 M1532 912 L1496 912"/>
+
+  <!-- Drafting compass registration nodes along the sweeping arcs -->
+  <g class="pulse-slow">
+    <circle cx="942" cy="198" r="3.4" fill="${p}" fill-opacity="0.52"/>
+    <circle cx="942" cy="198" r="9" fill="none" stroke="${p}" stroke-opacity="0.22" stroke-width="1"/>
+    <circle cx="1468" cy="396" r="3.2" fill="${a}" fill-opacity="0.50"/>
+    <circle cx="1468" cy="396" r="8.5" fill="none" stroke="${a}" stroke-opacity="0.22" stroke-width="1"/>
+    <circle cx="116" cy="686" r="3.0" fill="${p}" fill-opacity="0.44"/>
+    <circle cx="116" cy="686" r="8" fill="none" stroke="${p}" stroke-opacity="0.2" stroke-width="1"/>
+  </g>
+
+  <!-- Outer-corner hand-inked architectural drafting ticks & botanical sketchbook motif -->
+  <g fill="none" stroke="${f}" stroke-opacity="0.16" stroke-width="1.15" stroke-linecap="round">
+    <!-- Top-left editorial crop marks & fine ruler scale -->
+    <path d="M56 76 L56 122 M56 76 L108 76"/>
+    <path d="M74 68 V76 M92 70 V76 M110 68 V76 M128 70 V76 M146 68 V76" stroke="${p}" stroke-opacity="0.28"/>
+    <path d="M48 94 H56 M50 112 H56 M48 130 H56 M50 148 H56" stroke="${p}" stroke-opacity="0.24"/>
+    <!-- Top-left delicate botanical ink sprig -->
+    <path d="M74 226 Q104 184 148 158 Q186 138 228 134" stroke="${p}" stroke-opacity="0.20" stroke-width="1.25"/>
+    <path d="M116 182 Q104 162 118 150 Q132 162 116 182 Z" stroke="${a}" stroke-opacity="0.18"/>
+    <path d="M156 154 Q152 134 168 128 Q176 144 156 154 Z" stroke="${p}" stroke-opacity="0.20"/>
+    <path d="M142 162 Q158 176 172 168 Q162 154 142 162 Z" stroke="${a}" stroke-opacity="0.16"/>
+    <!-- Bottom-right architectural sketchbook grid & corner marks -->
+    <path d="M1544 924 L1544 878 M1544 924 L1492 924"/>
+    <path d="M1370 792 L1490 792 M1370 832 L1490 832 M1370 872 L1490 872 M1410 752 L1410 890 M1450 752 L1450 890" stroke="${p}" stroke-opacity="0.11" stroke-dasharray="4 6"/>
+    <path d="M1486 730 Q1458 764 1430 788 M1458 758 Q1442 746 1448 730 Q1462 738 1458 758 Z" stroke="${a}" stroke-opacity="0.22"/>
+  </g>
+
+  <!-- Hand-drawn 4-point ink stars & nib flecks in outer margins -->
+  <g class="twinkle" fill="none" stroke-linecap="round">
+    <path d="M1436 196 V214 M1427 205 H1445" stroke="${p}" stroke-opacity="0.48" stroke-width="1.4"/>
+    <path d="M174 786 V800 M167 793 H181" stroke="${a}" stroke-opacity="0.45" stroke-width="1.3"/>
+    <path d="M1320 632 V644 M1314 638 H1326" stroke="${w}" stroke-opacity="0.42" stroke-width="1.3"/>
+    <polygon points="1488,288 1493,280 1498,288 1493,296" fill="${p}" fill-opacity="0.32"/>
+    <polygon points="122,520 126,514 130,520 126,526" fill="none" stroke="${a}" stroke-opacity="0.34" stroke-width="1.1"/>
+  </g>
+
+  <!-- Subtle ink dust motes -->
+  <g fill="${p}" fill-opacity="0.32">
+    <circle cx="1376" cy="142" r="2.0"/><circle cx="1518" cy="316" r="1.6"/><circle cx="1186" cy="116" r="1.5"/>
+    <circle cx="108" cy="836" r="1.9"/><circle cx="294" cy="142" r="1.5"/><circle cx="1348" cy="696" r="1.8"/>
   </g>
 </svg>
 `;
 
+  // Reading-column animated editorial layer: animated top-right seal + 11 rising ink motes + Desk Fox!
   const chatColSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">
   <defs>
-    <radialGradient id="dcc-glow" cx="50%" cy="100%" r="56%" fx="50%" fy="98%"><stop offset="0%" stop-color="${p}" stop-opacity="0.13"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dcc-glow" cx="50%" cy="100%" r="58%" fx="50%" fy="98%">
+      <stop offset="0%" stop-color="${p}" stop-opacity="0.16"/>
+      <stop offset="50%" stop-color="${a}" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
+    </radialGradient>
     <style>
-      .s-spark { animation: ss 3.8s steps(3, end) infinite; transform-origin: 848px 44px; }
-      @keyframes ss { 0%,100% { opacity:0.32; transform:rotate(0deg) scale(0.88); } 50% { opacity:0.95; transform:rotate(12deg) scale(1.06); } }
-      @media (prefers-reduced-motion: reduce) { .s-spark { animation:none; } }
+      .dcc-breathe { animation: dcc-b 7.5s ease-in-out infinite; transform-origin: 450px 850px; }
+      .dcc-ring1 { animation: dcc-spin 28s steps(36, end) infinite; transform-origin: 726px 44px; }
+      .dcc-ring2 { animation: dcc-spin-r 18s steps(24, end) infinite; transform-origin: 726px 44px; }
+      .s-spark { animation: ss 4.2s steps(3, end) infinite; transform-origin: 848px 44px; }
+      .r-far  { animation: rise-far 15s linear infinite; }
+      .r-tall { animation: rise-tall 12.2s linear infinite; }
+      .r-mid  { animation: rise-mid 9.8s linear infinite; }
+      .r-low  { animation: rise-low 7.8s ease-in-out infinite; }
+      @keyframes dcc-b { 0%,100% { opacity: 0.72; } 50% { opacity: 1; } }
+      @keyframes dcc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes dcc-spin-r { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+      @keyframes ss { 0%,100% { opacity: 0.25; transform: rotate(0deg) scale(0.84); } 50% { opacity: 0.96; transform: rotate(10deg) scale(1.08); } }
+      @keyframes rise-far  { 0% { transform: translateY(42px); opacity: 0; } 14% { opacity: 0.72; } 80% { opacity: 0.42; } 100% { transform: translateY(-270px); opacity: 0; } }
+      @keyframes rise-tall { 0% { transform: translateY(38px); opacity: 0; } 16% { opacity: 0.68; } 78% { opacity: 0.40; } 100% { transform: translateY(-210px); opacity: 0; } }
+      @keyframes rise-mid  { 0% { transform: translateY(34px); opacity: 0; } 18% { opacity: 0.64; } 76% { opacity: 0.36; } 100% { transform: translateY(-150px); opacity: 0; } }
+      @keyframes rise-low  { 0% { transform: translateY(28px); opacity: 0; } 22% { opacity: 0.58; } 74% { opacity: 0.32; } 100% { transform: translateY(-96px); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .dcc-breathe, .dcc-ring1, .dcc-ring2, .s-spark, .r-far, .r-tall, .r-mid, .r-low { animation: none; }
+      }
     </style>
   </defs>
+
+  <!-- Top-right editorial hand-inked seal emblem -->
   <g>
-    <circle cx="716" cy="44" r="16" fill="none" stroke="${p}" stroke-opacity="0.42" stroke-width="1.35" stroke-dasharray="12 5"/>
-    <circle cx="716" cy="44" r="4" fill="${p}" fill-opacity="0.86"/>
-    <text x="742" y="40" fill="${p}" fill-opacity="0.82" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.1">${badgeTop}</text>
-    <text x="742" y="52" fill="${f}" fill-opacity="0.48" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">${badgeSub}</text>
+    <circle class="dcc-ring1" cx="726" cy="44" r="21" fill="none" stroke="${p}" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="10 5 3 5"/>
+    <circle class="dcc-ring2" cx="726" cy="44" r="13" fill="none" stroke="${a}" stroke-opacity="0.44" stroke-width="1.0" stroke-dasharray="6 4"/>
+    <circle cx="726" cy="44" r="3.4" fill="${p}" fill-opacity="0.88"/>
+    <text x="756" y="40" fill="${p}" fill-opacity="0.86" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.2">${badgeTop}</text>
+    <text x="756" y="52" fill="${f}" fill-opacity="0.52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">${badgeSub}</text>
     <g class="s-spark">
-      <path d="M848 34 L848 54 M838 44 L858 44 M841 37 L855 51 M855 37 L841 51" stroke="${w}" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M848 34 Q848 44 858 44 Q848 44 848 54 Q848 44 838 44 Q848 44 848 34 Z" fill="${p}" fill-opacity="0.85"/>
     </g>
+    <circle cx="859" cy="36" r="1.4" fill="${w}" fill-opacity="0.72"/>
   </g>
-  <ellipse cx="450" cy="862" rx="430" ry="120" fill="url(#dcc-glow)"/>
+
+  <!-- Soft bottom lamp aura + 11 rising hand-drawn ink motes above composer -->
+  <ellipse class="dcc-breathe" cx="450" cy="862" rx="430" ry="125" fill="url(#dcc-glow)"/>
+
+  <g class="r-far" style="animation-duration:15.2s;animation-delay:-2.1s"><polygon points="132,792 136,785 140,792 136,799" fill="${p}" fill-opacity="0.52"/></g>
+  <g class="r-mid" style="animation-duration:10.4s;animation-delay:-6.8s"><rect x="218" y="780" width="6.5" height="6.5" transform="rotate(16 221 783)" fill="none" stroke="${f}" stroke-opacity="0.46" stroke-width="1.1"/></g>
+  <g class="r-low" style="animation-duration:8.1s;animation-delay:-1.2s"><path d="M284 790 V800 M279 795 H289" stroke="${a}" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.62"/></g>
+  <g class="r-tall" style="animation-duration:12.8s;animation-delay:-9.4s"><polygon points="366,786 370,780 374,786 370,792" fill="${a}" fill-opacity="0.48"/></g>
+  <g class="r-far" style="animation-duration:16.0s;animation-delay:-4.7s"><polygon points="406,782 411,773 416,782 411,791" fill="none" stroke="${p}" stroke-width="1.1" stroke-opacity="0.65"/></g>
+  <g class="r-low" style="animation-duration:7.6s;animation-delay:-5.3s"><circle cx="480" cy="794" r="2.2" fill="${w}" fill-opacity="0.54"/></g>
+  <g class="r-tall" style="animation-duration:13.2s;animation-delay:-0.9s"><path d="M538 779 V791 M532 785 H544" stroke="${p}" stroke-width="1.15" stroke-linecap="round" stroke-opacity="0.58"/></g>
+  <g class="r-mid" style="animation-duration:9.7s;animation-delay:-7.4s"><polygon points="610,790 614,783 618,790 614,797" fill="${p}" fill-opacity="0.5"/></g>
+  <g class="r-far" style="animation-duration:14.6s;animation-delay:-11.6s"><rect x="660" y="779" width="7" height="7" transform="rotate(-14 663 782)" fill="none" stroke="${a}" stroke-width="1.1" stroke-opacity="0.62"/></g>
+  <g class="r-low" style="animation-duration:8.4s;animation-delay:-3.8s"><circle cx="736" cy="795" r="2.1" fill="${p}" fill-opacity="0.48"/></g>
+  <g class="r-mid" style="animation-duration:11.0s;animation-delay:-8.2s"><polygon points="794,787 798.5,779 803,787 798.5,795" fill="none" stroke="${w}" stroke-width="1.1" stroke-opacity="0.64"/></g>
+
   ${mascotGroup}
 </svg>
 `;
