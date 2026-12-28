@@ -1,4 +1,4 @@
-# Antigravity Theme Studio v2.7 — 暖纸手绘 4K 主题工坊 & 桌面悬浮小墨狐
+# Antigravity Theme Studio v2.8 — 暖纸手绘 4K 主题工坊 & 原版像素 Busy Clawd 悬浮小队
 
 [English](README.md) · **简体中文**
 
@@ -43,7 +43,18 @@
 
 ---
 
-## v2.7 新增：Windows 桌面透明置顶悬浮小墨狐 + 点击展开迷你工坊
+## v2.8 核心升级：完整引入 MIT 开源原版 `samyin999/busy-clawd` 像素引擎
+
+- **侧边栏 + 桌面透明置顶悬浮窗双端同步渲染原版 Busy Clawd**：完整移植并打包开源项目 **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)**（MIT License）的核心像素渲染与动画引擎，告别粗糙线稿，享受原汁原味的像素桌面伙伴：
+  - **真·像素桌面工作站**：根据 Antigravity 实际工具调用实时切换场景——写代码（彩色语法代码屏）、跑命令（绿色终端屏）、读文件、查网页、待机漫游/眨眼、任务完成起跳庆祝；
+  - **迷你子代理 Clawd + 纸飞机传信**：召唤子代理时旁边自动冒出扛着迷你笔记本电脑的迷你 Clawd，发消息时沿弧线扔出像素纸飞机；
+  - **额度耗尽 → 戴睡帽喝热可可 + 重置小闹钟**；
+  - **13 套原版整支小队衣橱**：海盗、巫师学院、太空任务、主厨厨房、绅士、皇家宫廷、建筑工地、西部牛仔、医生、蜜蜂、农场、睡衣派对与经典原版——主 Clawd 与每只迷你分身各穿专属队服！
+- **Windows 桌面透明置顶悬浮窗 + 左键秒开迷你工坊**：点右侧面板右上角 **`悬浮窗`**（或运行 `scripts/launch-float-fox.vbs`），像素 Clawd 直接跳到你桌面上，可任意拖动、始终置顶；左键单击秒开暖纸风迷你 4K 工坊（13 张壁纸缩略图一点即换、13 套整队服装、实时步数/Token/额度）。
+
+---
+
+## v2.7 新增：Windows 桌面透明置顶悬浮窗
 
 - **零依赖原生透明悬浮窗**：无需安装任何额外软件，在右侧工坊面板顶部点 **`悬浮窗`**（或运行 `scripts/launch-float-fox.vbs` / 桌面快捷方式 **`小墨狐悬浮窗`**），小墨狐直接跳到你 Windows 桌面上，透明无边框、始终置顶、可任意拖动并记住屏幕位置。
 - **实时同步干活 / 分身 / 纸飞机 / 睡帽热可可**：即使不打开右侧边栏，桌面上的小墨狐也能实时同步 Antigravity 干活状态——敲代码抱笔记本、查资料戴眼镜、派发子代理自动弹出迷你分身小队、发消息扔定格纸飞机、额度 `≤ 5%` 戴睡帽喝热可可、6 套服装整队同步。
@@ -164,7 +175,8 @@ git -C ~/.gemini/config/plugins/antigravity-theme-studio pull
 
 本仓库采用双协议声明（详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）：
 
-- **原创代码、DIY 主题工坊、打工人小墨狐小队、开放吉祥物画板、安装脚本及原创 4K 主题与壁纸**：**MIT License** — Copyright (c) 2026 Lee-Chujiu。
+- **原创代码、DIY 主题工坊、桌面悬浮壳、开放吉祥物画板、安装脚本及原创 4K 主题与壁纸**：**MIT License** — Copyright (c) 2026 Lee-Chujiu。
+- **内置 Busy Clawd 像素吉祥物与换装引擎（`sidecars/theme_studio/clawd-engine.mjs`、`clawd-bundle.js`）**：源自 **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)**，**MIT License** — Copyright (c) 2026 samyin999。
 - **收录的 Gemini-chan Elements 主题与插画（`assets/gemini-chan/`、`themes/08..10-gemini-*.json`）**：源自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)。
   - 主题配置与 SVG 动画代码：**MIT License**（OrangeOrcaDraws）。
   - Gemini-chan 角色插画与壁纸美术：**CC BY-NC-SA 4.0**，由 [@OrangeOrcaDraws](https://x.com/OrangeOrcaDraws) 创作（需保留署名、非商业使用、衍生作品以相同方式共享）。LLM-chan 角色设定灵感源自 ZipZipPipe 与开源 LLM-chan 社区（CC BY-NC-SA 4.0）。

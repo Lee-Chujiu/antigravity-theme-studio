@@ -651,7 +651,7 @@ function writePrefs(patch) {
   if (typeof patch?.autoSwitchByModel === 'boolean') next.autoSwitchByModel = patch.autoSwitchByModel;
   if (typeof patch?.activeElement === 'string' && /^[a-z0-9-]+$/i.test(patch.activeElement)) next.activeElement = patch.activeElement;
   if (typeof patch?.lastAutoElement === 'string' && /^[a-z0-9-]+$/i.test(patch.lastAutoElement)) next.lastAutoElement = patch.lastAutoElement;
-  if (typeof patch?.foxCostume === 'string' && ['none', 'wizard', 'pirate', 'detective', 'chef', 'astronaut'].includes(patch.foxCostume)) {
+  if (typeof patch?.foxCostume === 'string' && /^[a-zA-Z0-9_-]{1,24}$/.test(patch.foxCostume)) {
     next.foxCostume = patch.foxCostume;
   }
   if (Array.isArray(patch?.webLinks)) {
@@ -1380,6 +1380,7 @@ function launchFloatingFox(createShortcut = false) {
 const app = new SidecarApp();
 app.page('/', staticFile('./index.html'));
 app.api('/styles.css', staticFile('./styles.css'), 'GET');
+app.api('/clawd-bundle.js', staticFile('./clawd-bundle.js'), 'GET');
 app.api('/fx.js', staticFile('./fx.js'), 'GET');
 app.api('/companion.js', staticFile('./companion.js'), 'GET');
 app.api('/app.js', staticFile('./app.js'), 'GET');

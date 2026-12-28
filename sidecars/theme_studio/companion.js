@@ -40,13 +40,17 @@
   syncVisibilityPause();
 
   /* =====================================================================
-   *  「小奇点」 Hand-Inked Desk Fox SVG Controller
-   *  7 States (38 redrawn frames):
-   *    idle (7f ~6fps) | wave (11f 8fps) | coding (4f 8fps) | peek (4f ~6fps)
-   *    pet (4f ~6fps)  | tickle (4f 8fps) | cling (4f 8fps)
+   *  AUTHENTIC BUSY CLAWD PIXEL ENGINE CONTROLLER
+   *  Bundled from samyin999/busy-clawd (MIT License)
+   *  Real pixel monitors (code/command/read/web/reply), Mini Clawds with
+   *  laptops, flying paper airplanes, Nightcap & Cocoa, 13 Whole-Team Crews!
    * ===================================================================== */
+  const BC = window.BusyClawd || null;
   const astroStage = $('astro-stage');
-  const mascotSvg = $('ink-mascot');
+  const clawdCanvas = $('clawd-canvas');
+  const clawdCtx = clawdCanvas ? clawdCanvas.getContext('2d') : null;
+  const followerCanvas = $('clawd-follower-canvas');
+  const followerCtx = followerCanvas ? followerCanvas.getContext('2d') : null;
   const mascotTrigger = $('ink-mascot-trigger');
   const follower = $('mascot-follower');
   const followerInner = $('mascot-follower-inner');
@@ -57,14 +61,12 @@
   const DEFAULT_QUOTES = [
     '停下来歇口气，看看今天这张壁纸的故事吧。',
     '写累了就抬头活动一下，额度我帮你看着。',
-    '摸摸我的耳朵，或者把鼠标移到我身上带我逛逛。',
+    '点我和迷你分身都能打招呼，点「装扮」给全队换衣服！',
     '点右上角「壁纸故事」可以翻看每张 4K 壁纸的来历。',
     '今天也慢慢写出干净漂亮的代码。'
   ];
-  const PET_QUOTES = ['摸摸耳朵真舒服…', '再挠两下耳后嘛。', '嗯…今天手劲刚刚好。', '耳朵折起来表示很开心。'];
-  const TICKLE_QUOTES = ['尾巴可不能随便揪！', '哈哈哈别挠啦，好痒！', '啊呀，尾巴炸毛了！'];
-  const CLING_QUOTES = ['黏住你的鼠标啦！', '抓稳了，带我到处逛逛。', '慢点慢点，围巾要飘起来了！'];
-  const CODING_QUOTES = ['正在帮你敲代码…', '翻看文件上下文…', '逐行核对细节中…', '键盘敲得冒烟啦…'];
+  const CLING_QUOTES = ['黏住你的鼠标啦！', '抓稳了，带我到处逛逛。', '慢点慢点，帽子要吹飞啦！'];
+  const CODING_QUOTES = ['正在帮你敲代码…', '终端跑命令中…', '逐行核对上下文…', '屏幕代码刷起来了…'];
 
   let mascotCfg = {
     preset: 'doodle', name: '小奇点', motionMode: 'action',
@@ -82,36 +84,223 @@
     bgCol = cs.getPropertyValue('--bg').trim() || bgCol;
   }
 
+  const LEGACY_CREW_MAP = {
+    wizard: 'wizards',
+    pirate: 'pirates',
+    detective: 'gentlemen',
+    chef: 'kitchen',
+    astronaut: 'space'
+  };
+  const CREW_OPTIONS = [
+    { key: 'none', label: '原版' },
+    { key: 'pirates', label: '海盗' },
+    { key: 'wizards', label: '巫师' },
+    { key: 'space', label: '宇航' },
+    { key: 'kitchen', label: '主厨' },
+    { key: 'gentlemen', label: '绅士' },
+    { key: 'court', label: '皇室' },
+    { key: 'builders', label: '工地' },
+    { key: 'sheriff', label: '西部' },
+    { key: 'hospital', label: '医生' },
+    { key: 'bees', label: '蜜蜂' },
+    { key: 'farm', label: '农场' },
+    { key: 'sleepover', label: '睡衣' }
+  ];
+
+  const CLAWD_ROOM = 2;
+  const CLAWD_SCALE = 2;
+  let currentCostume = 'none';
   let animTimer = 0;
   let currentAnim = 'idle';
   let agentRunning = false;
-  let agentWorkPhase = 'coding';
+  let agentWorkPhase = 'code';
   let focusRunning = false;
   let quotaDepleted = false;
   let manualCocoa = false;
+  let demoSquadCount = 0;
+  let liveSubagentCount = 0;
+  let lastSeenPlaneAt = 0;
+  let clawdMailSeq = 0;
+  let clawdBorn = 0;
+  let clawdHelpers = [];
+  let clawdMail = [];
+  let clawdComputer = 0;
+  let clawdDemoActIdx = 0;
+  const DEMO_ACTS = [
+    { act: 'code', label: '敲代码' },
+    { act: 'command', label: '跑终端命令' },
+    { act: 'read', label: '翻看文件' },
+    { act: 'web', label: '查网页资料' }
+  ];
+
+  function resolveClawdEveryone(key) {
+    if (!BC) return null;
+    const mapped = LEGACY_CREW_MAP[key] || key;
+    const c = mapped && mapped !== 'none' ? BC.CREWS[mapped] : null;
+    return c ? BC.everyoneFrom({ him: c.him, minis: c.minis }) : BC.everyoneFrom(undefined);
+  }
+
+  let clawdDoing = {
+    act: 'idle',
+    task: 'code',
+    computer: 0,
+    helpers: [],
+    born: 0,
+    mail: [],
+    spent: undefined
+  };
+  let clawdLive = BC
+    ? BC.begin({ ...clawdDoing }, resolveClawdEveryone('none'), 0, CLAWD_ROOM, {}, Date.now(), {})
+    : null;
+
+  function mapStateToClawdAct(st) {
+    if (st === 'coding' || st === 'code') return 'code';
+    if (st === 'command') return 'command';
+    if (st === 'peek' || st === 'read') return 'read';
+    if (st === 'web') return 'web';
+    if (st === 'reply') return 'reply';
+    if (st === 'wave' || st === 'done') return 'done';
+    if (st === 'cocoa' || st === 'spent') return 'spent';
+    return 'idle';
+  }
+
+  function syncClawdDoing(extra = {}) {
+    if (!BC || !clawdLive) return;
+    const act = mapStateToClawdAct(currentAnim);
+    const nextDoing = {
+      ...clawdDoing,
+      act,
+      task: ['code', 'command', 'read', 'web', 'reply'].includes(act) ? act : clawdDoing.task,
+      computer: clawdComputer,
+      helpers: [...clawdHelpers],
+      born: clawdBorn,
+      mail: [...clawdMail],
+      spent: act === 'spent'
+        ? { how: 'nightcap', isAtDesk: false, from: Date.now() - 60000, until: Date.now() + 3600000 }
+        : undefined,
+      ...extra
+    };
+    clawdDoing = nextDoing;
+    clawdLive.now = Date.now();
+    BC.hear(clawdLive, { ...clawdDoing });
+  }
+
+  function drawClawdParts(isStill = false) {
+    if (!BC || !clawdLive) return [];
+    BC.paint.isCoarse = false;
+    BC.paint.isCoarsest = false;
+    BC.greet(clawdLive, isStill);
+    const helpers = isStill
+      ? clawdLive.helpers.map(h => ({ ...h, age: 60, isBlinking: false }))
+      : BC.typing(clawdLive);
+    const parts = BC.frame(
+      clawdLive.scene,
+      isStill ? BC.stillTimeOf(clawdLive) : BC.timeOf(clawdLive),
+      clawdLive.computer,
+      clawdLive.shown,
+      { helpers, room: CLAWD_ROOM, most: clawdLive.most, swarm: clawdLive.swarm, tiny: clawdLive.tiny },
+      BC.dropOf(clawdLive),
+      isStill ? undefined : BC.idleOf(clawdLive),
+      !isStill && clawdLive.lids.shut > 0,
+      isStill ? BC.stillOf(clawdLive) : BC.betweenOf(clawdLive)
+    );
+    return BC.fitting(parts);
+  }
+
+  function renderClawdCanvas(isStill = false) {
+    if (!BC || !clawdLive || !clawdCtx || !clawdCanvas) return;
+    const fullW = (BC.WIDTH + CLAWD_ROOM * BC.HELPER_WIDTH) * CLAWD_SCALE;
+    const fullH = BC.HEIGHT * CLAWD_SCALE;
+    if (clawdCanvas.width !== fullW || clawdCanvas.height !== fullH) {
+      clawdCanvas.width = fullW;
+      clawdCanvas.height = fullH;
+    }
+    const parts = drawClawdParts(isStill);
+    clawdCtx.clearRect(0, 0, fullW, fullH);
+    for (let i = 0; i < parts.length; i++) {
+      const [x, y, w, h, col] = parts[i];
+      clawdCtx.fillStyle = col;
+      clawdCtx.fillRect(
+        Math.round(x * CLAWD_SCALE),
+        Math.round(y * CLAWD_SCALE),
+        Math.max(1, Math.round(w * CLAWD_SCALE)),
+        Math.max(1, Math.round(h * CLAWD_SCALE))
+      );
+    }
+    // Mirror main Clawd onto cursor follower when clinging!
+    if (isClinging && followerCtx && followerCanvas) {
+      const mainX = CLAWD_ROOM * BC.HELPER_WIDTH;
+      followerCtx.clearRect(0, 0, followerCanvas.width, followerCanvas.height);
+      for (let i = 0; i < parts.length; i++) {
+        const [x, y, w, h, col] = parts[i];
+        if (x < mainX - 6) continue;
+        followerCtx.fillStyle = col;
+        followerCtx.fillRect(
+          Math.round((x - mainX + 4) * 1.8),
+          Math.round(y * 1.8),
+          Math.max(1, Math.round(w * 1.8)),
+          Math.max(1, Math.round(h * 1.8))
+        );
+      }
+    }
+  }
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  let clawdFrameTick = 0;
+  let clawdLoopStarted = false;
+  function startClawdLoop() {
+    if (clawdLoopStarted || !BC || !clawdLive) return;
+    clawdLoopStarted = true;
+    renderClawdCanvas(Boolean(reducedMotion?.matches));
+    setInterval(() => {
+      if (document.hidden) return;
+      const isStill = Boolean(reducedMotion?.matches);
+      clawdLive.now = Date.now();
+      clawdFrameTick = (clawdFrameTick + 1) % BC.FRAMES_PER_TICK;
+      if (clawdFrameTick === 0) BC.tick(clawdLive, !isStill, CLAWD_ROOM);
+      BC.deliver(clawdLive, CLAWD_ROOM, isStill);
+      BC.move(clawdLive, CLAWD_ROOM, isStill);
+      BC.step(clawdLive, isStill);
+      renderClawdCanvas(isStill);
+    }, BC.FRAME_MS);
+  }
 
   function restingAnim() {
     if (agentRunning) return agentWorkPhase;
-    if (focusRunning) return 'coding';
+    if (focusRunning) return 'code';
     if (manualCocoa || quotaDepleted) return 'cocoa';
     return 'idle';
   }
 
+  function pokeClawdPixel(px, py = 30) {
+    if (!BC || !clawdLive) return;
+    const tx = Number.isFinite(px) ? px : (CLAWD_ROOM * BC.HELPER_WIDTH + 28);
+    const ev = {
+      x: Math.floor(tx / BC.PER_COLUMN),
+      y: Math.floor(py / BC.PER_ROW),
+      fine: { x: tx / BC.PER_COLUMN, y: py / BC.PER_ROW }
+    };
+    BC.press(clawdLive, CLAWD_ROOM, ev, () => drawClawdParts(false), () => {});
+  }
+
   function setMascotAnim(state, durationMs = 0) {
     clearTimeout(animTimer);
-    if (!mascotSvg) return;
     currentAnim = state;
     if (astroStage) astroStage.dataset.foxState = state;
-    mascotSvg.setAttribute('data-anim', 'none');
-    void mascotSvg.getBoundingClientRect();
-    mascotSvg.setAttribute('data-anim', state);
+    if (state === 'pet' || state === 'tickle') {
+      pokeClawdPixel();
+    } else if (state === 'wave') {
+      pokeClawdPixel();
+      syncClawdDoing();
+    } else {
+      syncClawdDoing();
+    }
     if (durationMs > 0) {
       animTimer = setTimeout(() => {
         if (currentAnim === state) {
-          const next = restingAnim();
-          currentAnim = next;
-          if (astroStage) astroStage.dataset.foxState = next;
-          mascotSvg.setAttribute('data-anim', next);
+          currentAnim = restingAnim();
+          if (astroStage) astroStage.dataset.foxState = currentAnim;
+          syncClawdDoing();
         }
       }, durationMs);
     }
@@ -301,7 +490,7 @@
     FX.sound('select');
     addDust(1);
     if (e && typeof e.clientX === 'number') FX.floatText(e.clientX, e.clientY - 10, '+1');
-    say(pick(PET_QUOTES), 2200);
+    say('Clawd 开心得眯起了眼。', 2200);
   }
 
   function triggerTickle(e, customMsg) {
@@ -312,7 +501,7 @@
       FX.burst(e.clientX, e.clientY, { count: 12, power: 0.8 });
     }
     addDust(1);
-    say(customMsg || pick(TICKLE_QUOTES), 2200);
+    say(customMsg || '哈哈哈别戳啦！', 2200);
   }
 
   if (mascotTrigger) {
@@ -353,27 +542,24 @@
       else startCling(e.clientX, e.clientY);
     });
 
-    // Single click triggers distinct zone reactions (ears=pet, tail=tickle, body=wave)
+    // Single click directly pokes Clawd or whichever Mini Clawd you clicked!
     mascotTrigger.addEventListener('click', e => {
       if (ignoreNextClick) { ignoreNextClick = false; return; }
       if (isClinging) {
         releaseCling(false);
         return;
       }
-      const now = performance.now();
-      tapHistory = tapHistory.filter(t => now - t < 1500);
-      tapHistory.push(now);
-      const r = mascotTrigger.getBoundingClientRect();
-      const relX = (e.clientX - r.left) / Math.max(1, r.width);
-      const relY = (e.clientY - r.top) / Math.max(1, r.height);
-      if (tapHistory.length >= 3) {
-        tapHistory = [];
-        triggerTickle(e, '哈哈哈别挠啦，好痒！');
-      } else if (relX < 0.36 && relY > 0.35) {
-        triggerTickle(e, '尾巴可不能随便揪！');
-      } else if (relY < 0.38) {
-        lastPetAt = 0;
-        triggerPet(e);
+      if (clawdCanvas && BC) {
+        const cr = clawdCanvas.getBoundingClientRect();
+        const px = ((e.clientX - cr.left) / Math.max(1, cr.width)) * (BC.WIDTH + CLAWD_ROOM * BC.HELPER_WIDTH);
+        const py = ((e.clientY - cr.top) / Math.max(1, cr.height)) * BC.HEIGHT;
+        pokeClawdPixel(px, py);
+        FX.sound('hop');
+        FX.burst(e.clientX, e.clientY, { count: 8, power: 0.65 });
+        FX.floatText(e.clientX, e.clientY - 12, '+1');
+        addDust(1);
+        const pool = (mascotCfg.quotes && mascotCfg.quotes.length) ? mascotCfg.quotes : DEFAULT_QUOTES;
+        say(cleanQuote(pick(pool)), 2400);
       } else {
         greet(e);
       }
@@ -438,9 +624,13 @@
   if (codeDemoBtn) {
     codeDemoBtn.onclick = () => {
       if (isClinging) releaseCling(true);
-      setMascotAnim('coding', 4800);
+      const item = DEMO_ACTS[clawdDemoActIdx % DEMO_ACTS.length];
+      clawdDemoActIdx += 1;
+      clawdComputer = (clawdComputer + 1) % 5;
+      manualCocoa = false;
+      setMascotAnim(item.act, 5600);
       FX.sound('select');
-      say(pick(CODING_QUOTES), 4500);
+      say(`Clawd 正在演示「${item.label}」…`, 4800);
     };
   }
 
@@ -580,129 +770,63 @@
   }
 
   /* =====================================================================
-   *  BUSY DESK FOX SQUAD: MINI SUBAGENT FOXES + FLYING PAPER PLANE + COSTUMES + COCOA
+   *  BUSY CLAWD SQUAD, PAPER AIRPLANE & 13-CREW WARDROBE CONTROLLER
    * ===================================================================== */
-  const COSTUMES = [
-    { key: 'none', label: '原版' },
-    { key: 'wizard', label: '巫师' },
-    { key: 'pirate', label: '海盗' },
-    { key: 'detective', label: '侦探' },
-    { key: 'chef', label: '主厨' },
-    { key: 'astronaut', label: '宇航' }
-  ];
-  let currentCostume = 'none';
-  let demoSquadCount = 0;
-  let liveSubagentCount = 0;
-  let lastSeenPlaneAt = 0;
-  let planeTimer = 0;
-
-  function buildMiniFoxSvg(idx) {
-    const delay = (idx * -0.11).toFixed(2);
-    return `<div class="mini-fox-wrap">
-      <svg class="mini-fox-svg anim-frames" viewBox="0 0 76 66" aria-hidden="true">
-        <g class="f f0" style="animation-delay:${delay}s">
-          <path class="fox-paper" d="M 26 49 C 16 52 10 46 11 38 C 11 32 16 30 20 33 C 22 37 20 43 27 46 Z" />
-          <path class="spot" d="M 12 37 C 12 33 17 31 20 34 Q 17 37 14 38 Z" />
-          <path class="ink" stroke-width="1.6" d="M 26 49 C 16 52 10 46 11 38 C 11 32 16 30 20 33 C 22 37 20 43 27 46" />
-          <path class="fox-paper" d="M 27 38 L 25 53 Q 34 56 42 53 L 40 38 Z" />
-          <path class="ink" stroke-width="1.65" d="M 27 38 L 25 53 Q 34 56 42 53 L 40 38" />
-          <path class="spot" d="M 27 39 Q 34 42 41 39 L 40 43 Q 34 45 28 42 Z" />
-          <path class="fox-paper" d="M 24 28 L 20 14 L 30 24 Q 34 23 38 24 L 47 14 L 44 28 L 48 33 L 45 36 Q 34 41 23 36 L 20 33 Z" />
-          <path class="ink" stroke-width="1.65" d="M 31 24 L 20 14 L 24 28 L 20 33 L 23 36 Q 34 41 45 36 L 48 33 L 44 28 L 47 14 L 37 24 Q 34 23 31 24" />
-          <circle class="ink-dot" cx="30" cy="31" r="1.4" /><circle class="ink-dot" cx="39" cy="31" r="1.4" />
-          <path class="ink" stroke-width="1.5" d="M 40 43 L 49 48 M 36 45 L 46 50" />
-          <!-- Mini laptop -->
-          <path class="fox-paper" d="M 45 53 L 64 53 L 60 49 L 47 49 Z M 58 49 L 64 36 L 68 37 L 62 53" />
-          <path class="spot" d="M 59 48 L 63 39 L 65 40 L 61 49 Z" opacity="0.7" />
-          <path class="ink" stroke-width="1.55" d="M 45 53 L 63 53 L 60 49 L 47 49 Z M 59 49 L 64 36 L 67 37 L 62 53" />
-          <path class="spark-accent" d="M 54 39 L 57 37" />
-        </g>
-        <g class="f f1" style="animation-delay:${delay}s">
-          <path class="fox-paper" d="M 26 48 C 16 51 10 44 11 36 C 12 30 17 28 20 32 C 22 36 20 42 27 45 Z" />
-          <path class="spot" d="M 12 36 C 13 31 17 29 20 33 Q 17 36 14 37 Z" />
-          <path class="ink" stroke-width="1.65" d="M 26 48 C 16 51 10 44 11 36 C 12 30 17 28 20 32 C 22 36 20 42 27 45" />
-          <path class="fox-paper" d="M 27 37 L 25 53 Q 34 55 42 53 L 40 37 Z" />
-          <path class="ink" stroke-width="1.6" d="M 27 37 L 25 53 Q 34 55 42 53 L 40 37" />
-          <path class="spot" d="M 27 38 Q 34 41 41 38 L 40 42 Q 34 44 28 41 Z" />
-          <path class="fox-paper" d="M 24 27 L 20 13 L 30 23 Q 34 22 38 23 L 47 13 L 44 27 L 48 32 L 45 35 Q 34 40 23 35 L 20 32 Z" />
-          <path class="ink" stroke-width="1.6" d="M 31 23 L 20 13 L 24 27 L 20 32 L 23 35 Q 34 40 45 35 L 48 32 L 44 27 L 47 13 L 37 23 Q 34 22 31 23" />
-          <circle class="ink-dot" cx="30" cy="30" r="1.4" /><circle class="ink-dot" cx="39" cy="30" r="1.4" />
-          <path class="ink" stroke-width="1.5" d="M 40 42 L 50 45 M 36 44 L 47 48" />
-          <path class="fox-paper" d="M 45 53 L 64 53 L 60 49 L 47 49 Z M 58 49 L 64 36 L 68 37 L 62 53" />
-          <path class="spot" d="M 59 48 L 63 39 L 65 40 L 61 49 Z" opacity="0.7" />
-          <path class="ink" stroke-width="1.6" d="M 45 53 L 63 53 L 60 49 L 47 49 Z M 59 49 L 64 36 L 67 37 L 62 53" />
-          <path class="spark-accent" d="M 53 36 L 56 33 M 56 41 L 58 40" />
-        </g>
-        <!-- Matching mini squad costumes -->
-        <g class="costume-layer">
-          <g class="costume-item costume-wizard">
-            <path class="fox-paper" d="M 19 22 Q 34 19 49 22 Q 42 25 34 24.5 Q 26 25 19 22 Z" />
-            <path class="fox-paper" d="M 26 21 Q 30 9 36 3 Q 39 9 42 21 Z" />
-            <path class="spot" d="M 27 21 Q 34 19 41 21 L 40 18 Q 34 16 28 18 Z" />
-            <path class="ink" stroke-width="1.5" d="M 19 22 Q 34 19 49 22 Q 42 25 34 24.5 Q 26 25 19 22 M 26 21 Q 30 9 36 3 Q 39 9 42 21" />
-          </g>
-          <g class="costume-item costume-pirate">
-            <path class="fox-paper" d="M 20 21 Q 27 10 34 11 Q 41 10 48 21 Q 34 25 20 21 Z" />
-            <path class="spot" d="M 22 21 Q 34 23 46 21 L 45 18 Q 34 20 23 18 Z" />
-            <path class="ink" stroke-width="1.5" d="M 20 21 Q 27 10 34 11 Q 41 10 48 21 Q 34 25 20 21" />
-            <path class="ink" stroke-width="1.1" d="M 26 27 L 43 32" opacity="0.8" />
-            <circle class="ink-dot" cx="39" cy="30.5" r="2.7" />
-          </g>
-          <g class="costume-item costume-detective">
-            <path class="fox-paper" d="M 21 22 Q 34 19 47 22 M 25 21 Q 27 12 34 12 Q 41 12 43 21 Z" />
-            <path class="spot" d="M 26 21 Q 34 19 42 21 L 41 18 Q 34 17 27 18 Z" />
-            <path class="ink" stroke-width="1.5" d="M 21 22 Q 34 19 47 22 M 25 21 Q 27 12 34 12 Q 41 12 43 21" />
-          </g>
-          <g class="costume-item costume-chef">
-            <path class="fox-paper" d="M 26 21 C 22 18 23 11 28 11 C 30 7 38 7 40 11 C 45 11 46 18 42 21 Q 34 23 26 21 Z" />
-            <path class="spot" d="M 26 21 Q 34 23 42 21 L 42 18 Q 34 20 26 18 Z" />
-            <path class="ink" stroke-width="1.5" d="M 26 21 C 22 18 23 11 28 11 C 30 7 38 7 40 11 C 45 11 46 18 42 21 Q 34 23 26 21" />
-          </g>
-          <g class="costume-item costume-astronaut">
-            <circle class="ink" cx="34" cy="28" r="16" stroke-width="1.45" stroke-dasharray="24 3 8 3" />
-            <path class="ink" stroke-width="1.35" d="M 34 12 L 37 6" />
-            <circle class="spot" cx="37.5" cy="5.5" r="2.1" />
-          </g>
-        </g>
-      </svg>
-    </div>`;
+  function renderWardrobeDrawer() {
+    const grid = $('clawd-crew-grid');
+    if (!grid) return;
+    grid.innerHTML = CREW_OPTIONS.map(c =>
+      `<button type="button" class="crew-chip${c.key === currentCostume ? ' active' : ''}" data-crew="${escapeHtml(c.key)}">${escapeHtml(c.label)}</button>`
+    ).join('');
+    grid.querySelectorAll('.crew-chip').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.crew;
+        applyCostume(k, true);
+        FX.sound('select');
+        if (manualCocoa) {
+          manualCocoa = false;
+          setMascotAnim(restingAnim());
+        } else {
+          pokeClawdPixel();
+        }
+        const opt = CREW_OPTIONS.find(x => x.key === k);
+        say(k === 'none' ? '整支小队换回经典原版 Clawd 啦。' : `整支小队换上「${opt?.label || k}」主题装扮！`, 2200);
+      };
+    });
   }
 
   function renderSquad() {
-    const box = $('fox-squad');
-    if (!box) return;
-    const count = Math.min(3, Math.max(liveSubagentCount, demoSquadCount));
-    if (count <= 0) {
-      box.innerHTML = '';
-      return;
+    const count = Math.min(CLAWD_ROOM, Math.max(liveSubagentCount, demoSquadCount));
+    if (count > clawdHelpers.length) {
+      const next = [...clawdHelpers];
+      while (next.length < count) { clawdBorn += 1; next.push(clawdBorn); }
+      clawdHelpers = next;
+    } else if (count < clawdHelpers.length) {
+      clawdHelpers = clawdHelpers.slice(0, count);
     }
-    const label = liveSubagentCount > 0 ? `${liveSubagentCount} 个分身干活中` : `${count} 只迷你分身演练中`;
-    box.innerHTML = `<span class="squad-caption">${escapeHtml(label)}</span>` +
-      Array.from({ length: count }, (_, i) => buildMiniFoxSvg(i)).join('');
+    syncClawdDoing();
   }
 
   function launchPaperPlane() {
-    const plane = $('fox-paperplane');
-    if (!plane) return;
-    clearTimeout(planeTimer);
-    plane.removeAttribute('hidden');
-    plane.classList.remove('is-flying');
-    void plane.getBoundingClientRect();
-    plane.classList.add('is-flying');
+    clawdMailSeq += 1;
+    const target = clawdHelpers.length > 0 ? clawdHelpers[clawdMailSeq % clawdHelpers.length] : undefined;
+    clawdMail = [...clawdMail.slice(-4), { id: clawdMailSeq, way: 'out', ...(target !== undefined ? { to: target } : {}) }];
+    syncClawdDoing();
     FX.sound('whoosh');
-    planeTimer = setTimeout(() => {
-      plane.classList.remove('is-flying');
-      plane.setAttribute('hidden', '');
-    }, 1220);
   }
 
   function applyCostume(key, persist = false) {
-    const found = COSTUMES.find(c => c.key === key) || COSTUMES[0];
+    const mapped = LEGACY_CREW_MAP[key] || key;
+    const found = CREW_OPTIONS.find(c => c.key === mapped) || CREW_OPTIONS[0];
     currentCostume = found.key;
     if (astroStage) astroStage.dataset.costume = currentCostume;
+    if (BC && clawdLive) {
+      clawdLive.wants = resolveClawdEveryone(currentCostume);
+    }
     const btn = $('btn-fox-costume'), txt = $('fox-costume-text');
     if (btn) btn.classList.toggle('active', currentCostume !== 'none');
     if (txt) txt.textContent = currentCostume === 'none' ? '装扮' : found.label;
+    renderWardrobeDrawer();
     if (persist) {
       api('/api/prefs', { foxCostume: currentCostume }).catch(() => {});
     }
@@ -713,28 +837,41 @@
       try {
         await api('/api/float/launch', {});
         FX.sound('hop');
-        setMascotAnim('wave', 1375);
-        say('我跳到你桌面上啦！拖动我摆位置，点我开迷你工坊。', 3200);
-        toast('已唤出桌面透明悬浮小墨狐（可拖动，左键开迷你工坊，右键可退出）');
+        pokeClawdPixel();
+        say('Clawd 跳到你桌面上啦！拖动摆位置，左键点他开迷你工坊。', 3200);
+        toast('已唤出桌面透明悬浮 Clawd（可拖动，左键开迷你工坊，右键可退出）');
       } catch (err) {
         toast(err.message || '启动桌面悬浮窗失败', true);
       }
     };
   }
 
+  if ($('btn-wardrobe-close')) {
+    $('btn-wardrobe-close').onclick = () => {
+      if ($('clawd-wardrobe-drawer')) $('clawd-wardrobe-drawer').hidden = true;
+    };
+  }
+
   if ($('btn-fox-costume')) {
     $('btn-fox-costume').onclick = () => {
-      const idx = COSTUMES.findIndex(c => c.key === currentCostume);
-      const next = COSTUMES[(idx + 1) % COSTUMES.length];
+      const drawer = $('clawd-wardrobe-drawer');
+      if (drawer) {
+        drawer.hidden = !drawer.hidden;
+        if (!drawer.hidden) renderWardrobeDrawer();
+        FX.sound('select');
+      } else {
+        const idx = CREW_OPTIONS.findIndex(c => c.key === currentCostume);
+        const next = CREW_OPTIONS[(idx + 1) % CREW_OPTIONS.length];
+        applyCostume(next.key, true);
+      }
+    };
+    $('btn-fox-costume').oncontextmenu = e => {
+      e.preventDefault();
+      const idx = CREW_OPTIONS.findIndex(c => c.key === currentCostume);
+      const next = CREW_OPTIONS[(idx + 1) % CREW_OPTIONS.length];
       applyCostume(next.key, true);
       FX.sound('select');
-      if (manualCocoa) {
-        manualCocoa = false;
-        setMascotAnim(restingAnim());
-      } else if (currentAnim === 'idle') {
-        setMascotAnim('wave', 1375);
-      }
-      say(next.key === 'none' ? '换回经典红围巾啦。' : `整支小队换上「${next.label}」装扮！`, 2200);
+      say(next.key === 'none' ? '换回原版 Clawd 啦。' : `整支小队切到「${next.label}」装扮！`, 2000);
     };
   }
 
@@ -744,15 +881,15 @@
         demoSquadCount = 0;
         renderSquad();
         $('btn-fox-squad').textContent = '小队';
-        say('迷你分身们先收工啦。', 1800);
+        say('迷你 Clawd 们收工啦。', 1800);
       } else {
         manualCocoa = false;
         demoSquadCount = 2;
         renderSquad();
-        setMascotAnim('coding', 5200);
-        launchPaperPlane();
+        setMascotAnim('code', 6800);
+        setTimeout(() => launchPaperPlane(), 500);
         $('btn-fox-squad').textContent = '收队';
-        say('摇来 2 只迷你分身，纸飞机出发！', 2800);
+        say('摇来 2 只迷你 Clawd 敲代码，扔架纸飞机传个信！', 2800);
       }
     };
     $('btn-fox-squad').oncontextmenu = e => {
@@ -764,7 +901,7 @@
         $('btn-fox-squad').textContent = '小队';
         setMascotAnim('cocoa');
         FX.sound('select');
-        say('戴上睡帽喝杯热可可，歇一会儿吧。', 2600);
+        say('额度歇歇脚：戴上睡帽喝杯热可可吧。', 2600);
       } else {
         setMascotAnim(restingAnim());
         say('喝完可可，精神满满！', 1800);
@@ -781,13 +918,13 @@
       agentPollFailCount = 0;
       if (!st?.available) return;
 
-      // Sync live subagent mini-fox squad & flying paper plane from official hook
+      // Sync live subagent Mini Clawd squad & flying paper plane from official hook
       const nextSubs = Number(st.subagentCount) || 0;
       if (nextSubs !== liveSubagentCount) {
         const grew = nextSubs > liveSubagentCount;
         liveSubagentCount = nextSubs;
         renderSquad();
-        if (grew) say(`摇来 ${nextSubs} 只迷你分身帮忙啦！`, 2400);
+        if (grew) say(`摇来 ${nextSubs} 只迷你 Clawd 帮忙啦！`, 2400);
       }
       if (st.lastPaperPlaneAt && st.lastPaperPlaneAt > lastSeenPlaneAt) {
         const isFirstBoot = lastSeenPlaneAt === 0;
@@ -796,7 +933,8 @@
           launchPaperPlane();
         }
       }
-      const hookPhase = (st.workPhase === 'peek' || st.workPhase === 'coding') ? st.workPhase : '';
+      const VALID_ACTS = new Set(['code', 'command', 'read', 'web', 'reply', 'coding', 'peek']);
+      const hookPhase = VALID_ACTS.has(st.workPhase) ? st.workPhase : '';
 
       // Sync live detected model & active element from official hook state
       if (st.modelName || st.activeElement) {
@@ -1922,6 +2060,8 @@
     renderClingToggle();
     renderFocusButton();
     renderElementsStrip();
+    renderWardrobeDrawer();
+    startClawdLoop();
     try {
       const p = await api('/api/prefs');
       stardust = Number(p.stardust) || 0;

@@ -1,4 +1,4 @@
-# Antigravity Theme Studio v2.7 — Warm-Paper 4K Studio & Floating Desktop Fox
+# Antigravity Theme Studio v2.8 — Warm-Paper 4K Studio & Authentic Busy Clawd Squad
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -43,7 +43,17 @@ An open-source **Google Antigravity** all-in-one customization plugin crafted in
 
 ---
 
-## What's New in v2.7: Transparent Always-On-Top Windows Floating Desk Fox + Mini Studio
+## What's New in v2.8: Authentic MIT-Licensed `samyin999/busy-clawd` Pixel Engine
+
+- **Authentic Busy Clawd in BOTH the Side Panel & Windows Transparent Floating Widget**: Integrates the real pixel-art rendering & animation engine from **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)** (MIT License):
+  - **Real Pixel Workstations**: Mirrors live Antigravity tool calls across syntax-highlighted Code Monitor (`code`), Green Terminal (`command`), File Reader (`read`), Web Browser (`web`), Done Celebration (`done`), and Idle pastimes;
+  - **Mini Subagent Clawds & Flying Paper Airplanes**: Spawns mini pixel Clawds carrying mini laptops beside him when subagents run, throwing animated paper airplanes on messages;
+  - **Nightcap, Warm Cocoa & Reset Clock** when quota depletes (`≤ 5%`);
+  - **13 Whole-Team Crews**: Classic, Pirates, Wizard School, Space Mission, Kitchen, Gentlemen, Royal Court, Builders, Wild West, Dr Clawd, Beehive, Farm, and Sleepover — every mini Clawd wears its own matching team role!
+
+---
+
+## What's New in v2.7: Transparent Always-On-Top Windows Floating Widget + Mini Studio
 
 - **Zero-Dependency Native Floating Pet**: Click **`悬浮窗`** in the side panel header (or run `scripts/launch-float-fox.vbs` / the optional Desktop shortcut via `scripts/create-float-shortcut.ps1`) to summon a transparent, frameless, always-on-top hand-inked Desk Fox right onto your Windows desktop — freely draggable with persisted screen coordinates.
 - **Live Agent Mirroring Even When Sidebar Is Closed**: Mirrors live coding/reading poses, spawns Mini Subagent Foxes with mini laptops, launches stepped paper airplanes on messages, puts on a striped sleeping nightcap with warm cocoa when quota drops `≤ 5%`, and syncs all 6 whole-squad costumes in real time.
@@ -163,7 +173,8 @@ git -C ~/.gemini/config/plugins/antigravity-theme-studio pull
 
 This project uses a dual-license model (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
 
-- **Original code, Sidebar DIY Theme Studio, Busy Desk Fox Squad, Open Mascot Studio, scripts, and original 4K themes & wallpapers**: **MIT License** — Copyright (c) 2026 Lee-Chujiu.
+- **Original code, Sidebar DIY Theme Studio, Windows Floating Widget shell, Open Mascot Studio, scripts, and original 4K themes & wallpapers**: **MIT License** — Copyright (c) 2026 Lee-Chujiu.
+- **Bundled Busy Clawd Pixel Engine (`sidecars/theme_studio/clawd-engine.mjs`, `clawd-bundle.js`)**: Sourced from **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)** under the **MIT License** — Copyright (c) 2026 samyin999.
 - **Bundled Gemini-chan Elements (`assets/gemini-chan/`, `themes/08..10-gemini-*.json`)**: Sourced from [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme).
   - Theme configs & SVG animation code: **MIT License** (OrangeOrcaDraws).
   - Gemini-chan character artwork & wallpapers: **CC BY-NC-SA 4.0** by [@OrangeOrcaDraws](https://x.com/OrangeOrcaDraws) (attribution required, non-commercial, share-alike). LLM-chan character concepts inspired by ZipZipPipe & the open LLM-chan community (CC BY-NC-SA 4.0).

@@ -73,10 +73,14 @@ try {
   if (event === 'PreInvocation' || event === 'PreToolUse' || event === 'PostToolUse') workState = 'running';
   else if (event === 'Stop' || event === 'SessionStart') workState = 'idle';
 
-  // Map tool to Desk Fox pose: reading/searching -> glasses peek; writing/running -> laptop coding
-  let workPhase = prev.workPhase || 'coding';
+  // Map tool to authentic busy-clawd acts: command | code | read | web | reply
+  let workPhase = prev.workPhase || 'code';
   if (toolName) {
-    workPhase = /read|search|grep|find|list|view|fetch|doc/.test(toolName) ? 'peek' : 'coding';
+    if (/run_command|command_status|send_command|terminal|shell|bash|exec/.test(toolName)) workPhase = 'command';
+    else if (/search_web|read_url|browser|fetch|web/.test(toolName)) workPhase = 'web';
+    else if (/read|view|grep|find|list|doc|inspect/.test(toolName)) workPhase = 'read';
+    else if (/edit|write|replace|create|patch|save/.test(toolName)) workPhase = 'code';
+    else workPhase = 'reply';
   }
   let lastPaperPlaneAt = prev.lastPaperPlaneAt || 0;
   if (event === 'PreToolUse' && /send_message|invoke_subagent|swarm/.test(toolName)) {
