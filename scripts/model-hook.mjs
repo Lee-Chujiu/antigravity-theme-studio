@@ -24,7 +24,7 @@ function readJson(filePath, fallback) {
 function applyElementToLivingThemes(elementKey) {
   const elem = getElementByKey(elementKey);
   const hasWp = existsSync(join(PLUGIN_ROOT, elem.wallpaperSrc));
-  for (const [mode, fileName] of [['dark', '00-elements-sync.json'], ['light', '00b-elements-sync-light.json']]) {
+  for (const [mode, fileName] of [['dark', '00-diy-studio.json'], ['light', '00b-diy-studio-light.json']]) {
     const json = buildLivingElementThemeJson(elem, mode, hasWp);
     writeAtomic(join(THEMES_DIR, fileName), JSON.stringify(json, null, 2) + '\n');
   }

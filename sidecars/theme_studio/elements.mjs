@@ -519,8 +519,8 @@ export function buildLivingElementThemeJson(elem, mode = 'dark', hasWallpaper = 
   const pal = mode === 'light' ? elem.light : elem.dark;
   const suffix = mode === 'light' ? 'light' : 'dark';
   return {
-    id: mode === 'light' ? 'elements-sync-light' : 'elements-sync',
-    label: 'Elements · 随模型换装',
+    id: mode === 'light' ? 'diy-studio-light' : 'diy-studio',
+    label: 'DIY 主题工坊',
     mode,
     seeds: pal.seeds,
     syntax: pal.syntax,

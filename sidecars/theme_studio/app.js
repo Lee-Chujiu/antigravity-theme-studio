@@ -164,33 +164,26 @@
     }
     strip.hidden = false;
     if (best && bestScore <= 42) {
-      const prevDetected = detectedHostThemeId;
       detectedHostThemeId = best.id;
-      strip.classList.add('is-matched');
-      txt.innerHTML = `主窗口已应用：<strong>${best.label.replace(/</g, '&lt;')}</strong>`;
-      // Automatically lock Gallery target dropdown to the user's live main-window theme!
-      const sel = $('gallery-target-theme');
-      if (sel && (!userPickedTargetTheme || prevDetected !== best.id) && sel.value !== best.id && state.themes.some(t => t.id === best.id)) {
-        userPickedTargetTheme = false;
-        sel.value = best.id;
-        renderGallery();
+      const isUnified = best.id === 'diy-studio' || best.id === 'diy-studio-light';
+      strip.classList.toggle('is-matched', isUnified);
+      if (isUnified) {
+        txt.innerHTML = '已连接主画布：<strong>DIY 主题工坊</strong> · 点壁纸或元素直接生效';
+      } else {
+        txt.innerHTML = `主窗口当前是「${best.label.replace(/</g, '&lt;')}」· 去设置→外观→预设选 <strong>DIY 主题工坊</strong> 即可一键换装`;
       }
       if ($('live-sync-pill')) {
-        $('live-sync-pill').textContent = sel?.value === best.id ? '已锁定当前主窗口主题' : `主窗口当前：${best.label}`;
+        $('live-sync-pill').textContent = isUnified ? '已连接主窗口' : '请先在预设选 DIY 主题工坊';
       }
       if (goBtn) {
-        goBtn.textContent = '换壁纸';
-        goBtn.onclick = () => {
-          userPickedTargetTheme = false;
-          $('gallery-target-theme').value = best.id;
-          renderGallery();
-          switchTab('gallery');
-        };
+        goBtn.textContent = '去壁纸库';
+        goBtn.onclick = () => switchTab('gallery');
       }
     } else {
       detectedHostThemeId = null;
       strip.classList.remove('is-matched');
-      txt.textContent = '主窗口未启用本插件主题 · 请在 Settings > Appearance > Preset 点选';
+      txt.innerHTML = '首次使用：去设置 → 外观 → 预设选 <strong>DIY 主题工坊</strong>（对比度选默认）';
+      if ($('live-sync-pill')) $('live-sync-pill').textContent = '请先在预设选 DIY 主题工坊';
       if (goBtn) {
         goBtn.textContent = '去壁纸库';
         goBtn.onclick = () => switchTab('gallery');
@@ -293,8 +286,7 @@
     else { img.removeAttribute('src'); img.hidden = true; empty.hidden = false; }
   }
   function getTargetTheme() {
-    const tid = $('gallery-target-theme').value;
-    return state.themes.find(t => t.id === tid) || state.themes[0];
+    return state.themes.find(t => t.id === 'diy-studio') || state.themes[0];
   }
 
   function renderTargetStatus(theme) {
@@ -322,12 +314,8 @@
   /* ==================== 4K GALLERY ==================== */
   function renderGallery() {
     const targetSel = $('gallery-target-theme');
-    const prevTarget = targetSel.value;
     targetSel.innerHTML = state.themes.map(t => `<option value="${t.id}">${t.label} (${t.mode})</option>`).join('');
-    if (userPickedTargetTheme && prevTarget && state.themes.some(t => t.id === prevTarget)) targetSel.value = prevTarget;
-    else if (detectedHostThemeId && state.themes.some(t => t.id === detectedHostThemeId)) targetSel.value = detectedHostThemeId;
-    else if (prevTarget && state.themes.some(t => t.id === prevTarget)) targetSel.value = prevTarget;
-    else if (activeThemeId && state.themes.some(t => t.id === activeThemeId)) targetSel.value = activeThemeId;
+    if (state.themes.some(t => t.id === 'diy-studio')) targetSel.value = 'diy-studio';
 
     const targetTheme = getTargetTheme();
     renderTargetStatus(targetTheme);
@@ -460,7 +448,7 @@
 
   async function applySelectedWallpaper(surface, clickedBtn, explicitWpId) {
     const wp = state.gallery.find(w => w.id === (explicitWpId || selectedWpId));
-    const themeId = $('gallery-target-theme').value || state.themes[0]?.id;
+    const themeId = 'diy-studio';
     if (!wp || !themeId) return;
     if (clickedBtn) clickedBtn.disabled = true;
     window.StudioEmit?.('busy', { label: surface === 'chat' ? '铺设聊天底图' : '换上 4K 新壁纸' });
@@ -494,14 +482,11 @@
       flashEl(clickedBtn);
       flashEl($('target-status'));
 
-      const label = state.themes.find(t => t.id === themeId)?.label || themeId;
-      const isLiveTheme = detectedHostThemeId && detectedHostThemeId === themeId;
-      if (isLiveTheme) {
-        showToast(surface === 'home-4k' || surface === 'home-svg'
-          ? `已写入当前主题「${label}」主页（点左上角 + 新建对话即可看到；想在聊天页看到请点「主页+聊天同换」）`
-          : `已写入当前主题「${label}」，若未自动刷新请切一次 Preset`);
+      const isUnifiedLive = detectedHostThemeId === 'diy-studio' || detectedHostThemeId === 'diy-studio-light';
+      if (isUnifiedLive) {
+        showToast(`已切换为「${wp.title}」（主页 + 聊天同步更新）`);
       } else {
-        showToast(`已写入「${label}」（你主窗口当前用的不是这套，去 Preset 点选「${label}」即可看到）`);
+        showToast(`已写入「DIY 主题工坊」· 去 设置→外观→预设 选「DIY 主题工坊」即可看到`);
       }
     } catch (err) {
       showToast(err.message, true);
@@ -515,7 +500,7 @@
   $('btn-apply-svg').onclick = e => applySelectedWallpaper('home-svg', e.currentTarget);
   $('btn-apply-chat').onclick = e => applySelectedWallpaper('chat', e.currentTarget);
 
-  window.StudioBus?.addEventListener('spotlight-apply', e => applySelectedWallpaper('home-4k', $('btn-story-apply'), e.detail));
+  window.StudioBus?.addEventListener('spotlight-apply', e => applySelectedWallpaper('both', $('btn-story-apply'), e.detail));
   window.StudioBus?.addEventListener('preview-colors', e => applyStudioLiveColors(e.detail));
   window.StudioBus?.addEventListener('state-updated', e => {
     if (e.detail) { state = e.detail; renderGallery(); renderThemeList(); }

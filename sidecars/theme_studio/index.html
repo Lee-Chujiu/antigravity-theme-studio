@@ -1269,7 +1269,7 @@
         </div>
 
         <div id="elements-grid" class="elements-grid" role="group" aria-label="元素周期系列主题"></div>
-        <div id="elements-hint" class="elements-hint">选择 Preset「Elements · 随模型换装」后，切换 Hydrogen / Helium / Carbon / Neon 自动换景。</div>
+        <div id="elements-hint" class="elements-hint">在设置 → 外观 → 预设选「DIY 主题工坊」（选一次即可），此处点元素或换模型直接同步。</div>
       </section>
 
       <hr class="ink-rule" />
@@ -1479,13 +1479,10 @@
     <div id="panel-gallery" class="panel-stack" hidden>
       <section class="editorial-section">
         <div class="section-head">
-          <h2>目标主题</h2>
-          <span id="live-sync-pill" class="muted-mini">已同步预览</span>
+          <h2>当前画布 · DIY 主题工坊</h2>
+          <span id="live-sync-pill" class="muted-mini">统一生效画布</span>
         </div>
-        <label class="field">
-          <span>选择要替换壁纸的主题，点下方图片即时写入</span>
-          <select id="gallery-target-theme"></select>
-        </label>
+        <select id="gallery-target-theme" hidden aria-hidden="true"></select>
 
         <div id="target-status" class="status-strip">
           <div class="status-thumb-box">
@@ -1503,7 +1500,7 @@
           <input id="gallery-sync-palette" type="checkbox" checked />
           <span>换壁纸时同步推荐配色（WCAG AA）</span>
         </label>
-        <p class="host-tip">写入后在 <strong>Settings &gt; Appearance &gt; Preset</strong> 重选一次该主题，主窗口即刷新。</p>
+        <p class="host-tip">首次使用只需在 <strong>设置 &gt; 外观 &gt; 预设</strong> 选一次 <strong>DIY 主题工坊</strong>（对比度选默认），之后在此直接点壁纸换装。</p>
       </section>
 
       <hr class="ink-rule" />
@@ -1740,12 +1737,9 @@
           <input id="range-mascot-scale" type="range" min="0.7" max="1.45" step="0.05" value="1" />
         </label>
 
-        <label class="field">
-          <span>同步写入到哪套主窗口主题</span>
-          <select id="mascot-sync-theme"></select>
-        </label>
+        <select id="mascot-sync-theme" hidden aria-hidden="true"></select>
 
-        <button id="btn-mascot-save" class="btn btn-primary btn-full" type="button">保存并同步到主窗口</button>
+        <button id="btn-mascot-save" class="btn btn-primary btn-full" type="button">保存并同步到「DIY 主题工坊」</button>
       </section>
     </div>
 

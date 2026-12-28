@@ -509,7 +509,7 @@
 
     const cur = list.find(e => e.key === activeKey) || list[list.length - 1];
     if (hint && cur) {
-      hint.innerHTML = `当前元素 <strong>${escapeHtml(cur.number)} ${escapeHtml(cur.symbol)} · ${escapeHtml(cur.cnName)}</strong>（${escapeHtml(cur.modelHint)}）· Preset 选「Elements · 随模型换装」实时生效`;
+      hint.innerHTML = `当前元素 <strong>${escapeHtml(cur.number)} ${escapeHtml(cur.symbol)} · ${escapeHtml(cur.cnName)}</strong>（${escapeHtml(cur.modelHint)}）· 预设选「DIY 主题工坊」生效`;
     }
   }
 
@@ -553,7 +553,7 @@
         renderElementsStrip();
         FX.sound('select');
         say(next ? '已开启随模型自动换装，换模型时主窗口会跟着变景。' : '已关闭随模型换装，现在保持固定主题。', 2600);
-        toast(next ? '已开启随模型自动换装（需在 Preset 选中 Elements · 随模型换装）' : '已关闭随模型自动换装');
+        toast(next ? '已开启随模型自动换装（预设选「DIY 主题工坊」即自动同步）' : '已关闭随模型自动换装');
       } catch (err) {
         toast(err.message || '切换开关失败', true);
       }

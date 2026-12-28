@@ -839,29 +839,30 @@ function saveMascot(data) {
     writeAtomic(MASCOT_FILE, JSON.stringify(toSave, null, 2));
     const fullMascot = readMascotConfig();
 
-    // Optionally regenerate the target theme's chat/chatcol SVGs right away so the custom mascot appears in Antigravity main window!
-    if (data?.syncThemeId) {
-      const tid = sanitizeId(data.syncThemeId);
+    // Always sync custom mascot to the unified DIY Theme Studio canvas (both Dark & Light!)
+    const targets = data?.syncThemeId && !['diy-studio', 'diy-studio-light'].includes(sanitizeId(data.syncThemeId))
+      ? [sanitizeId(data.syncThemeId)]
+      : ['diy-studio', 'diy-studio-light'];
+    for (const tid of targets) {
       const found = findThemeFileById(tid);
-      if (found) {
-        const theme = found.data;
-        const { chatSvg, chatColSvg } = buildAutoChatSvgs({
-          id: theme.id, label: theme.label,
-          primary: theme.seeds?.primary, accent: theme.seeds?.link,
-          warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground,
-          mascot: fullMascot
-        });
-        const chatRel = `assets/chat-${theme.id}.svg`;
-        const colRel = `assets/chatcol-${theme.id}.svg`;
-        writeAtomic(join(PLUGIN_ROOT, colRel), chatColSvg);
-        theme.wallpapers = theme.wallpapers || {};
-        if (!theme.wallpapers.chat?.src || theme.wallpapers.chat.src.endsWith('.svg')) {
-          writeAtomic(join(PLUGIN_ROOT, chatRel), chatSvg);
-          theme.wallpapers.chat = { src: chatRel, rendering: 'auto', opacity: theme.wallpapers.chat?.opacity ?? 0.95 };
-        }
-        theme.wallpapers.chatColumn = { src: colRel, rendering: 'auto', opacity: 0.94 };
-        writeAtomic(found.fullPath, JSON.stringify(theme, null, 2) + '\n');
+      if (!found) continue;
+      const theme = found.data;
+      const { chatSvg, chatColSvg } = buildAutoChatSvgs({
+        id: theme.id, label: theme.label,
+        primary: theme.seeds?.primary, accent: theme.seeds?.link,
+        warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground,
+        mascot: fullMascot
+      });
+      const chatRel = `assets/chat-${theme.id}.svg`;
+      const colRel = `assets/chatcol-${theme.id}.svg`;
+      writeAtomic(join(PLUGIN_ROOT, colRel), chatColSvg);
+      theme.wallpapers = theme.wallpapers || {};
+      if (!theme.wallpapers.chat?.src || theme.wallpapers.chat.src.endsWith('.svg')) {
+        writeAtomic(join(PLUGIN_ROOT, chatRel), chatSvg);
+        theme.wallpapers.chat = { src: chatRel, rendering: 'auto', opacity: theme.wallpapers.chat?.opacity ?? 0.95 };
       }
+      theme.wallpapers.chatColumn = { src: colRel, rendering: 'auto', opacity: 0.94 };
+      writeAtomic(found.fullPath, JSON.stringify(theme, null, 2) + '\n');
     }
 
     return jsonResponse({ ok: true, mascot: fullMascot, state: listState() });
@@ -892,63 +893,75 @@ function getThemePreview(data) {
 function applyGalleryWallpaper(data) {
   try {
     const wallpaperId = sanitizeId(data?.wallpaperId);
-    const targetThemeId = sanitizeId(data?.themeId);
-    const surface = String(data?.surface || 'home-4k');
+    const targetThemeId = sanitizeId(data?.themeId || 'diy-studio') || 'diy-studio';
+    const surface = String(data?.surface || 'both');
     const syncPalette = Boolean(data?.syncPalette);
     const effect = String(data?.effect || 'hand-drawn');
 
     const wp = readGalleryManifest().find(item => item.id === wallpaperId);
     if (!wp) return jsonResponse({ error: '未找到该壁纸' }, 404);
-    const found = findThemeFileById(targetThemeId);
+    const found = findThemeFileById(targetThemeId) || findThemeFileById('diy-studio');
     if (!found) return jsonResponse({ error: '目标主题不存在' }, 404);
 
-    const theme = found.data;
-    theme.wallpapers = theme.wallpapers || {};
+    const applyToFound = (targetFound, allowPalette) => {
+      const theme = targetFound.data;
+      const lockedMode = theme.id === 'diy-studio-light' ? 'light' : theme.id === 'diy-studio' ? 'dark' : theme.mode;
+      theme.wallpapers = theme.wallpapers || {};
 
-    if (syncPalette && wp.palette) {
-      theme.mode = wp.palette.mode === 'light' ? 'light' : 'dark';
-      theme.seeds = { ...(theme.seeds || {}), ...(wp.palette.seeds || {}) };
-      if (wp.palette.syntax) theme.syntax = { ...(theme.syntax || {}), ...wp.palette.syntax };
-    }
+      // Never flip diy-studio's dark/light mode, otherwise Antigravity drops it from the active mode's Preset list!
+      if (allowPalette && syncPalette && wp.palette && wp.palette.mode === lockedMode) {
+        theme.seeds = { ...(theme.seeds || {}), ...(wp.palette.seeds || {}) };
+        if (wp.palette.syntax) theme.syntax = { ...(theme.syntax || {}), ...wp.palette.syntax };
+      }
+      theme.mode = lockedMode;
 
-    if (surface === 'both') {
-      theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: Number(theme.wallpapers.home?.opacity ?? 0.96) };
-      theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: Number(data?.chatOpacity ?? 0.28) };
-      if (syncPalette) {
+      if (surface === 'both') {
+        theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+        theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: Number(data?.chatOpacity ?? (lockedMode === 'light' ? 0.22 : 0.28)) };
         const { chatColSvg } = buildAutoChatSvgs({
           id: theme.id, label: theme.label, primary: theme.seeds?.primary, accent: theme.seeds?.link,
           warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground
         });
         writeAtomic(join(ASSETS_DIR, `chatcol-${theme.id}.svg`), chatColSvg);
         theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.92 };
+      } else if (surface === 'home-4k') {
+        theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+        if (allowPalette && syncPalette) {
+          const { chatSvg, chatColSvg } = buildAutoChatSvgs({
+            id: theme.id, label: theme.label, primary: theme.seeds?.primary, accent: theme.seeds?.link,
+            warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground
+          });
+          writeAtomic(join(ASSETS_DIR, `chat-${theme.id}.svg`), chatSvg);
+          writeAtomic(join(ASSETS_DIR, `chatcol-${theme.id}.svg`), chatColSvg);
+          theme.wallpapers.chat = { src: `assets/chat-${theme.id}.svg`, rendering: 'auto', opacity: 0.95 };
+          theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.94 };
+        }
+      } else if (surface === 'home-svg') {
+        if (wp.animatedSvg && safeAssetPath(wp.animatedSvg) && existsSync(safeAssetPath(wp.animatedSvg))) {
+          theme.wallpapers.home = { src: wp.animatedSvg, rendering: 'auto', opacity: 0.96 };
+        } else if (data?.svgUpload?.base64) {
+          const src = saveUploadedAsset({ prefix: 'home', id: theme.id, upload: data.svgUpload, effect, palette: theme.seeds || {} });
+          theme.wallpapers.home = { src, rendering: 'auto', opacity: 0.96 };
+        } else {
+          theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: 0.96 };
+        }
+      } else if (surface === 'chat') {
+        theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: Number(data?.chatOpacity ?? (lockedMode === 'light' ? 0.22 : 0.28)) };
       }
-    } else if (surface === 'home-4k') {
-      theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: Number(theme.wallpapers.home?.opacity ?? 0.96) };
-      if (syncPalette) {
-        const { chatSvg, chatColSvg } = buildAutoChatSvgs({
-          id: theme.id, label: theme.label, primary: theme.seeds?.primary, accent: theme.seeds?.link,
-          warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground
-        });
-        writeAtomic(join(ASSETS_DIR, `chat-${theme.id}.svg`), chatSvg);
-        writeAtomic(join(ASSETS_DIR, `chatcol-${theme.id}.svg`), chatColSvg);
-        theme.wallpapers.chat = { src: `assets/chat-${theme.id}.svg`, rendering: 'auto', opacity: 0.95 };
-        theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.94 };
-      }
-    } else if (surface === 'home-svg') {
-      if (wp.animatedSvg && safeAssetPath(wp.animatedSvg) && existsSync(safeAssetPath(wp.animatedSvg))) {
-        theme.wallpapers.home = { src: wp.animatedSvg, rendering: 'auto', opacity: 0.96 };
-      } else if (data?.svgUpload?.base64) {
-        const src = saveUploadedAsset({ prefix: 'home', id: theme.id, upload: data.svgUpload, effect, palette: theme.seeds || {} });
-        theme.wallpapers.home = { src, rendering: 'auto', opacity: 0.96 };
-      } else {
-        theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: 0.96 };
-      }
-    } else if (surface === 'chat') {
-      theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: Number(data?.chatOpacity ?? 0.22) };
+      writeAtomic(targetFound.fullPath, JSON.stringify(theme, null, 2) + '\n');
+    };
+
+    applyToFound(found, true);
+    // Mirror wallpaper onto paired light/dark DIY Theme Studio canvas so both modes stay in sync!
+    if (found.data.id === 'diy-studio') {
+      const pair = findThemeFileById('diy-studio-light');
+      if (pair) applyToFound(pair, true);
+    } else if (found.data.id === 'diy-studio-light') {
+      const pair = findThemeFileById('diy-studio');
+      if (pair) applyToFound(pair, true);
     }
 
-    writeAtomic(found.fullPath, JSON.stringify(theme, null, 2) + '\n');
-    return jsonResponse({ ok: true, id: theme.id, state: listState() });
+    return jsonResponse({ ok: true, id: found.data.id, state: listState() });
   } catch (err) {
     return jsonResponse({ error: err?.message || '应用壁纸失败' }, 400);
   }
@@ -1211,7 +1224,7 @@ function readModelHookState() {
 function applyElementPreset(elementKey) {
   const elem = getElementByKey(elementKey);
   const hasWp = existsSync(join(PLUGIN_ROOT, elem.wallpaperSrc));
-  for (const [mode, fname] of [['dark', '00-elements-sync.json'], ['light', '00b-elements-sync-light.json']]) {
+  for (const [mode, fname] of [['dark', '00-diy-studio.json'], ['light', '00b-diy-studio-light.json']]) {
     const json = buildLivingElementThemeJson(elem, mode, hasWp);
     writeAtomic(join(THEMES_DIR, fname), JSON.stringify(json, null, 2) + '\n');
   }
