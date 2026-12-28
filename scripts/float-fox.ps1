@@ -77,6 +77,43 @@ function Invoke-NodeJson {
 
 function Invoke-StudioCli { param([string[]]$CliArgs) return Invoke-NodeJson $CliPath $CliArgs }
 
+$Script:AsyncOps = New-Object System.Collections.ArrayList
+$Script:AsyncSeq = 0
+
+function Start-StudioCliAsync {
+  param([string[]]$CliArgs, [scriptblock]$OnDone = $null, [string]$Slot = '')
+  if ($Slot) {
+    for ($i = $Script:AsyncOps.Count - 1; $i -ge 0; $i--) {
+      $old = $Script:AsyncOps[$i]
+      if ($old.Slot -eq $Slot) {
+        try { if ($old.Proc -and -not $old.Proc.HasExited) { $old.Proc.Kill() } } catch {}
+        $Script:AsyncOps.RemoveAt($i)
+      }
+    }
+  }
+  $Script:AsyncSeq++
+  $mySeq = $Script:AsyncSeq
+  try {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $NodeExe
+    $escaped = @("`"$CliPath`"") + ($CliArgs | ForEach-Object { "`"$($_ -replace '"','\"')`"" })
+    $psi.Arguments = ($escaped -join ' ')
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $t = $p.StandardOutput.ReadToEndAsync()
+    [void]$Script:AsyncOps.Add(@{ Proc = $p; Task = $t; OnDone = $OnDone; Slot = $Slot; Seq = $mySeq; StartedAt = (Get-Date) })
+    return $mySeq
+  } catch {
+    if ($OnDone) { & $OnDone $null }
+    return 0
+  }
+}
+
 $BrushCache = @{}
 function Hex-Brush {
   param([string]$Hex)
@@ -98,26 +135,16 @@ function To-B64Json {
 $ThumbCacheDir = Join-Path $RuntimeDir 'thumbs-cache'
 if (-not (Test-Path $ThumbCacheDir)) { New-Item -ItemType Directory -Path $ThumbCacheDir -Force | Out-Null }
 
+# Pure local-disk fast decoder (NEVER blocks UI thread with synchronous HTTP!)
 function Load-ThumbImage {
   param([string]$FilePath, [string]$CacheId = '')
   try {
-    if (-not $FilePath) { return $null }
-    if ($FilePath -match '^https?://') {
-      $safeKey = if ($CacheId) { ($CacheId -replace '[^a-zA-Z0-9_-]', '') } else { [string]($FilePath.GetHashCode()) }
+    if ($CacheId) {
+      $safeKey = ($CacheId -replace '[^a-zA-Z0-9_-]', '')
       $localCache = Join-Path $ThumbCacheDir ($safeKey + '.img')
-      if (-not (Test-Path $localCache)) {
-        $wc = New-Object System.Net.WebClient
-        $wc.Headers.Add('User-Agent', 'AntigravityThemeStudio/2.9')
-        $bytes = $wc.DownloadData($FilePath)
-        if ($bytes -and $bytes.Length -gt 512) {
-          [System.IO.File]::WriteAllBytes($localCache, $bytes)
-        }
-        $wc.Dispose()
-      }
-      if (-not (Test-Path $localCache)) { return $null }
-      $FilePath = $localCache
+      if (Test-Path $localCache) { $FilePath = $localCache }
     }
-    if (-not (Test-Path $FilePath)) { return $null }
+    if (-not $FilePath -or ($FilePath -match '^https?://') -or -not (Test-Path $FilePath)) { return $null }
     $bi = New-Object System.Windows.Media.Imaging.BitmapImage
     $bi.BeginInit()
     $bi.UriSource = New-Object System.Uri($FilePath)
@@ -197,15 +224,12 @@ $State = [hashtable]::Synchronized(@{
   OnlinePage   = 1
   OnlineItems  = @()
   OnlineLoaded = $false
+  FeedBusy     = $false
   FavOnlineIds = @()
   Elements     = @()
   ElemExpanded = $false
   DemoActIdx   = 0
 })
-
-if (-not $isCapture) {
-  try { Invoke-StudioCli @('daily-auto-check') | Out-Null } catch {}
-}
 
 $initData = Invoke-StudioCli @('state')
 if ($initData -and $initData.ok) {
@@ -750,17 +774,43 @@ function Refresh-LocalState {
 }
 
 function Load-OnlineFeed {
-  param([bool]$Force = $false)
+  param([bool]$Force = $false, [bool]$Sync = $false)
   $State.OnlineLoaded = $true
-  $res = Invoke-StudioCli @('online-feed', $State.OnlineMode, [string]$State.OnlinePage, $(if ($Force) { 'true' } else { 'false' }))
-  if ($res -and $res.ok -and $res.items) {
-    $State.OnlineItems = @($res.items)
-    if ($res.favoritedOnlineIds) { $State.FavOnlineIds = @($res.favoritedOnlineIds) }
-    if ($res.purged -gt 0) {
-      Show-Toast "今日 4K 已刷新，并自动清理 $($res.purged) 张昨日未收藏缓存" 3
+  if ($Sync) {
+    $res = Invoke-StudioCli @('online-feed', $State.OnlineMode, [string]$State.OnlinePage, $(if ($Force) { 'true' } else { 'false' }))
+    if ($res -and $res.ok -and $res.items) {
+      $State.OnlineItems = @($res.items)
+      if ($res.favoritedOnlineIds) { $State.FavOnlineIds = @($res.favoritedOnlineIds) }
     }
+    Rebuild-WallpaperGrid
+    return
   }
-  Rebuild-WallpaperGrid
+  $State.FeedBusy = $true
+  $btnNext = Find-El $StudioWin 'BtnOnlineNext'
+  $btnNext.IsEnabled = $false
+  $btnNext.Content = '加载中…'
+  Show-Toast '正在并发拉取今日 4K 鲜图…' 6
+  if ($State.OnlineItems.Count -eq 0) { Rebuild-WallpaperGrid }
+  Start-StudioCliAsync @('online-feed', $State.OnlineMode, [string]$State.OnlinePage, $(if ($Force) { 'true' } else { 'false' })) -Slot 'feed' -OnDone {
+    param($res)
+    $State.FeedBusy = $false
+    $bn = Find-El $StudioWin 'BtnOnlineNext'
+    $bn.IsEnabled = $true
+    $bn.Content = '换一批'
+    if ($res -and $res.ok -and $res.items) {
+      $State.OnlineItems = @($res.items)
+      if ($res.favoritedOnlineIds) { $State.FavOnlineIds = @($res.favoritedOnlineIds) }
+      if ($res.purged -gt 0) {
+        Show-Toast "今日 4K 已刷新，并自动清理 $($res.purged) 张昨日未收藏缓存" 3
+      } else {
+        Show-Toast "已刷新 $($res.items.Count) 张 4K 鲜图（第 $($State.OnlinePage) 批）" 2
+      }
+      if ($State.GalleryTab -eq 'daily') { Rebuild-WallpaperGrid }
+    } else {
+      Show-Toast '拉取超时或网络波动，点「换一批」重试' 3
+      if ($State.GalleryTab -eq 'daily') { Rebuild-WallpaperGrid }
+    }
+  } | Out-Null
 }
 
 function Update-GalleryTabVisuals {
@@ -796,7 +846,7 @@ function Rebuild-WallpaperGrid {
     $items = @($State.OnlineItems | Select-Object -First 8)
     if ($items.Count -eq 0) {
       $empty = New-Object System.Windows.Controls.TextBlock
-      $empty.Text = if ($State.OnlineLoaded) { '暂未获取到今日 4K，点右上角「换一批」重试' } else { '点「换一批」加载今日 4K 超清鲜图' }
+      $empty.Text = if ($State.FeedBusy) { '正在并发拉取今日 4K 鲜图，马上好…' } elseif ($State.OnlineLoaded) { '暂未获取到今日 4K，点右上角「换一批」重试' } else { '点「换一批」加载今日 4K 超清鲜图' }
       $empty.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $empty.FontSize = 11
       $empty.Foreground = $p.Muted; $empty.Margin = New-Object System.Windows.Thickness(6, 14, 6, 10); $empty.TextWrapping = 'Wrap'
       $grid.Children.Add($empty) | Out-Null
@@ -817,7 +867,8 @@ function Rebuild-WallpaperGrid {
       $thumbGrid = New-Object System.Windows.Controls.Grid; $thumbGrid.Height = 68; $thumbGrid.Background = $p.Surface
       $img = New-Object System.Windows.Controls.Image; $img.Height = 68; $img.Stretch = 'UniformToFill'
       $tKey = [string]$item.id
-      if (-not $ThumbCache.ContainsKey($tKey)) { $ThumbCache[$tKey] = Load-ThumbImage ([string]$item.thumbUrl) $tKey }
+      $tLocal = if ($item.thumbLocalPath) { [string]$item.thumbLocalPath } else { '' }
+      if (-not $ThumbCache.ContainsKey($tKey) -or -not $ThumbCache[$tKey]) { $ThumbCache[$tKey] = Load-ThumbImage $tLocal $tKey }
       if ($ThumbCache[$tKey]) { $img.Source = $ThumbCache[$tKey] }
       $thumbGrid.Children.Add($img) | Out-Null
 
@@ -832,12 +883,19 @@ function Rebuild-WallpaperGrid {
             Show-Toast "已取消收藏「$($it.title)」" 3
           }
         } else {
-          Show-Toast "正在永久收藏「$($it.title)」…" 6
-          $res = Invoke-StudioCli @('online-fav', (To-B64Json $it))
-          if ($res -and $res.ok) {
-            Refresh-LocalState; Rebuild-WallpaperGrid; Sync-WorkerState -SendPlane
-            Show-Toast "已永久收藏「$($it.title)」到「我的收藏」！" 4
-          } else { Show-Toast '收藏失败，请稍后重试' 3 }
+          $s.IsEnabled = $false
+          Show-Toast "正在永久收藏「$($it.title)」…" 8
+          $titleCopy = [string]$it.title
+          Start-StudioCliAsync @('online-fav', (To-B64Json $it)) -Slot 'fav' -OnDone ({
+            param($res)
+            if ($res -and $res.ok) {
+              Refresh-LocalState; Rebuild-WallpaperGrid; Sync-WorkerState -SendPlane
+              Show-Toast "已永久收藏「$titleCopy」到「我的收藏」！" 4
+            } else {
+              Rebuild-WallpaperGrid
+              Show-Toast '收藏失败，请稍后重试' 3
+            }
+          }.GetNewClosure()) | Out-Null
         }
       }
       $thumbGrid.Children.Add($starBtn) | Out-Null
@@ -860,13 +918,16 @@ function Rebuild-WallpaperGrid {
         param($s,$e)
         if ($e.Handled) { return }
         $it = $s.Tag
-        Show-Toast "正在下载今日 4K「$($it.title)」…" 8
-        $res = Invoke-StudioCli @('online-apply', (To-B64Json $it), 'both')
-        if ($res -and $res.ok) {
-          foreach ($g in $State.Gallery) { $g.active = $false }
-          Sync-WorkerState -SendPlane
-          Show-Toast "已换今日 4K「$($it.title)」· 喜欢请点星标永久收藏" 5
-        } else { Show-Toast '下载 4K 壁纸失败，请换一张试试' 3 }
+        $titleCopy = [string]$it.title
+        Show-Toast "正在后台下载今日 4K「$titleCopy」…" 10
+        Start-StudioCliAsync @('online-apply', (To-B64Json $it), 'both') -Slot 'apply' -OnDone ({
+          param($res)
+          if ($res -and $res.ok) {
+            foreach ($g in $State.Gallery) { $g.active = $false }
+            Sync-WorkerState -SendPlane
+            Show-Toast "已换今日 4K「$titleCopy」· 喜欢请点星标永久收藏" 5
+          } else { Show-Toast '下载 4K 壁纸失败，请换一张试试' 3 }
+        }.GetNewClosure()) | Out-Null
       })
       $grid.Children.Add($card) | Out-Null
     }
@@ -1031,6 +1092,12 @@ $FoxRoot.Add_MouseLeftButtonUp({
 })
 
 function Exit-FloatApp {
+  try {
+    foreach ($op in $Script:AsyncOps) {
+      try { if ($op.Proc -and -not $op.Proc.HasExited) { $op.Proc.Kill() } } catch {}
+    }
+    $Script:AsyncOps.Clear()
+  } catch {}
   try { if ($Script:WorkerProc -and -not $Script:WorkerProc.HasExited) { $Script:WorkerProc.Kill() } } catch {}
   try { $Script:Tray.Visible = $false; $Script:Tray.Dispose() } catch {}
   try { $StudioWin.Close() } catch {}
@@ -1120,6 +1187,7 @@ $FoxRoot.ContextMenu = $ctx
   Rebuild-WallpaperGrid
 })
 (Find-El $StudioWin 'BtnOnlineNext').Add_Click({
+  if ($State.FeedBusy) { return }
   $State.OnlinePage = if ($State.OnlineMode -eq 'bing') { if ($State.OnlinePage -eq 1) { 2 } else { 1 } } else { $State.OnlinePage + 1 }
   Load-OnlineFeed ($State.OnlineMode -eq 'random')
 })
@@ -1314,7 +1382,7 @@ if ($isCapture) {
 
   # 3. Expanded Mini Studio Popover on 「今日 4K」 Tab (live Bing + Wallhaven 4K thumbs + Star icons + Auto toggles!)
   $State.Paper = 'dark'; $State.Costume = 'pirates'; $State.ElemExpanded = $false; $State.GalleryTab = 'daily'; $State.AutoLaunch = $true; $State.AutoDaily = $true
-  Load-OnlineFeed $false
+  Load-OnlineFeed $false $true
   Apply-ThemePalette; Update-TelemetryUI
   Show-Toast '今日 4K 鲜图已更新 · 点星标永久收藏不清空' 10
   Save-VisualPng (Find-El $StudioWin 'StudioFrame') 348 552 (Join-Path $CapturePreviewDir 'v29_float_studio_daily4k.png')
@@ -1322,6 +1390,9 @@ if ($isCapture) {
   Write-Output 'V29_CAPTURE_DONE'
   exit 0
 }
+
+# Run daily expiry & optional auto-4K check asynchronously right after launch (0ms startup block!)
+Start-StudioCliAsync @('daily-auto-check') -Slot 'daily-check' | Out-Null
 
 # Draw immediate first frame synchronously so Clawd appears in 0ms!
 $initSpec = (@{ crew=$State.Costume; act=$State.Act; helperCount=0; frames=6 } | ConvertTo-Json -Compress)
@@ -1365,6 +1436,29 @@ $frameTimer.Add_Tick({
       $parts = $latest | ConvertFrom-Json
       Render-ClawdParts $parts
     } catch {}
+  }
+  # Drain completed non-blocking CLI async tasks right on WPF UI thread (0ms freeze!)
+  if ($Script:AsyncOps.Count -gt 0) {
+    for ($i = $Script:AsyncOps.Count - 1; $i -ge 0; $i--) {
+      $op = $Script:AsyncOps[$i]
+      $timedOut = (((Get-Date) - $op.StartedAt).TotalSeconds -ge 25)
+      if (-not $op.Task.IsCompleted -and -not $timedOut) { continue }
+      $Script:AsyncOps.RemoveAt($i)
+      $parsed = $null
+      if ($timedOut -and -not $op.Task.IsCompleted) {
+        try { if ($op.Proc -and -not $op.Proc.HasExited) { $op.Proc.Kill() } } catch {}
+      } elseif (-not $op.Task.IsFaulted -and -not $op.Task.IsCanceled) {
+        try {
+          $rawOut = $op.Task.Result
+          if ($op.Proc) { $op.Proc.WaitForExit(200) | Out-Null }
+          if (-not [string]::IsNullOrWhiteSpace($rawOut)) { $parsed = ($rawOut | ConvertFrom-Json) }
+        } catch {}
+      }
+      try { if ($op.Proc) { $op.Proc.Dispose() } } catch {}
+      if ($op.OnDone) {
+        try { & $op.OnDone $parsed } catch {}
+      }
+    }
   }
 })
 $frameTimer.Start()

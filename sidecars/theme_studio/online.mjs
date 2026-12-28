@@ -322,6 +322,37 @@ export async function saveFavoriteOnlineWallpaper(pluginRoot, item) {
 }
 
 /**
+ * Prefetches thumbnails in parallel into `.runtime/thumbs-cache/<id>.img` (for instant zero-lag WPF rendering).
+ */
+export async function prefetchFeedThumbs(pluginRoot, items, limit = 8) {
+  const cacheDir = join(pluginRoot, '.runtime', 'thumbs-cache');
+  mkdirSync(cacheDir, { recursive: true });
+  const slice = (Array.isArray(items) ? items : []).slice(0, limit);
+  await Promise.allSettled(slice.map(async item => {
+    const key = sanitizeKey(item?.id || '');
+    if (!key || !item?.thumbUrl) return;
+    const outPath = join(cacheDir, `${key}.img`);
+    if (existsSync(outPath)) {
+      item.thumbLocalPath = outPath;
+      return;
+    }
+    try {
+      const res = await fetch(item.thumbUrl, {
+        headers: { 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!res.ok) return;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 512 && buf.length <= 600 * 1024) {
+        writeAtomic(outPath, buf);
+        item.thumbLocalPath = outPath;
+      }
+    } catch {}
+  }));
+  return items;
+}
+
+/**
  * Returns the list of online item IDs (without the `fav-` prefix) currently saved permanently in wallpapers.json.
  */
 export function getFavoritedOnlineIds(pluginRoot) {

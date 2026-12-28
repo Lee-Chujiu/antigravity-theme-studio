@@ -42,6 +42,7 @@
   let onlineDate = '';
   let onlineLoading = false;
   let onlineLoadedOnce = false;
+  let onlineReqSeq = 0;
   let activeCategory = '全部';
   let selectedWpId = null;
 
@@ -414,13 +415,16 @@
   async function loadOnlineFeed(force = false) {
     const grid = $('online-grid');
     if (!grid) return;
+    const mySeq = ++onlineReqSeq;
     onlineLoading = true;
     onlineLoadedOnce = true;
-    if ($('btn-online-more')) $('btn-online-more').disabled = true;
+    const moreBtn = $('btn-online-more');
+    if (moreBtn) { moreBtn.disabled = true; moreBtn.textContent = '加载中…'; }
     grid.innerHTML = '<div class="gallery-empty-note">正在直连拉取今日 4K 超清鲜图…</div>';
     try {
       const qs = `?mode=${encodeURIComponent(onlineMode)}&page=${onlinePage}${force ? '&force=1' : ''}`;
       const res = await api('/api/online/feed' + qs);
+      if (mySeq !== onlineReqSeq) return;
       onlineItems = Array.isArray(res.items) ? res.items : [];
       onlineDate = res.date || '';
       if (Array.isArray(res.favoritedOnlineIds)) state.favoritedOnlineIds = res.favoritedOnlineIds;
@@ -430,12 +434,15 @@
       }
       renderOnlineFeed();
     } catch (err) {
+      if (mySeq !== onlineReqSeq) return;
       grid.innerHTML = `<div class="gallery-empty-note"><span>${escHtml(err.message || '暂时拉取失败')}</span><button type="button" class="btn-tertiary" id="btn-online-retry">点此重试</button></div>`;
       const retry = $('btn-online-retry');
       if (retry) retry.onclick = () => loadOnlineFeed(true);
     } finally {
-      onlineLoading = false;
-      if ($('btn-online-more')) $('btn-online-more').disabled = false;
+      if (mySeq === onlineReqSeq) {
+        onlineLoading = false;
+        if (moreBtn) { moreBtn.disabled = false; moreBtn.textContent = '换一批'; }
+      }
     }
   }
 
