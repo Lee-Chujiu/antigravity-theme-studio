@@ -1860,9 +1860,21 @@
    * ===================================================================== */
   let activityRange = 'today';
   let activityData = null;
+  let tokenUnit = 'km'; // 'km' (K/M/B) | 'yi' (万/亿)
+
+  function renderTokenUnitBtn() {
+    const btn = $('btn-tok-unit');
+    if (!btn) return;
+    btn.textContent = tokenUnit === 'yi' ? '单位:亿' : '单位:K/M';
+  }
 
   function fmtTok(n) {
     const v = Number(n) || 0;
+    if (tokenUnit === 'yi') {
+      if (v >= 1e7) return (v >= 1e9 ? (v / 1e8).toFixed(1) : (v / 1e8).toFixed(2)) + '亿';
+      if (v >= 1e4) return (v >= 1e6 ? Math.round(v / 1e4) : (v / 1e4).toFixed(1)) + '万';
+      return String(Math.round(v));
+    }
     if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
     if (v >= 1e6) return (v >= 1e7 ? (v / 1e6).toFixed(1) : (v / 1e6).toFixed(2)) + 'M';
     if (v >= 1e3) return (v >= 1e5 ? Math.round(v / 1e3) : (v / 1e3).toFixed(1)) + 'K';
@@ -1985,6 +1997,17 @@
     };
   });
 
+  if ($('btn-tok-unit')) {
+    $('btn-tok-unit').onclick = () => {
+      tokenUnit = tokenUnit === 'yi' ? 'km' : 'yi';
+      renderTokenUnitBtn();
+      if (activityData) renderActivity(activityData);
+      FX.sound('select');
+      api('/api/prefs', { tokenUnit }).catch(() => {});
+      say(tokenUnit === 'yi' ? '已切到中文「亿 / 万」计量单位。' : '已切回「K / M」计量单位。', 1800);
+    };
+  }
+
   if ($('btn-ledger-detail')) {
     $('btn-ledger-detail').onclick = () => {
       const box = $('ledger-detail');
@@ -2066,7 +2089,9 @@
       const p = await api('/api/prefs');
       stardust = Number(p.stardust) || 0;
       if (p.foxCostume) applyCostume(p.foxCostume, false);
+      if (p.tokenUnit === 'yi' || p.tokenUnit === 'km') tokenUnit = p.tokenUnit;
     } catch {}
+    renderTokenUnitBtn();
     renderDust();
     renderSquad();
     loadElements();

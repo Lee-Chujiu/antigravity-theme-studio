@@ -115,7 +115,7 @@ function applyElement(elementKey) {
 }
 
 function setPref(key, rawVal) {
-  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement']);
+  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement', 'tokenUnit']);
   if (!allowed.has(key)) throw new Error(`不支持的偏好项: ${key}`);
   const prefs = readJson(PREFS_FILE, {});
   let val = rawVal;
@@ -165,6 +165,7 @@ function getState() {
     prefs: {
       studioPaper: prefs.studioPaper === 'light' ? 'light' : 'dark',
       foxCostume: prefs.foxCostume || 'none',
+      tokenUnit: prefs.tokenUnit === 'yi' ? 'yi' : 'km',
       autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
       activeElement: prefs.lastAutoElement || prefs.activeElement || 'atelier',
       stardust: Number(prefs.stardust) || 0

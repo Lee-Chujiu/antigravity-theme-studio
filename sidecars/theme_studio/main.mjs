@@ -654,6 +654,9 @@ function writePrefs(patch) {
   if (typeof patch?.foxCostume === 'string' && /^[a-zA-Z0-9_-]{1,24}$/.test(patch.foxCostume)) {
     next.foxCostume = patch.foxCostume;
   }
+  if (patch?.tokenUnit === 'km' || patch?.tokenUnit === 'yi') {
+    next.tokenUnit = patch.tokenUnit;
+  }
   if (Array.isArray(patch?.webLinks)) {
     next.webLinks = patch.webLinks.slice(0, 8).map(l => ({
       name: String(l?.name || '').trim().slice(0, 20),

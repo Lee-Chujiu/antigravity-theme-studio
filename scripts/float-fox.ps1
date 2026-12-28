@@ -106,6 +106,18 @@ function Load-ThumbImage {
 
 function Format-TokCount {
   param([double]$n)
+  if ($State.TokenUnit -eq 'yi') {
+    if ($n -ge 10000000) {
+      if ($n -ge 1000000000) { return ('{0:N1}亿' -f ($n / 100000000.0)) }
+      return ('{0:N2}亿' -f ($n / 100000000.0))
+    }
+    if ($n -ge 10000) {
+      if ($n -ge 1000000) { return ('{0:N0}万' -f ($n / 10000.0)) }
+      return ('{0:N1}万' -f ($n / 10000.0))
+    }
+    return [string]([math]::Round($n))
+  }
+  if ($n -ge 1000000000) { return ('{0:N2}B' -f ($n / 1000000000.0)) }
   if ($n -ge 1000000) { return ('{0:N1}M' -f ($n / 1000000.0)) }
   if ($n -ge 1000) { return ('{0:N1}K' -f ($n / 1000.0)) }
   return [string]([math]::Round($n))
@@ -134,6 +146,7 @@ $CrewDefs = @(
 $State = [hashtable]::Synchronized(@{
   Paper        = 'dark'
   Costume      = 'none'
+  TokenUnit    = 'km'
   Act          = 'idle'
   ActUntil     = [DateTime]::MinValue
   DemoSquad    = 0
@@ -160,6 +173,7 @@ $State = [hashtable]::Synchronized(@{
 $initData = Invoke-StudioCli @('state')
 if ($initData -and $initData.ok) {
   if ($initData.prefs.studioPaper -eq 'light') { $State.Paper = 'light' }
+  if ($initData.prefs.tokenUnit -eq 'yi') { $State.TokenUnit = 'yi' }
   if ($initData.prefs.foxCostume) {
     $rawC = [string]$initData.prefs.foxCostume
     $State.Costume = if ($LegacyCrewMap.ContainsKey($rawC)) { $LegacyCrewMap[$rawC] } else { $rawC }
@@ -264,6 +278,7 @@ $StudioXaml = @'
           <TextBlock x:Name="HdrSub" Text="Clawd 桌面悬浮台" FontFamily="Microsoft YaHei UI" FontSize="11" Margin="7,0,0,1" VerticalAlignment="Bottom" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnTokUnit" Content="单位:K/M" Cursor="Hand" Margin="0,0,8,0" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" />
           <Button x:Name="BtnPaper" Content="浅色纸" Cursor="Hand" Margin="0,0,8,0" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" />
           <Button x:Name="BtnClose" Content="收起" Cursor="Hand" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" />
         </StackPanel>
@@ -441,6 +456,9 @@ function Apply-ThemePalette {
   $bp = Find-El $StudioWin 'BtnPaper'
   $bp.Content = if ($State.Paper -eq 'light') { '深色纸' } else { '浅色纸' }
   $bp.Foreground = $p.Ink
+  $bu = Find-El $StudioWin 'BtnTokUnit'
+  $bu.Content = if ($State.TokenUnit -eq 'yi') { '单位:亿' } else { '单位:K/M' }
+  $bu.Foreground = $p.Muted
   (Find-El $StudioWin 'BtnClose').Foreground = $p.Muted
   foreach ($rn in @('Rule1','Rule2','Rule3')) { (Find-El $StudioWin $rn).BorderBrush = $p.Rule }
   (Find-El $StudioWin 'StatPrimary').Foreground = $p.Ink
@@ -741,6 +759,13 @@ $FoxRoot.ContextMenu = $ctx
 
 # Studio buttons
 (Find-El $StudioWin 'BtnClose').Add_Click({ $StudioWin.Hide() })
+(Find-El $StudioWin 'BtnTokUnit').Add_Click({
+  $State.TokenUnit = if ($State.TokenUnit -eq 'yi') { 'km' } else { 'yi' }
+  Invoke-StudioCli @('set-pref', 'tokenUnit', $State.TokenUnit) | Out-Null
+  (Find-El $StudioWin 'BtnTokUnit').Content = if ($State.TokenUnit -eq 'yi') { '单位:亿' } else { '单位:K/M' }
+  Update-TelemetryUI
+  Show-Toast $(if ($State.TokenUnit -eq 'yi') { 'Token 单位已切换为「亿 / 万」' } else { 'Token 单位已切回「K / M」' }) 2
+})
 (Find-El $StudioWin 'BtnPaper').Add_Click({
   $State.Paper = if ($State.Paper -eq 'light') { 'dark' } else { 'light' }
   Invoke-StudioCli @('set-pref', 'studioPaper', $State.Paper) | Out-Null
@@ -800,9 +825,15 @@ function Poll-RuntimeFiles {
   $prefs = Read-JsonFile $PrefsFile $null
   if ($prefs) {
     $paper = if ($prefs.studioPaper -eq 'light') { 'light' } else { 'dark' }
+    $tu = if ($prefs.tokenUnit -eq 'yi') { 'yi' } else { 'km' }
     $rawC = if ($prefs.foxCostume) { [string]$prefs.foxCostume } else { 'none' }
     $cos = if ($LegacyCrewMap.ContainsKey($rawC)) { $LegacyCrewMap[$rawC] } else { $rawC }
     if ($paper -ne $State.Paper) { $State.Paper = $paper; Apply-ThemePalette }
+    if ($tu -ne $State.TokenUnit) {
+      $State.TokenUnit = $tu
+      (Find-El $StudioWin 'BtnTokUnit').Content = if ($tu -eq 'yi') { '单位:亿' } else { '单位:K/M' }
+      Update-TelemetryUI
+    }
     if ($cos -ne $State.Costume) { $State.Costume = $cos; Rebuild-CostumeButtons; $dirty = $true }
     $State.AutoSwitch = [bool]$prefs.autoSwitchByModel
     if ($prefs.activeElement) { $State.ActiveElem = [string]$prefs.activeElement }
@@ -916,8 +947,13 @@ if ($isCapture) {
   exit 0
 }
 
+# Draw immediate first frame synchronously so Clawd appears in 0ms!
+$initSpec = (@{ crew=$State.Costume; act=$State.Act; helperCount=0; frames=6 } | ConvertTo-Json -Compress)
+$initParts = Invoke-NodeJson $WorkerPath @('--snapshot', $initSpec)
+if ($initParts) { Render-ClawdParts $initParts }
+
 # =====================================================================
-#  LAUNCH PERSISTENT BUSY-CLAWD NODE FRAME WORKER + SYSTEM TRAY
+#  LAUNCH PERSISTENT BUSY-CLAWD NODE FRAME WORKER (PS 5.1 safe ReadLineAsync!)
 # =====================================================================
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $NodeExe
@@ -930,25 +966,27 @@ $psi.RedirectStandardError = $true
 $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
 $Script:WorkerProc = [System.Diagnostics.Process]::Start($psi)
 
-$Script:LatestFrameJson = $null
-$Script:WorkerProc.add_OutputDataReceived({
-  param($s, $e)
-  if (-not [string]::IsNullOrWhiteSpace($e.Data)) {
-    $Script:LatestFrameJson = $e.Data
-  }
-})
-$Script:WorkerProc.BeginOutputReadLine()
-
-# Pull latest frame onto WPF UI thread cleanly at 25fps (zero cross-thread Invoke backlog!)
+# Pure .NET Task<string> ReadLineAsync polled cleanly on WPF UI thread (NEVER uses ThreadPool PS scriptblock!)
+$Script:ReadTask = $Script:WorkerProc.StandardOutput.ReadLineAsync()
 $Script:RenderedJson = ''
 $frameTimer = New-Object System.Windows.Threading.DispatcherTimer
 $frameTimer.Interval = [TimeSpan]::FromMilliseconds(40)
 $frameTimer.Add_Tick({
-  $raw = $Script:LatestFrameJson
-  if ($raw -and $raw -ne $Script:RenderedJson) {
-    $Script:RenderedJson = $raw
+  if (-not $Script:ReadTask) { return }
+  $latest = $null
+  $guard = 0
+  while ($Script:ReadTask -and $Script:ReadTask.IsCompleted -and $guard -lt 8) {
+    $guard++
+    if ($Script:ReadTask.IsFaulted -or $Script:ReadTask.IsCanceled) { $Script:ReadTask = $null; break }
+    $line = $Script:ReadTask.Result
+    if ($null -eq $line) { $Script:ReadTask = $null; break }
+    if (-not [string]::IsNullOrWhiteSpace($line)) { $latest = $line }
+    $Script:ReadTask = $Script:WorkerProc.StandardOutput.ReadLineAsync()
+  }
+  if ($latest -and $latest -ne $Script:RenderedJson) {
+    $Script:RenderedJson = $latest
     try {
-      $parts = $raw | ConvertFrom-Json
+      $parts = $latest | ConvertFrom-Json
       Render-ClawdParts $parts
     } catch {}
   }
