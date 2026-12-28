@@ -73,7 +73,11 @@
 
   function syncPaperToggleLabel() {
     const btn = $('btn-paper-mode');
-    if (btn) btn.textContent = isLightModeActive() ? '浅色纸' : '深色纸';
+    if (!btn) return;
+    const light = isLightModeActive();
+    btn.classList.toggle('is-light', light);
+    btn.title = light ? '切回深色炭纸' : '切换浅色宣纸';
+    btn.setAttribute('aria-label', btn.title);
   }
 
   let userToggledPaper = false;

@@ -278,9 +278,18 @@ $StudioXaml = @'
           <TextBlock x:Name="HdrSub" Text="Clawd 桌面悬浮台" FontFamily="Microsoft YaHei UI" FontSize="11" Margin="7,0,0,1" VerticalAlignment="Bottom" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="BtnTokUnit" Content="单位:K/M" Cursor="Hand" Margin="0,0,8,0" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" />
-          <Button x:Name="BtnPaper" Content="浅色纸" Cursor="Hand" Margin="0,0,8,0" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" />
-          <Button x:Name="BtnClose" Content="收起" Cursor="Hand" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" />
+          <Button x:Name="BtnTokUnit" Content="单位:K/M" Cursor="Hand" Margin="0,0,6,0" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" ToolTip="切换 Token 单位：K/M 或 亿/万" />
+          <Button x:Name="BtnPaper" Cursor="Hand" Margin="0,0,4,0" Width="24" Height="24" BorderThickness="0" Background="Transparent" ToolTip="切换浅色宣纸 / 深色炭纸">
+            <Canvas Width="16" Height="16">
+              <Path x:Name="IconSun" StrokeThickness="1.45" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Data="M 8,5 A 3,3 0 1 0 8,11 A 3,3 0 1 0 8,5 M 8,1.5 L 8,3 M 8,13 L 8,14.5 M 1.5,8 L 3,8 M 13,8 L 14.5,8 M 3.4,3.4 L 4.5,4.5 M 11.5,11.5 L 12.6,12.6 M 12.6,3.4 L 11.5,4.5 M 4.5,11.5 L 3.4,12.6" />
+              <Path x:Name="IconMoon" Visibility="Collapsed" StrokeThickness="1.45" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Data="M 10.6,2.8 A 5.4,5.4 0 1 0 13.4,11.0 A 4.2,4.2 0 0 1 10.6,2.8 Z" />
+            </Canvas>
+          </Button>
+          <Button x:Name="BtnClose" Cursor="Hand" Width="24" Height="24" BorderThickness="0" Background="Transparent" ToolTip="收起悬浮台 (Esc)">
+            <Path x:Name="IconClose" Width="12" Height="12" StrokeThickness="1.5" StrokeStartLineCap="Round" Data="M 2,2 L 10,10 M 10,2 L 2,10" />
+          </Button>
         </StackPanel>
       </Grid>
 
@@ -453,13 +462,16 @@ function Apply-ThemePalette {
   $frame.Background = $p.Bg; $frame.BorderBrush = $p.Line
   (Find-El $StudioWin 'HdrTitle').Foreground = $p.Ink
   (Find-El $StudioWin 'HdrSub').Foreground = $p.Muted
-  $bp = Find-El $StudioWin 'BtnPaper'
-  $bp.Content = if ($State.Paper -eq 'light') { '深色纸' } else { '浅色纸' }
-  $bp.Foreground = $p.Ink
+  $isLt = ($State.Paper -eq 'light')
+  $sunEl = Find-El $StudioWin 'IconSun'
+  $moonEl = Find-El $StudioWin 'IconMoon'
+  $sunEl.Stroke = $p.Ink; $moonEl.Stroke = $p.Ink
+  $sunEl.Visibility = if ($isLt) { 'Collapsed' } else { 'Visible' }
+  $moonEl.Visibility = if ($isLt) { 'Visible' } else { 'Collapsed' }
+  (Find-El $StudioWin 'IconClose').Stroke = $p.Muted
   $bu = Find-El $StudioWin 'BtnTokUnit'
   $bu.Content = if ($State.TokenUnit -eq 'yi') { '单位:亿' } else { '单位:K/M' }
   $bu.Foreground = $p.Muted
-  (Find-El $StudioWin 'BtnClose').Foreground = $p.Muted
   foreach ($rn in @('Rule1','Rule2','Rule3')) { (Find-El $StudioWin $rn).BorderBrush = $p.Rule }
   (Find-El $StudioWin 'StatPrimary').Foreground = $p.Ink
   (Find-El $StudioWin 'StatSecondary').Foreground = $p.Muted
@@ -758,6 +770,13 @@ $ctx.Items.Add((& $addMI '切换深色纸 / 浅色纸' {
 $ctx.Items.Add((& $addMI '保持置顶（开关）' {
   $State.Topmost = -not $State.Topmost; $FoxWin.Topmost = $State.Topmost; $StudioWin.Topmost = $State.Topmost
   Show-Toast $(if ($State.Topmost) { '已恢复桌面置顶' } else { '已取消置顶' }) 2
+})) | Out-Null
+$ctx.Items.Add((& $addMI '在 Windows 桌面生成快捷图标' {
+  $sc = Join-Path $ScriptDir 'create-float-shortcut.ps1'
+  if (Test-Path $sc) {
+    Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',"`"$sc`"" -WindowStyle Hidden
+    Show-Toast '已在桌面创建「小墨狐悬浮窗」快捷图标！' 3
+  }
 })) | Out-Null
 $ctx.Items.Add((New-Object System.Windows.Controls.Separator)) | Out-Null
 $ctx.Items.Add((& $addMI '退出桌面悬浮 Clawd' { Exit-FloatApp })) | Out-Null
