@@ -476,6 +476,20 @@
     return document.body.classList.contains('vscode-light') || document.documentElement.dataset.paper === 'light';
   }
 
+  let elementsExpanded = false;
+  function setElementsExpanded(open) {
+    elementsExpanded = Boolean(open);
+    const body = $('elements-body'), btn = $('btn-elements-fold');
+    if (body) body.hidden = !elementsExpanded;
+    if (btn) {
+      btn.setAttribute('aria-expanded', elementsExpanded ? 'true' : 'false');
+      btn.textContent = elementsExpanded ? '收起' : '展开';
+    }
+  }
+  if ($('btn-elements-fold')) {
+    $('btn-elements-fold').onclick = () => setElementsExpanded(!elementsExpanded);
+  }
+
   function renderElementsStrip() {
     const grid = $('elements-grid'), toggle = $('btn-model-sync-toggle'), badge = $('elements-model-badge'), hint = $('elements-hint');
     if (!grid) return;
@@ -485,12 +499,12 @@
 
     if (toggle) toggle.setAttribute('aria-checked', elementsState.autoSwitchByModel ? 'true' : 'false');
     if (badge) {
-      if (elementsState.detectedModel) {
-        badge.textContent = elementsState.autoSwitchByModel
-          ? `自动跟随：${elementsState.detectedModel}`
-          : `当前模型：${elementsState.detectedModel}`;
+      if (elementsState.autoSwitchByModel && elementsState.detectedModel) {
+        badge.textContent = `跟随：${elementsState.detectedModel}`;
+      } else if (elementsState.autoSwitchByModel) {
+        badge.textContent = '已开启 · 随模型换色';
       } else {
-        badge.textContent = elementsState.autoSwitchByModel ? '已开启 · 等待模型对话' : '可选开关 · 点击元素预览';
+        badge.textContent = '可选配色 · 默认关闭';
       }
     }
 
@@ -512,7 +526,7 @@
 
     const cur = list.find(e => e.key === activeKey) || list[list.length - 1];
     if (hint && cur) {
-      hint.innerHTML = `当前元素 <strong>${escapeHtml(cur.number)} ${escapeHtml(cur.symbol)} · ${escapeHtml(cur.cnName)}</strong>（${escapeHtml(cur.modelHint)}）· 预设选「DIY 主题工坊」生效`;
+      hint.innerHTML = `可选快速套装：当前 <strong>${escapeHtml(cur.number)} ${escapeHtml(cur.symbol)} · ${escapeHtml(cur.cnName)}</strong>；不想用就保持关闭，去「壁纸库」或「编辑」自由搭配。`;
     }
   }
 
@@ -521,6 +535,7 @@
       const data = await api('/api/elements');
       if (data?.elements) elementsState = data;
     } catch {}
+    if (elementsState.autoSwitchByModel) setElementsExpanded(true);
     renderElementsStrip();
   }
 
@@ -553,6 +568,7 @@
         const res = await api('/api/elements/apply', { autoSwitchByModel: next });
         if (res?.elements) elementsState = res;
         else elementsState.autoSwitchByModel = next;
+        if (next) setElementsExpanded(true);
         renderElementsStrip();
         FX.sound('select');
         say(next ? '已开启随模型自动换装，换模型时主窗口会跟着变景。' : '已关闭随模型换装，现在保持固定主题。', 2600);

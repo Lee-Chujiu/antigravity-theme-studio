@@ -83,6 +83,7 @@
     document.body.classList.toggle('vscode-light', isLight);
     document.body.classList.toggle('vscode-dark', !isLight);
     syncPaperToggleLabel();
+    updateEditorModeGuard();
     window.StudioEmit?.('theme-colors', {});
   }
 
@@ -233,6 +234,7 @@
       $('tab-' + t).classList.toggle('active', t === tab);
       $('panel-' + t).hidden = t !== tab;
     }
+    if (tab === 'editor') updateEditorModeGuard();
   }
   for (const t of TABS) $('tab-' + t).onclick = () => switchTab(t);
 
@@ -279,6 +281,7 @@
     currentMode = mode === 'light' ? 'light' : 'dark';
     $('mode-dark').classList.toggle('active', currentMode === 'dark');
     $('mode-light').classList.toggle('active', currentMode === 'light');
+    updateEditorModeGuard();
   }
   function setPreview(kind, dataUrl) {
     const img = $(kind + '-preview'), empty = $(kind + '-empty');
@@ -571,22 +574,61 @@
     });
   }
 
+  function updateEditorModeGuard() {
+    const guard = $('editor-mode-guard'), tip = $('editor-apply-tip');
+    if (!guard) return;
+    const hostMode = isLightModeActive() ? 'light' : 'dark';
+    const hostLabel = hostMode === 'light' ? '浅色' : '深色';
+    const editLabel = currentMode === 'light' ? '浅色' : '深色';
+    const recommendedId = hostMode === 'light' ? 'diy-studio-light' : 'diy-studio';
+    const curTheme = state.themes?.find(t => t.id === activeThemeId);
+    const curName = ($('input-label')?.value || curTheme?.label || '该主题').trim();
+
+    if (!isNew && currentMode !== hostMode) {
+      guard.hidden = false;
+      guard.innerHTML = `<span>注意：你正在改<strong>${editLabel}</strong>主题「${curName.replace(/</g, '&lt;')}」，但当前窗口是<strong>${hostLabel}</strong>模式，保存不会立刻变色。</span> <button type="button" class="btn-tertiary" id="btn-jump-active-canvas">切去改当前${hostLabel}主画布</button>`;
+      const jump = $('btn-jump-active-canvas');
+      if (jump) jump.onclick = () => selectTheme(recommendedId);
+    } else if (!isNew && activeThemeId && activeThemeId !== 'diy-studio' && activeThemeId !== 'diy-studio-light') {
+      guard.hidden = false;
+      guard.innerHTML = `<span>提示：你正在改独立预设「${curName.replace(/</g, '&lt;')}」，保存后需在设置 → 外观 → 预设里选中它才看得到。</span> <button type="button" class="btn-tertiary" id="btn-jump-active-canvas">改 DIY 主画布</button>`;
+      const jump = $('btn-jump-active-canvas');
+      if (jump) jump.onclick = () => selectTheme(recommendedId);
+    } else {
+      guard.hidden = true;
+      guard.innerHTML = '';
+    }
+    if (tip) {
+      tip.innerHTML = isNew
+        ? '新建保存后，在 <strong>设置 &gt; 外观 &gt; 预设</strong> 列表中选中新主题即可使用。'
+        : '保存后若主窗口未自动刷新，在 <strong>设置 &gt; 外观 &gt; 预设</strong> 切一下别项再切回即可。';
+    }
+  }
+
   function renderThemeList() {
     const list = $('theme-list');
     list.innerHTML = state.themes.map(t => {
       const active = !isNew && t.id === activeThemeId;
+      const modeTag = t.id === 'diy-studio'
+        ? '深色·主画布'
+        : t.id === 'diy-studio-light'
+          ? '浅色·主画布'
+          : (t.mode === 'light' ? '浅色' : '深色');
       return `<button type="button" class="theme-pill${active ? ' active' : ''}" data-id="${t.id}">
-        <span class="pill-dots">
-          <span class="pill-dot" style="background:${t.seeds?.background || '#1B1917'}"></span>
-          <span class="pill-dot" style="background:${t.seeds?.primary || '#DE7356'}"></span>
+        <span class="pill-left">
+          <span class="pill-dots">
+            <span class="pill-dot" style="background:${t.seeds?.background || '#1B1917'}"></span>
+            <span class="pill-dot" style="background:${t.seeds?.primary || '#DE7356'}"></span>
+          </span>
+          <span class="pill-name">${t.label}</span>
         </span>
-        <span>${t.label}</span>
-        <span class="pill-mode">${t.meta?.is4kRaster ? '4K' : t.mode}</span>
+        <span class="pill-mode">${modeTag}</span>
       </button>`;
     }).join('');
     list.querySelectorAll('button').forEach(btn => { btn.onclick = () => selectTheme(btn.dataset.id); });
     $('btn-delete').disabled = isNew || state.themes.length <= 1;
     $('btn-clone').disabled = isNew;
+    updateEditorModeGuard();
   }
 
   async function selectTheme(id) {
@@ -778,7 +820,8 @@
         keepChatColumn: $('check-chatcol').checked, regenerateChatAuto: chatMode === 'auto-orbital' && isNew
       });
       state = res.state; renderGallery(); await selectTheme(res.id); window.StudioEmit?.('state-ready', state);
-      showToast(`已保存「${label}」，去 Preset 重选即可应用`);
+      const mLabel = currentMode === 'light' ? '浅色' : '深色';
+      showToast(`已保存「${label}（${mLabel}）」——如主窗口未刷新，在设置→预设切一下别项再切回即可`);
     } catch (err) { showToast(err.message, true); }
     finally { btn.disabled = false; }
   };

@@ -2198,6 +2198,19 @@ html.panel-paused .mini-fox-svg .f1 {
 .check-row { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink); cursor: pointer; }
 .check-row input { accent-color: var(--accent); }
 
+.elements-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.elements-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+
 .save-bar {
   position: sticky;
   bottom: 0;
@@ -2207,6 +2220,24 @@ html.panel-paused .mini-fox-svg .f1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+.editor-mode-guard {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.45;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.editor-mode-guard strong {
+  color: var(--accent);
 }
 .apply-tip { margin: 0; font-size: 11px; color: var(--muted); text-align: center; }

@@ -1413,7 +1413,7 @@
 
       <hr class="ink-rule" />
 
-      <!-- Section 2.5: 元素周期 · 随模型自动换装（可选开关 + 6 枚手绘元素印章） -->
+      <!-- Section 2.5: 元素周期 · 可选配色套装（默认收起为清爽一行，不强迫使用） -->
       <section class="elements-section">
         <div class="section-head">
           <div class="section-title-group">
@@ -1439,18 +1439,23 @@
                   <circle class="ink" cx="11.7" cy="12.3" r="1.4" stroke-width="1.6" />
                 </g>
               </svg>
-              <span>元素随行</span>
+              <span>元素套装</span>
             </h2>
-            <span id="elements-model-badge" class="muted-mini">按模型自动换同系列主题</span>
+            <span id="elements-model-badge" class="muted-mini">可选配色 · 默认关闭</span>
           </div>
-          <button id="btn-model-sync-toggle" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后切换模型会自动将「Elements · 随模型换装」变幻为对应元素壁纸与配色">
-            <span class="ink-switch-label">随模型换装</span>
-            <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
-          </button>
+          <div class="elements-controls">
+            <button id="btn-elements-fold" class="btn-tertiary muted-link" type="button" aria-expanded="false">展开</button>
+            <button id="btn-model-sync-toggle" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后切换模型时自动换成对应元素的壁纸与配色；不需要就保持关闭">
+              <span class="ink-switch-label">随模型换装</span>
+              <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
+            </button>
+          </div>
         </div>
 
-        <div id="elements-grid" class="elements-grid" role="group" aria-label="元素周期系列主题"></div>
-        <div id="elements-hint" class="elements-hint">在设置 → 外观 → 预设选「DIY 主题工坊」（选一次即可），此处点元素或换模型直接同步。</div>
+        <div id="elements-body" class="elements-body" hidden>
+          <div id="elements-grid" class="elements-grid" role="group" aria-label="元素周期系列主题"></div>
+          <div id="elements-hint" class="elements-hint">可选快速套装：点一下同时换壁纸与配色；不想用就保持关闭，去「壁纸库」或「编辑」自由搭配。</div>
+        </div>
       </section>
 
       <hr class="ink-rule" />
@@ -1488,22 +1493,20 @@
                   <path class="ink" d="M 11.0 12.3 Q 15.4 12.0 20.0 12.2 M 16.1 12.2 L 16.0 15.6 M 19.2 12.2 L 19.1 15.0" stroke-width="1.75" />
                 </g>
               </svg>
-              <span>打开 Gemini</span>
+              <span>右侧打开 Gemini 网页版</span>
             </button>
-            <p class="launch-note">在右侧另开内置标签页，用自己的账号登录并与反重力并排使用。</p>
           </div>
 
           <div class="shortcut-row" id="web-shortcuts">
-            <span class="shortcut-label">也可打开：</span>
-            <button class="btn-tertiary" type="button" data-url="https://gemini.google.com/app">Gemini</button>
+            <span class="shortcut-label">其他网页：</span>
             <button class="btn-tertiary" type="button" data-url="https://claude.ai">Claude</button>
             <button class="btn-tertiary" type="button" data-url="https://chatgpt.com">ChatGPT</button>
             <button id="btn-gemini-ext" class="btn-tertiary muted-link" type="button">系统浏览器打开</button>
           </div>
 
           <label class="field">
-            <span>传话框</span>
-            <textarea id="bridge-input" rows="2" placeholder="输入问题复制去网页版，或粘贴回答转给反重力…"></textarea>
+            <span>草稿中转站（网页版 ↔ 反重力）</span>
+            <textarea id="bridge-input" rows="2" placeholder="写问题点「复制去网页版」，或粘网页回答点「发给反重力」…"></textarea>
           </label>
 
           <div class="dock-buttons">
@@ -1529,7 +1532,7 @@
                   <path class="ink" d="M 11.0 12.6 L 15.4 12.4 M 10.9 15.6 L 14.5 15.5" stroke-width="1.5" />
                 </g>
               </svg>
-              <span>复制去问</span>
+              <span>复制去网页版</span>
             </button>
 
             <!-- 发送 = 折好的信 (3 帧重绘) -->
@@ -1555,7 +1558,7 @@
             </button>
           </div>
 
-          <p class="host-tip">在右侧另开内置标签页并排登录；若无法登录，请点<strong>系统浏览器打开</strong>。</p>
+          <p class="host-tip">用自己的网页账号并排登录；若内置页无法登录，点上方<strong>系统浏览器打开</strong>。</p>
         </div>
 
         <!-- Mode B: API 微聊天（本区仅一个主按钮） -->
@@ -2046,8 +2049,9 @@
       </section>
 
       <footer class="save-bar">
+        <div id="editor-mode-guard" class="editor-mode-guard" hidden></div>
         <button id="btn-save" class="btn btn-primary btn-full" type="button">保存当前主题</button>
-        <p class="apply-tip">保存后在 <strong>Settings &gt; Appearance &gt; Preset</strong> 重选该主题即可应用到主窗口。</p>
+        <p id="editor-apply-tip" class="apply-tip">保存后若主窗口未自动重绘，在 <strong>设置 &gt; 外观 &gt; 预设</strong> 切一下别项再切回即可。</p>
       </footer>
     </div>
 

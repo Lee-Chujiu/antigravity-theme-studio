@@ -3,7 +3,7 @@
   "args": ["--disable-warning=ExperimentalWarning", "main.mjs"],
   "restart_policy": "always",
   "display_name": "DIY 主题工坊 · 4K 手绘工坊",
-  "description": "Claude 手绘编辑风 4K 主题工坊：内置 8 张 4K 超清壁纸与 Windows 聚焦风故事卡、开放吉祥物与桌面自定义（4 预设 + 12×12 双帧像素画板 + 自定义图片同步至主窗口）、实时用量雷达、账号网页版 + API 直连双模微聊天以及全功能调色器。",
+  "description": "暖纸手绘风 4K 主题工坊：统一活画布 DIY 主题工坊、13 张 4K 壁纸与聚焦故事卡、打工人小墨狐小队（子代理分身/纸飞机/热可可睡帽/整队换装）、模拟指针额度表与本地步数 Token 实耗账本、开放吉祥物画板与三合一工作台。",
   "has_web_ui": true,
   "ui_config": {
     "display_name": "DIY 主题工坊",
