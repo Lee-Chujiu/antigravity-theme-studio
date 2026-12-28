@@ -669,24 +669,30 @@ $FoxWin.Left = $initLeft; $FoxWin.Top = $initTop
 $script:isDragging = $false; $script:dragMoved = $false
 $script:downScreen = New-Object System.Windows.Point(0, 0)
 $script:winStart   = New-Object System.Windows.Point(0, 0)
+$script:dragDpiX   = 1.0; $script:dragDpiY = 1.0
 $FoxRoot = Find-El $FoxWin 'FoxRoot'
 $FoxRoot.Add_MouseEnter({ Update-StatusPill })
 $FoxRoot.Add_MouseLeave({ Update-StatusPill })
 $FoxRoot.Add_MouseLeftButtonDown({
   param($s,$e)
   $script:isDragging = $true; $script:dragMoved = $false
-  $script:downScreen = $FoxWin.PointToScreen($e.GetPosition($FoxWin))
+  $src = [System.Windows.PresentationSource]::FromVisual($FoxWin)
+  $script:dragDpiX = if ($src -and $src.CompositionTarget -and $src.CompositionTarget.TransformToDevice.M11 -gt 0) { $src.CompositionTarget.TransformToDevice.M11 } else { 1.0 }
+  $script:dragDpiY = if ($src -and $src.CompositionTarget -and $src.CompositionTarget.TransformToDevice.M22 -gt 0) { $src.CompositionTarget.TransformToDevice.M22 } else { 1.0 }
+  $cp = [System.Windows.Forms.Cursor]::Position
+  $script:downScreen = New-Object System.Windows.Point($cp.X, $cp.Y)
   $script:winStart = New-Object System.Windows.Point($FoxWin.Left, $FoxWin.Top)
   $FoxRoot.CaptureMouse() | Out-Null
 })
 $FoxRoot.Add_MouseMove({
   param($s,$e)
   if (-not $script:isDragging) { return }
-  $pt = $FoxWin.PointToScreen($e.GetPosition($FoxWin))
-  $dx = $pt.X - $script:downScreen.X; $dy = $pt.Y - $script:downScreen.Y
-  if (-not $script:dragMoved -and ([math]::Sqrt($dx*$dx + $dy*$dy) -ge 6)) { $script:dragMoved = $true }
+  $cp = [System.Windows.Forms.Cursor]::Position
+  $dxPx = $cp.X - $script:downScreen.X; $dyPx = $cp.Y - $script:downScreen.Y
+  if (-not $script:dragMoved -and ([math]::Sqrt($dxPx*$dxPx + $dyPx*$dyPx) -ge 6)) { $script:dragMoved = $true }
   if ($script:dragMoved) {
-    $FoxWin.Left = $script:winStart.X + $dx; $FoxWin.Top = $script:winStart.Y + $dy
+    $FoxWin.Left = $script:winStart.X + ($dxPx / $script:dragDpiX)
+    $FoxWin.Top  = $script:winStart.Y + ($dyPx / $script:dragDpiY)
     if ($StudioWin.Visibility -eq 'Visible') { Position-StudioBesideFox }
   }
 })
