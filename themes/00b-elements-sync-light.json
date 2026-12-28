@@ -1,0 +1,62 @@
+{
+  "id": "elements-sync-light",
+  "label": "Elements · 随模型换装",
+  "mode": "light",
+  "seeds": {
+    "background": "#F4EFE6",
+    "foreground": "#2A2520",
+    "primary": "#B24727",
+    "primaryForeground": "#FFFFFF",
+    "codeForeground": "#8F391F",
+    "sidebar": "#EBE4D8",
+    "card": "#FAF7F2",
+    "homeGlow": "#B247271F",
+    "border": "#5C534A22",
+    "cardBorder": "#B2472733",
+    "link": "#9C3E22",
+    "success": "#276B48",
+    "warning": "#916010",
+    "error": "#AD3232",
+    "sidebarStrong": "#E2D9C9",
+    "cardStrong": "#FFFFFF",
+    "borderStrong": "#5C534A42",
+    "cardBorderStrong": "#B2472755"
+  },
+  "syntax": {
+    "comment": "#685F55",
+    "punctuation": "#544C44",
+    "property": "#8F391F",
+    "deleted": "#AD3232",
+    "inserted": "#276B48",
+    "tag": "#AD4224",
+    "constant": "#916010",
+    "number": "#916010",
+    "string": "#266345",
+    "attrName": "#7D4280",
+    "builtin": "#285685",
+    "operator": "#4A433B",
+    "variable": "#2A2520",
+    "attrValue": "#266345",
+    "keyword": "#AD4224",
+    "function": "#285685",
+    "className": "#916010",
+    "regex": "#9E4C20"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/atelier-sketch-4k.webp",
+      "rendering": "auto",
+      "opacity": 0.9
+    },
+    "chat": {
+      "src": "assets/chat-elem-atelier-light.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/chatcol-elem-atelier-light.svg",
+      "rendering": "auto",
+      "opacity": 0.94
+    }
+  }
+}

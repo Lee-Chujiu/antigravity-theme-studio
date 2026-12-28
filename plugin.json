@@ -1,8 +1,8 @@
 {
   "name": "antigravity-theme-studio",
   "displayName": "Antigravity Theme Studio · 4K 主题工坊",
-  "version": "2.2.0",
-  "description": "All-in-one Antigravity theme & wallpaper studio featuring a compact warm-paper hand-inked editorial UI, 38-frame stepped stop-motion Desk Fox companion with live Agent sync & Focus Pomodoro, bespoke Analog Dial + Woodblock Quota Instrument, 12 WCAG-AA themes with rich layered Chat wallpapers, 8 curated 4K Spotlight wallpapers, Open Mascot Studio, and a Web / API / Scratchpad workspace.",
+  "version": "2.3.0",
+  "description": "All-in-one Antigravity theme & wallpaper studio featuring a compact warm-paper hand-inked editorial UI, the cohesive Elements Atelier 4K series (01 H Hydrogen, 02 He Helium, 06 C Carbon, 10 Ne Neon, Orchestrator, Atelier) with optional automatic model-driven theme switching via official hooks, 38-frame Desk Fox companion with Focus Pomodoro, bespoke Analog Dial + Woodblock Quota Instrument, 19 WCAG-AA themes, 13 4K Spotlight wallpapers, Open Mascot Studio, and a Web / API / Scratchpad workspace.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Lee-Chujiu",

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="elc-glow" cx="50%" cy="100%" r="58%" fx="50%" fy="98%">
+      <stop offset="0%" stop-color="#6EC6D6" stop-opacity="0.17"/>
+      <stop offset="50%" stop-color="#E5C98B" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#12161E" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      .elc-breathe { animation: elc-b 7.5s ease-in-out infinite; transform-origin: 450px 850px; }
+      .elc-ring1 { animation: elc-spin 26s steps(36, end) infinite; transform-origin: 726px 44px; }
+      .elc-ring2 { animation: elc-spin-r 16s steps(24, end) infinite; transform-origin: 726px 44px; }
+      .s-spark { animation: elc-ss 4.2s steps(3, end) infinite; transform-origin: 848px 44px; }
+      .r-far  { animation: rise-far 15s linear infinite; }
+      .r-tall { animation: rise-tall 12.2s linear infinite; }
+      .r-mid  { animation: rise-mid 9.8s linear infinite; }
+      .r-low  { animation: rise-low 7.8s ease-in-out infinite; }
+      @keyframes elc-b { 0%,100% { opacity: 0.72; } 50% { opacity: 1; } }
+      @keyframes elc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @keyframes elc-spin-r { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+      @keyframes elc-ss { 0%,100% { opacity: 0.25; transform: rotate(0deg) scale(0.84); } 50% { opacity: 0.96; transform: rotate(10deg) scale(1.08); } }
+      @keyframes rise-far  { 0% { transform: translateY(42px); opacity: 0; } 14% { opacity: 0.72; } 80% { opacity: 0.42; } 100% { transform: translateY(-270px); opacity: 0; } }
+      @keyframes rise-tall { 0% { transform: translateY(38px); opacity: 0; } 16% { opacity: 0.68; } 78% { opacity: 0.40; } 100% { transform: translateY(-210px); opacity: 0; } }
+      @keyframes rise-mid  { 0% { transform: translateY(34px); opacity: 0; } 18% { opacity: 0.64; } 76% { opacity: 0.36; } 100% { transform: translateY(-150px); opacity: 0; } }
+      @keyframes rise-low  { 0% { transform: translateY(28px); opacity: 0; } 22% { opacity: 0.58; } 74% { opacity: 0.32; } 100% { transform: translateY(-96px); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .elc-breathe, .elc-ring1, .elc-ring2, .s-spark, .r-far, .r-tall, .r-mid, .r-low { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- Top-right authentic Atomic Shell Seal -->
+  <g>
+    
+    <circle cx="726" cy="44" r="12" fill="none" stroke="#E5C98B" stroke-opacity="0.38" stroke-width="1.0"/>
+    <circle cx="726" cy="44" r="3.2" fill="#6EC6D6" fill-opacity="0.90"/>
+    <g class="elc-ring2"><circle cx="726.0" cy="32.0" r="2.0" fill="#E5C98B" fill-opacity="0.92"/></g>
+    
+    <text x="756" y="40" fill="#6EC6D6" fill-opacity="0.88" font-family="Georgia, serif" font-size="10.4" letter-spacing="1.2">01 H</text>
+    <text x="756" y="52" fill="#E6EDF2" fill-opacity="0.54" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.9">HYDROGEN</text>
+    <g class="s-spark">
+      <path d="M848 34 Q848 44 858 44 Q848 44 848 54 Q848 44 838 44 Q848 44 848 34 Z" fill="#6EC6D6" fill-opacity="0.85"/>
+    </g>
+    <circle cx="859" cy="36" r="1.4" fill="#E5C98B" fill-opacity="0.72"/>
+  </g>
+
+  <!-- Bottom warm glow + 11 rising elemental ink motes -->
+  <ellipse class="elc-breathe" cx="450" cy="862" rx="430" ry="125" fill="url(#elc-glow)"/>
+  <g class="r-far" style="animation-duration:15.2s;animation-delay:-2.0s"><polygon points="138,790 142,783 146,790 142,797" fill="#D96B6B" fill-opacity="0.50"/></g>
+  <g class="r-mid" style="animation-duration:10.4s;animation-delay:-6.5s"><polygon points="222,782 227,773 232,782 227,791" fill="none" stroke="#6EC6D6" stroke-width="1.1" stroke-opacity="0.62"/></g>
+  <g class="r-low" style="animation-duration:8.2s;animation-delay:-1.3s"><circle cx="288" cy="794" r="2.2" fill="#7F8EE8" fill-opacity="0.52"/></g>
+  <g class="r-tall" style="animation-duration:12.8s;animation-delay:-9.2s"><polygon points="370,786 374,779 378,786 374,793" fill="#E5C98B" fill-opacity="0.46"/></g>
+  <g class="r-far" style="animation-duration:16.0s;animation-delay:-4.6s"><path d="M412 776 V788 M406 782 H418" stroke="#D96B6B" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.62"/></g>
+  <g class="r-low" style="animation-duration:7.8s;animation-delay:-5.1s"><circle cx="484" cy="792" r="2.0" fill="#6EC6D6" fill-opacity="0.50"/></g>
+  <g class="r-tall" style="animation-duration:13.2s;animation-delay:-0.8s"><polygon points="540,785 544.5,777 549,785 544.5,793" fill="none" stroke="#7F8EE8" stroke-width="1.05" stroke-opacity="0.58"/></g>
+  <g class="r-mid" style="animation-duration:9.6s;animation-delay:-7.3s"><polygon points="614,790 618,783 622,790 618,797" fill="#D96B6B" fill-opacity="0.48"/></g>
+  <g class="r-far" style="animation-duration:14.6s;animation-delay:-11.4s"><path d="M668 778 V788 M663 783 H673" stroke="#E5C98B" stroke-width="1.15" stroke-linecap="round" stroke-opacity="0.56"/></g>
+  <g class="r-low" style="animation-duration:8.4s;animation-delay:-3.7s"><circle cx="738" cy="794" r="2.1" fill="#6EC6D6" fill-opacity="0.46"/></g>
+  <g class="r-mid" style="animation-duration:11.0s;animation-delay:-8.0s"><polygon points="794,786 798.5,778 803,786 798.5,794" fill="none" stroke="#D96B6B" stroke-width="1.05" stroke-opacity="0.58"/></g>
+
+  <g class="elm-wrap" transform="translate(48 692) scale(0.95)">
+    <style>
+    .elm-f1 { animation: elm-a 1.4s steps(1, end) infinite; }
+    .elm-f2 { animation: elm-b 1.4s steps(1, end) infinite; }
+    .elm-blink { animation: elm-eye 4.8s steps(1, end) infinite; }
+    .elm-bob { animation: elm-hop 2.6s steps(4, end) infinite; }
+    @keyframes elm-a { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }
+    @keyframes elm-b { 0%,49% { opacity:0; } 50%,100% { opacity:1; } }
+    @keyframes elm-eye { 0%,92%,100% { opacity:1; } 93%,98% { opacity:0.12; } }
+    @keyframes elm-hop { 0%,100% { transform: translateY(0px) rotate(-1.5deg); } 50% { transform: translateY(-5px) rotate(1.5deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .elm-f1 { animation:none; opacity:1; }
+      .elm-f2 { animation:none; opacity:0; }
+      .elm-blink, .elm-bob { animation:none; }
+    }</style>
+    <g>
+      <!-- Hand-drawn horizon perch under fox -->
+      <path d="M2 74 Q36 72.6 74 74.2" fill="none" stroke="#E6EDF2" stroke-opacity="0.32" stroke-width="1.3" stroke-linecap="round"/>
+      <ellipse cx="38" cy="74.2" rx="15" ry="2.2" fill="#6EC6D6" fill-opacity="0.22"/>
+      <!-- Frame 1: Poised Desk Fox -->
+      <g class="elm-f1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M31 63 C16 67 6 58 7 45 C8 36 15 33 20 38 C23 43 20 53 31 58 Z" fill="#12161E"/>
+        <path d="M9 43 C9.5 36.5 15.8 33.6 20 38.6 Q16.5 42.8 12.4 44.8 Z" fill="#6EC6D6" fill-opacity="0.88"/>
+        <path d="M31 63 C16 67 6 58 7 45 C8 36 15 33 20 38 C23 43 20 53 31 58" stroke="#E6EDF2" stroke-width="1.85"/>
+        <path d="M34 65 Q33 70 32 73.5 L29 73.8 M44 65 Q45 70 46 73.5 L49 73.7" stroke="#E6EDF2" stroke-width="1.85"/>
+        <path d="M31 48 L28.5 64.5 Q39 67 49 64.5 L46.5 48 Z" fill="#12161E" stroke="#E6EDF2" stroke-width="1.85"/>
+        <path d="M30 52 Q24 56 22.5 61 M47 52 Q52.5 56 54 61" stroke="#E6EDF2" stroke-width="1.75"/>
+        <path d="M30 48.5 Q39 51.8 48.2 48.5 L47 53 Q39 55.6 30.8 52.8 L22.5 57.2 L25.6 51.2 Z" fill="#6EC6D6" fill-opacity="0.88"/>
+        <path d="M29.2 47.4 Q38.5 50.6 47.2 47.4 L46.2 51.8 Q38.4 54.4 30 51.6 L21.4 56 L24.8 50" stroke="#E6EDF2" stroke-width="1.65"/>
+        <path d="M27 34 L21.5 14 L35 28.5 Q39 27.6 43 28.5 L55 13.5 L51 33.8 L56.5 39.6 L52.5 42.6 L54.8 45 Q46.5 49.4 39.5 49.2 Q31 49.4 24 44.8 L26.4 42.2 L22 39.6 Z" fill="#12161E"/>
+        <path d="M28.6 32 L24 19.2 L33.4 30.2 Z M44.8 30.2 L52.6 19.0 L49.8 32 Z" fill="#6EC6D6" fill-opacity="0.68"/>
+        <path d="M35.8 28.4 L21.5 14 L27 34 L22 39.6 L26.4 42.2 L24 44.8 Q31 49.4 39.5 49.2 Q46.5 49.4 54.8 45 L52.5 42.6 L56.5 39.6 L51 33.8 L55 13.5 L42.8 28.5 Q39.5 27.8 36.8 28.2" stroke="#E6EDF2" stroke-width="1.9"/>
+      </g>
+      <!-- Frame 2: Ear twitch + Tail swish -->
+      <g class="elm-f2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M31 62.6 C15.8 66 5.6 54.8 7.2 41.8 C8.4 32.8 15.6 29.8 20.6 35.2 C23.4 40.5 20.2 51.6 31.2 57.4 Z" fill="#12161E"/>
+        <path d="M9.4 39.8 C10.0 33.4 16.4 30.6 20.4 35.8 Q16.8 40.0 12.8 41.8 Z" fill="#6EC6D6" fill-opacity="0.88"/>
+        <path d="M31 62.6 C15.8 66 5.6 54.8 7.2 41.8 C8.4 32.8 15.6 29.8 20.6 35.2 C23.4 40.5 20.2 51.6 31.2 57.4" stroke="#E6EDF2" stroke-width="1.85"/>
+        <path d="M34 64.5 Q33 69.8 32.2 73.5 L29.2 73.8 M44 64.5 Q45 69.8 46.2 73.5 L49.2 73.7" stroke="#E6EDF2" stroke-width="1.85"/>
+        <path d="M31.2 47.4 L28.8 64.0 Q39.2 66.6 48.8 64.0 L46.4 47.4 Z" fill="#12161E" stroke="#E6EDF2" stroke-width="1.85"/>
+        <path d="M30.2 51.4 Q24.2 55.2 22.8 60.2 M47.2 51.4 Q52.8 55.2 54.2 60.2" stroke="#E6EDF2" stroke-width="1.75"/>
+        <path d="M30.4 48.0 Q39.2 51.2 48.4 48.0 L47.2 52.4 Q39.2 55.0 31.0 52.2 L22.0 56.2 L25.6 50.6 Z" fill="#6EC6D6" fill-opacity="0.88"/>
+        <path d="M29.4 46.8 Q38.6 50.0 47.4 46.8 L46.4 51.2 Q38.6 53.8 30.2 51.0 L21.0 55.0 L24.8 49.4" stroke="#E6EDF2" stroke-width="1.65"/>
+        <path d="M27.2 33.4 L18.4 15.6 L35.2 27.8 Q39.2 27.0 43.2 27.8 L55.2 12.8 L51.2 33.2 L56.8 39.0 L52.8 42.0 L55.0 44.4 Q46.6 48.8 39.6 48.6 Q31.2 48.8 24.2 44.2 L26.6 41.6 L22.2 39.0 Z" fill="#12161E"/>
+        <path d="M28.6 31.4 L21.6 20.4 L33.6 29.6 Z M45.0 29.6 L52.8 18.4 L50.0 31.4 Z" fill="#6EC6D6" fill-opacity="0.68"/>
+        <path d="M36.0 27.8 L18.4 15.6 L27.2 33.4 L22.2 39.0 L26.6 41.6 L24.2 44.2 Q31.2 48.8 39.6 48.6 Q46.6 48.8 55.0 44.4 L52.8 42.0 L56.8 39.0 L51.2 33.2 L55.2 12.8 L43.0 27.8 Q39.6 27.2 37.0 27.6" stroke="#E6EDF2" stroke-width="1.9"/>
+      </g>
+      <!-- Eyes + triangular nose + smile -->
+      <g class="elm-blink" fill="#E6EDF2">
+        <ellipse cx="33.8" cy="37.6" rx="1.65" ry="1.9"/>
+        <ellipse cx="45.6" cy="37.2" rx="1.65" ry="1.9"/>
+      </g>
+      <path d="M38.4 41.2 L41.8 41.1 L40.1 43.2 Z" fill="#E6EDF2"/>
+      <path d="M37.4 44.6 Q40.1 46.6 42.8 44.4" fill="none" stroke="#E6EDF2" stroke-width="1.45" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

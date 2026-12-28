@@ -7,6 +7,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
 import { buildMascotSvgGroup, DEFAULT_PIXEL_A, DEFAULT_PIXEL_B } from './mascot.mjs';
+import { ELEMENT_SERIES, buildLivingElementThemeJson, getElementByKey } from './elements.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '../..');
@@ -19,6 +20,7 @@ const RUNTIME_DIR = join(PLUGIN_ROOT, '.runtime');
 const PREFS_FILE = join(RUNTIME_DIR, 'prefs.json');
 const MASCOT_FILE = join(RUNTIME_DIR, 'mascot.json');
 const SECRETS_FILE = join(RUNTIME_DIR, 'secrets.json');
+const MODEL_STATE_FILE = join(RUNTIME_DIR, 'model-state.json');
 
 mkdirSync(THEMES_DIR, { recursive: true });
 mkdirSync(WALLPAPERS_DIR, { recursive: true });
@@ -1182,11 +1184,92 @@ function deleteTheme(data) {
   }
 }
 
+function readModelHookState() {
+  try {
+    if (!existsSync(MODEL_STATE_FILE)) return {};
+    return JSON.parse(readFileSync(MODEL_STATE_FILE, 'utf8')) || {};
+  } catch {
+    return {};
+  }
+}
+
+function applyElementPreset(elementKey) {
+  const elem = getElementByKey(elementKey);
+  const hasWp = existsSync(join(PLUGIN_ROOT, elem.wallpaperSrc));
+  for (const [mode, fname] of [['dark', '00-elements-sync.json'], ['light', '00b-elements-sync-light.json']]) {
+    const json = buildLivingElementThemeJson(elem, mode, hasWp);
+    writeAtomic(join(THEMES_DIR, fname), JSON.stringify(json, null, 2) + '\n');
+  }
+  return elem;
+}
+
+function readElementsPayload() {
+  const prefs = readPrefs();
+  const hook = readModelHookState();
+  return {
+    autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
+    activeElement: prefs.lastAutoElement || prefs.activeElement || hook.elementKey || 'atelier',
+    detectedModel: hook.modelName || '',
+    detectedElement: hook.elementKey || '',
+    updatedAt: hook.updatedAt || 0,
+    elements: ELEMENT_SERIES.map(e => ({
+      key: e.key,
+      number: e.number,
+      symbol: e.symbol,
+      cnName: e.cnName,
+      enName: e.enName,
+      modelHint: e.modelHint,
+      motto: e.motto,
+      accentDark: e.dark.seeds.primary,
+      accentLight: e.light.seeds.primary,
+      wallpaperId: e.wallpaperId
+    }))
+  };
+}
+
+function handleElementsApply(data) {
+  try {
+    const prefs = readPrefs();
+    const patch = {};
+    if (typeof data?.autoSwitchByModel === 'boolean') {
+      patch.autoSwitchByModel = data.autoSwitchByModel;
+    }
+    let applied = null;
+    if (data?.elementKey) {
+      applied = applyElementPreset(String(data.elementKey));
+      patch.activeElement = applied.key;
+      patch.lastAutoElement = applied.key;
+    } else if (patch.autoSwitchByModel === true) {
+      const hook = readModelHookState();
+      if (hook.elementKey) {
+        applied = applyElementPreset(hook.elementKey);
+        patch.activeElement = applied.key;
+        patch.lastAutoElement = applied.key;
+      }
+    }
+    if (Object.keys(patch).length) writePrefs({ ...prefs, ...patch });
+    return jsonResponse({ ok: true, applied: applied?.key || null, ...readElementsPayload(), state: listState() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '切换元素主题失败' }, 400);
+  }
+}
+
 async function readAgentStatus(conversationId) {
+  const hook = readModelHookState();
+  const hookFresh = hook.updatedAt && (Date.now() - hook.updatedAt) < 15000;
+  const hookRunning = Boolean(hookFresh && hook.workState === 'running');
+  const prefs = readPrefs();
+  const modelMeta = {
+    modelName: hook.modelName || '',
+    elementKey: hook.elementKey || '',
+    activeElement: prefs.lastAutoElement || prefs.activeElement || hook.elementKey || 'atelier',
+    autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
+    hookTool: hookFresh ? (hook.tool || '') : ''
+  };
   const addr = process.env.ANTIGRAVITY_LS_ADDRESS;
   const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
   if (!addr || addr === 'localhost:1') {
-    return { available: false, running: false, runState: 'RUN_STATE_IDLE', activeCount: 0, title: '' };
+    return { available: Boolean(hook.updatedAt), running: hookRunning, runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE', activeCount: hookRunning ? 1 : 0, title: '', ...modelMeta };
   }
   const headers = {
     'Content-Type': 'application/json',
@@ -1202,13 +1285,14 @@ async function readAgentStatus(conversationId) {
       if (res.ok) {
         const conv = await res.json();
         const runState = conv?.state?.runState || 'RUN_STATE_IDLE';
-        const running = runState === 'RUN_STATE_RUNNING';
+        const running = runState === 'RUN_STATE_RUNNING' || hookRunning;
         return {
           available: true,
           running,
-          runState,
+          runState: running ? 'RUN_STATE_RUNNING' : runState,
           activeCount: running ? 1 : 0,
-          title: conv?.annotations?.title || conv?.state?.summary || ''
+          title: conv?.annotations?.title || conv?.state?.summary || '',
+          ...modelMeta
         };
       }
     }
@@ -1216,19 +1300,21 @@ async function readAgentStatus(conversationId) {
       method: 'POST', headers, body: JSON.stringify({ pageSize: 6, includeArchived: false }),
       signal: AbortSignal.timeout(1200)
     });
-    if (!res.ok) return { available: false, running: false, runState: 'RUN_STATE_IDLE', activeCount: 0, title: '' };
+    if (!res.ok) return { available: Boolean(hook.updatedAt), running: hookRunning, runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE', activeCount: hookRunning ? 1 : 0, title: '', ...modelMeta };
     const data = await res.json();
     const list = Array.isArray(data?.conversations) ? data.conversations : [];
     const active = list.filter(c => c?.state?.runState === 'RUN_STATE_RUNNING');
+    const running = active.length > 0 || hookRunning;
     return {
       available: true,
-      running: active.length > 0,
-      runState: active.length > 0 ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE',
-      activeCount: active.length,
-      title: active[0]?.annotations?.title || active[0]?.state?.summary || ''
+      running,
+      runState: running ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE',
+      activeCount: Math.max(active.length, hookRunning ? 1 : 0),
+      title: active[0]?.annotations?.title || active[0]?.state?.summary || '',
+      ...modelMeta
     };
   } catch {
-    return { available: false, running: false, runState: 'RUN_STATE_IDLE', activeCount: 0, title: '' };
+    return { available: Boolean(hook.updatedAt), running: hookRunning, runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE', activeCount: hookRunning ? 1 : 0, title: '', ...modelMeta };
   }
 }
 
@@ -1239,6 +1325,8 @@ app.api('/fx.js', staticFile('./fx.js'), 'GET');
 app.api('/companion.js', staticFile('./companion.js'), 'GET');
 app.api('/app.js', staticFile('./app.js'), 'GET');
 app.api('/api/state', () => jsonResponse(listState()), 'GET');
+app.api('/api/elements', () => jsonResponse(readElementsPayload()), 'GET');
+app.api('/api/elements/apply', data => handleElementsApply(data), 'POST');
 app.api('/api/agent-status', async data => jsonResponse(await readAgentStatus(data?.conversationId)), 'GET');
 app.api('/api/usage', async data => jsonResponse(await readUsage(data?.force === '1' || data?.force === true)), 'GET');
 app.api('/api/prefs', () => jsonResponse(readPrefs()), 'GET');

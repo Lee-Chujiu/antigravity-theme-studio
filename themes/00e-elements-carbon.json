@@ -1,0 +1,62 @@
+{
+  "id": "elements-carbon",
+  "label": "Elements · 06 C 碳晶体室",
+  "mode": "dark",
+  "seeds": {
+    "background": "#18191D",
+    "foreground": "#EAE8E1",
+    "primary": "#DFBE7B",
+    "primaryForeground": "#19150A",
+    "codeForeground": "#F0D69E",
+    "sidebar": "#121317",
+    "card": "#212329",
+    "homeGlow": "#DFBE7B22",
+    "border": "#A8B2C824",
+    "cardBorder": "#DFBE7B36",
+    "link": "#8FA4FF",
+    "success": "#72C2A8",
+    "warning": "#DFBE7B",
+    "error": "#E57A84",
+    "sidebarStrong": "#0C0D10",
+    "cardStrong": "#292C34",
+    "borderStrong": "#A8B2C846",
+    "cardBorderStrong": "#DFBE7B58"
+  },
+  "syntax": {
+    "comment": "#8A8E9C",
+    "punctuation": "#A6ABB8",
+    "property": "#F0D69E",
+    "deleted": "#E57A84",
+    "inserted": "#72C2A8",
+    "tag": "#DFBE7B",
+    "constant": "#E09675",
+    "number": "#E09675",
+    "string": "#84CBAF",
+    "attrName": "#B9A6F2",
+    "builtin": "#8FA4FF",
+    "operator": "#C5C8D4",
+    "variable": "#EAE8E1",
+    "attrValue": "#84CBAF",
+    "keyword": "#8FA4FF",
+    "function": "#DFBE7B",
+    "className": "#E09675",
+    "regex": "#E8A878"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/elem-carbon-4k.webp",
+      "rendering": "auto",
+      "opacity": 0.94
+    },
+    "chat": {
+      "src": "assets/chat-elem-carbon-dark.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/chatcol-elem-carbon-dark.svg",
+      "rendering": "auto",
+      "opacity": 0.94
+    }
+  }
+}

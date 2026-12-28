@@ -30,7 +30,7 @@ function Sync-DirectoryInPlace($srcDir, $dstDir) {
   }
 }
 
-$files = @('plugin.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.zh-CN.md')
+$files = @('plugin.json', 'hooks.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'README.zh-CN.md')
 foreach ($f in $files) {
   $sp = Join-Path $source $f
   if (Test-Path $sp) { Copy-Item -Force $sp (Join-Path $target $f) }

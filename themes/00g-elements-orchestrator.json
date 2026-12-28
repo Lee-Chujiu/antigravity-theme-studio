@@ -1,0 +1,62 @@
+{
+  "id": "elements-orchestrator",
+  "label": "Elements · ∞ 指挥家穹顶",
+  "mode": "dark",
+  "seeds": {
+    "background": "#161722",
+    "foreground": "#ECEAF4",
+    "primary": "#B392F0",
+    "primaryForeground": "#140D22",
+    "codeForeground": "#D1BAF7",
+    "sidebar": "#10111A",
+    "card": "#1F2130",
+    "homeGlow": "#B392F026",
+    "border": "#A6A4C926",
+    "cardBorder": "#B392F038",
+    "link": "#E8C170",
+    "success": "#74C7A3",
+    "warning": "#E8C170",
+    "error": "#EB7A8A",
+    "sidebarStrong": "#0B0C13",
+    "cardStrong": "#282A3D",
+    "borderStrong": "#A6A4C948",
+    "cardBorderStrong": "#B392F05A"
+  },
+  "syntax": {
+    "comment": "#8A89A3",
+    "punctuation": "#A6A5BF",
+    "property": "#D1BAF7",
+    "deleted": "#EB7A8A",
+    "inserted": "#74C7A3",
+    "tag": "#B392F0",
+    "constant": "#E8C170",
+    "number": "#E8C170",
+    "string": "#88D1B2",
+    "attrName": "#D4A3E8",
+    "builtin": "#88B8E8",
+    "operator": "#C5C3DC",
+    "variable": "#ECEAF4",
+    "attrValue": "#88D1B2",
+    "keyword": "#B392F0",
+    "function": "#E8C170",
+    "className": "#72C8D8",
+    "regex": "#E89B7C"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/wallpapers/elem-orchestrator-4k.webp",
+      "rendering": "auto",
+      "opacity": 0.94
+    },
+    "chat": {
+      "src": "assets/chat-elem-orchestrator-dark.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/chatcol-elem-orchestrator-dark.svg",
+      "rendering": "auto",
+      "opacity": 0.94
+    }
+  }
+}

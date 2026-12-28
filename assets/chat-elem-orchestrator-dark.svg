@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-diy-chat="elements-series" data-element="orchestrator" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="el-n1" cx="84%" cy="18%" r="54%">
+      <stop offset="0%" stop-color="#B392F0" stop-opacity="0.18"/>
+      <stop offset="48%" stop-color="#E8C170" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#161722" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="el-n2" cx="14%" cy="84%" r="50%">
+      <stop offset="0%" stop-color="#E8C170" stop-opacity="0.13"/>
+      <stop offset="55%" stop-color="#B392F0" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#161722" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="el-arc1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8C170" stop-opacity="0.05"/>
+      <stop offset="48%" stop-color="#B392F0" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#E8C170" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="el-arc2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#B392F0" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#ECEAF4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#E8C170" stop-opacity="0.05"/>
+    </linearGradient>
+    <style>
+      .drift { animation: el-drift 18s ease-in-out infinite; }
+      .pulse-slow { animation: el-pulse 10s ease-in-out infinite; }
+      .twinkle { animation: el-twinkle 5.4s steps(3, end) infinite; }
+      @keyframes el-drift { 0%,100% { opacity: 0.80; } 50% { opacity: 1; } }
+      @keyframes el-pulse { 0%,100% { opacity: 0.62; } 50% { opacity: 1; } }
+      @keyframes el-twinkle { 0%,100% { opacity: 0.30; } 50% { opacity: 0.88; } }
+      @media (prefers-reduced-motion: reduce) { .drift, .pulse-slow, .twinkle { animation: none; } }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#el-n1)"/>
+  <rect width="1600" height="1000" fill="url(#el-n2)"/>
+
+  <!-- Sweeping hand-inked elemental orbital arcs -->
+  <g class="drift" fill="none" stroke-linecap="round">
+    <ellipse cx="1240" cy="310" rx="690" ry="235" transform="rotate(-21 1240 310)" stroke="url(#el-arc1)" stroke-width="1.5"/>
+    <ellipse cx="1240" cy="310" rx="520" ry="175" transform="rotate(-21 1240 310)" stroke="url(#el-arc2)" stroke-width="1.15" stroke-dasharray="8 11"/>
+    <ellipse cx="1280" cy="340" rx="850" ry="295" transform="rotate(-13 1280 340)" stroke="#ECEAF4" stroke-opacity="0.09" stroke-width="1"/>
+    <ellipse cx="320" cy="770" rx="540" ry="175" transform="rotate(-17 320 770)" stroke="#B392F0" stroke-opacity="0.15" stroke-width="1.2" stroke-dasharray="6 10"/>
+    <ellipse cx="320" cy="770" rx="410" ry="130" transform="rotate(-17 320 770)" stroke="#E8C170" stroke-opacity="0.12" stroke-width="1"/>
+  </g>
+
+  <!-- Orbital nodes -->
+  <g class="pulse-slow">
+    <circle cx="942" cy="198" r="3.4" fill="#B392F0" fill-opacity="0.54"/>
+    <circle cx="942" cy="198" r="9" fill="none" stroke="#B392F0" stroke-opacity="0.24" stroke-width="1"/>
+    <circle cx="1468" cy="396" r="3.2" fill="#E8C170" fill-opacity="0.52"/>
+    <circle cx="1468" cy="396" r="8.5" fill="none" stroke="#E8C170" stroke-opacity="0.22" stroke-width="1"/>
+    <circle cx="116" cy="686" r="3.0" fill="#B392F0" fill-opacity="0.46"/>
+    <circle cx="116" cy="686" r="8" fill="none" stroke="#B392F0" stroke-opacity="0.20" stroke-width="1"/>
+  </g>
+
+  <!-- Top-left editorial crop marks + real element emission spectrum barcode -->
+  <g fill="none" stroke="#ECEAF4" stroke-opacity="0.17" stroke-width="1.15" stroke-linecap="round">
+    <path d="M56 76 L56 122 M56 76 L124 76"/>
+    <path d="M48 94 H56 M50 112 H56 M48 130 H56" stroke="#B392F0" stroke-opacity="0.26"/>
+    <rect x="66" y="58" width="9" height="4.5" rx="1.5" fill="#B392F0" fill-opacity="0.72"/><rect x="80" y="58" width="9" height="4.5" rx="1.5" fill="#E8C170" fill-opacity="0.72"/><rect x="94" y="58" width="9" height="4.5" rx="1.5" fill="#72C8D8" fill-opacity="0.72"/><rect x="108" y="58" width="9" height="4.5" rx="1.5" fill="#E88B84" fill-opacity="0.72"/>
+    <!-- Botanical / observatory ink sprig -->
+    <path d="M74 226 Q104 184 148 158 Q186 138 228 134" stroke="#B392F0" stroke-opacity="0.20" stroke-width="1.25"/>
+    <path d="M116 182 Q104 162 118 150 Q132 162 116 182 Z" stroke="#E8C170" stroke-opacity="0.19"/>
+    <path d="M156 154 Q152 134 168 128 Q176 144 156 154 Z" stroke="#B392F0" stroke-opacity="0.21"/>
+    <!-- Bottom-right drafting grid & corner marks -->
+    <path d="M1544 924 L1544 878 M1544 924 L1492 924"/>
+    <path d="M1370 792 L1490 792 M1370 832 L1490 832 M1370 872 L1490 872 M1410 752 L1410 890 M1450 752 L1450 890" stroke="#B392F0" stroke-opacity="0.12" stroke-dasharray="4 6"/>
+  </g>
+
+  <!-- Hand-drawn 4-point ink stars -->
+  <g class="twinkle" fill="none" stroke-linecap="round">
+    <path d="M1436 196 V214 M1427 205 H1445" stroke="#B392F0" stroke-opacity="0.50" stroke-width="1.4"/>
+    <path d="M174 786 V800 M167 793 H181" stroke="#E8C170" stroke-opacity="0.46" stroke-width="1.3"/>
+    <path d="M1320 632 V644 M1314 638 H1326" stroke="#E8C170" stroke-opacity="0.44" stroke-width="1.3"/>
+    <polygon points="1488,288 1493,280 1498,288 1493,296" fill="#B392F0" fill-opacity="0.34"/>
+  </g>
+</svg>

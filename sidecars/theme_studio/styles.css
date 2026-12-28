@@ -1225,6 +1225,140 @@ html.panel-paused .anim-frames .f {
 }
 
 /* =====================================================================
+ *  Elements Series — Hand-Inked Periodic Table Strip & Optional Auto-Sync
+ * ===================================================================== */
+.elements-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ink-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 1px 0;
+  cursor: pointer;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+.ink-switch:hover { color: var(--ink); }
+.ink-switch[aria-checked="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ink-switch-track {
+  position: relative;
+  width: 28px;
+  height: 15px;
+  border-radius: 9px;
+  border: 1.25px solid var(--line-strong);
+  background: transparent;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ink-switch[aria-checked="true"] .ink-switch-track {
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+}
+.ink-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.14s steps(3, end);
+}
+.ink-switch[aria-checked="true"] .ink-switch-knob {
+  background: var(--btn-primary-fg);
+  transform: translateX(13px);
+}
+
+.elements-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.elem-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 5px 2px 6px;
+  border: 1.2px solid var(--rule);
+  border-radius: var(--radius-field);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  overflow: hidden;
+  transition: transform 0.06s ease;
+}
+.elem-tile:hover {
+  border-color: var(--line-strong);
+  background: var(--hover-tint);
+}
+.elem-tile:active {
+  transform: translateY(1px);
+}
+.elem-tile.active {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.elem-num {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--muted);
+  line-height: 1;
+}
+.elem-sym {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 5px;
+  color: var(--ink);
+}
+.elem-cn {
+  font-size: 9.5px;
+  color: var(--muted);
+  line-height: 1.1;
+}
+.elem-tile.active .elem-cn {
+  color: var(--ink);
+  font-weight: 600;
+}
+.elem-bar {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 2px 2px 0 0;
+}
+
+.elements-hint {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.38;
+}
+.elements-hint strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* =====================================================================
  *  Dual Chat & Notes Workspace — THE ONE Tinted Surface Block on Cockpit
  * ===================================================================== */
 .workspace-surface {

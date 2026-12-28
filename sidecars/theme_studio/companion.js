@@ -450,6 +450,116 @@
   let lastWorkQuoteAt = 0;
   let agentPollFailCount = 0;
 
+  /* =====================================================================
+   *  ELEMENTS PERIODIC TABLE SERIES & OPTIONAL MODEL-SYNC CONTROLLER
+   * ===================================================================== */
+  const FALLBACK_ELEMENTS = [
+    { key: 'hydrogen', number: '01', symbol: 'H', cnName: '氢 · 初星观星台', modelHint: 'Gemini 4 Hydrogen / Flash', motto: '宇宙一号元素 · 轻盈迅捷', accentDark: '#6EC6D6', accentLight: '#1F6C7A', wallpaperId: 'elem-hydrogen-4k' },
+    { key: 'helium', number: '02', symbol: 'He', cnName: '氦 · 日珥晨光室', modelHint: 'Gemini 4 Helium / Lite', motto: '发现于太阳光谱 · 澄明通透', accentDark: '#E5B35C', accentLight: '#965F12', wallpaperId: 'elem-helium-4k' },
+    { key: 'carbon', number: '06', symbol: 'C', cnName: '碳 · 石墨晶体室', modelHint: 'Gemini 4 Carbon', motto: '石墨与金刚石 · 沉稳精密', accentDark: '#DFBE7B', accentLight: '#785A1D', wallpaperId: 'elem-carbon-4k' },
+    { key: 'neon', number: '10', symbol: 'Ne', cnName: '氖 · 辉光暮色馆', modelHint: 'Gemini 4 Neon / Pro', motto: '满壳层稀有气体 · 暮色辉光', accentDark: '#F07B63', accentLight: '#AB412D', wallpaperId: 'elem-neon-4k' },
+    { key: 'orchestrator', number: '∞', symbol: 'Or', cnName: '指挥家 · 星轨合奏厅', modelHint: 'Orchestrator (双轨协同)', motto: '规划与执行双轨合奏', accentDark: '#B392F0', accentLight: '#6340A3', wallpaperId: 'elem-orchestrator-4k' },
+    { key: 'atelier', number: 'At', symbol: 'At', cnName: '画室 · 暖纸陶土', modelHint: 'Claude Opus / Sonnet · 通用', motto: '暖纸赤陶 · 克制有人味', accentDark: '#DE7356', accentLight: '#B24727', wallpaperId: 'atelier-sketch-4k' }
+  ];
+  let elementsState = {
+    autoSwitchByModel: false,
+    activeElement: 'atelier',
+    detectedModel: '',
+    detectedElement: '',
+    elements: FALLBACK_ELEMENTS
+  };
+
+  function isLightPaper() {
+    return document.body.classList.contains('vscode-light') || document.documentElement.dataset.paper === 'light';
+  }
+
+  function renderElementsStrip() {
+    const grid = $('elements-grid'), toggle = $('btn-model-sync-toggle'), badge = $('elements-model-badge'), hint = $('elements-hint');
+    if (!grid) return;
+    const list = elementsState.elements?.length ? elementsState.elements : FALLBACK_ELEMENTS;
+    const activeKey = elementsState.activeElement || 'atelier';
+    const light = isLightPaper();
+
+    if (toggle) toggle.setAttribute('aria-checked', elementsState.autoSwitchByModel ? 'true' : 'false');
+    if (badge) {
+      if (elementsState.detectedModel) {
+        badge.textContent = elementsState.autoSwitchByModel
+          ? `自动跟随：${elementsState.detectedModel}`
+          : `当前模型：${elementsState.detectedModel}`;
+      } else {
+        badge.textContent = elementsState.autoSwitchByModel ? '已开启 · 等待模型对话' : '可选开关 · 点击元素预览';
+      }
+    }
+
+    grid.innerHTML = list.map(e => {
+      const col = light ? (e.accentLight || '#B24727') : (e.accentDark || '#DE7356');
+      const cnShort = e.key === 'orchestrator' ? '合奏' : e.key === 'atelier' ? '画室' : String(e.cnName || '').slice(0, 1);
+      const isAct = e.key === activeKey;
+      return `<button type="button" class="elem-tile${isAct ? ' active' : ''}" data-elem="${escapeHtml(e.key)}" title="${escapeHtml(e.number + ' ' + e.symbol + ' ' + e.cnName + ' — 对应 ' + e.modelHint)}">
+        <span class="elem-num">${escapeHtml(e.number)}</span>
+        <span class="elem-sym">${escapeHtml(e.symbol)}</span>
+        <span class="elem-cn">${escapeHtml(cnShort)}</span>
+        <span class="elem-bar" style="background:${col}"></span>
+      </button>`;
+    }).join('');
+
+    grid.querySelectorAll('.elem-tile').forEach(btn => {
+      btn.onclick = () => selectElement(btn.dataset.elem);
+    });
+
+    const cur = list.find(e => e.key === activeKey) || list[list.length - 1];
+    if (hint && cur) {
+      hint.innerHTML = `当前元素 <strong>${escapeHtml(cur.number)} ${escapeHtml(cur.symbol)} · ${escapeHtml(cur.cnName)}</strong>（${escapeHtml(cur.modelHint)}）· Preset 选「Elements · 随模型换装」实时生效`;
+    }
+  }
+
+  async function loadElements() {
+    try {
+      const data = await api('/api/elements');
+      if (data?.elements) elementsState = data;
+    } catch {}
+    renderElementsStrip();
+  }
+
+  async function selectElement(elementKey) {
+    try {
+      const res = await api('/api/elements/apply', { elementKey });
+      if (res?.elements) elementsState = res;
+      else elementsState.activeElement = elementKey;
+      renderElementsStrip();
+      const cur = (elementsState.elements || FALLBACK_ELEMENTS).find(e => e.key === elementKey);
+      if (res?.state) window.StudioEmit('state-updated', res.state);
+      if (cur) {
+        const wpIdx = galleryList.findIndex(w => w.id === cur.wallpaperId);
+        if (wpIdx >= 0) renderStoryCard(wpIdx);
+        FX.sound('whoosh');
+        setMascotAnim('wave', 1375);
+        addDust(1);
+        say(`${cur.number} ${cur.symbol} · ${cur.motto}`, 2600);
+        toast(`已切到「${cur.number} ${cur.symbol} · ${cur.cnName}」元素主题`);
+      }
+    } catch (err) {
+      toast(err.message || '切换元素失败', true);
+    }
+  }
+
+  if ($('btn-model-sync-toggle')) {
+    $('btn-model-sync-toggle').onclick = async () => {
+      const next = !elementsState.autoSwitchByModel;
+      try {
+        const res = await api('/api/elements/apply', { autoSwitchByModel: next });
+        if (res?.elements) elementsState = res;
+        else elementsState.autoSwitchByModel = next;
+        renderElementsStrip();
+        FX.sound('select');
+        say(next ? '已开启随模型自动换装，换模型时主窗口会跟着变景。' : '已关闭随模型换装，现在保持固定主题。', 2600);
+        toast(next ? '已开启随模型自动换装（需在 Preset 选中 Elements · 随模型换装）' : '已关闭随模型自动换装');
+      } catch (err) {
+        toast(err.message || '切换开关失败', true);
+      }
+    };
+  }
+
   async function pollAgentStatus() {
     if (document.hidden || agentPollFailCount >= 4) return;
     try {
@@ -458,6 +568,18 @@
       const st = await api('/api/agent-status' + q);
       agentPollFailCount = 0;
       if (!st?.available) return;
+
+      // Sync live detected model & active element from official hook state
+      if (st.modelName || st.activeElement) {
+        const changed = st.modelName !== elementsState.detectedModel || st.activeElement !== elementsState.activeElement || Boolean(st.autoSwitchByModel) !== elementsState.autoSwitchByModel;
+        if (changed) {
+          elementsState.detectedModel = st.modelName || elementsState.detectedModel;
+          elementsState.detectedElement = st.elementKey || elementsState.detectedElement;
+          elementsState.activeElement = st.activeElement || elementsState.activeElement;
+          elementsState.autoSwitchByModel = Boolean(st.autoSwitchByModel);
+          renderElementsStrip();
+        }
+      }
 
       const wasRunning = agentRunning;
       agentRunning = Boolean(st.running);
@@ -1387,7 +1509,7 @@
     setMascotAnim('wave', 1375);
     say(`「${wp.title}」`, 1800);
   });
-  bus.addEventListener('theme-colors', () => requestAnimationFrame(() => { readColors(); renderPaintPalette(); renderPixelBoard(); }));
+  bus.addEventListener('theme-colors', () => requestAnimationFrame(() => { readColors(); renderPaintPalette(); renderPixelBoard(); renderElementsStrip(); }));
 
   /* ---------- Sound & Confetti Toggles (preserve inline SVG icons!) ---------- */
   function renderFxChips() {
@@ -1417,8 +1539,10 @@
     renderFxChips();
     renderClingToggle();
     renderFocusButton();
+    renderElementsStrip();
     try { const p = await api('/api/prefs'); stardust = Number(p.stardust) || 0; } catch {}
     renderDust();
+    loadElements();
     loadUsage(false);
     setInterval(() => loadUsage(false), 5 * 60 * 1000);
     pollAgentStatus();

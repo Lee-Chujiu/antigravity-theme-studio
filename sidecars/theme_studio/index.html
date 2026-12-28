@@ -1213,6 +1213,48 @@
 
       <hr class="ink-rule" />
 
+      <!-- Section 2.5: 元素周期 · 随模型自动换装（可选开关 + 6 枚手绘元素印章） -->
+      <section class="elements-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <h2>
+              <!-- 原子轨道 = 手绘双轨原子 (3 帧重绘) -->
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <circle class="spot" cx="12.6" cy="12.5" r="2.3" />
+                  <ellipse class="ink" cx="12" cy="12" rx="8.6" ry="3.7" transform="rotate(-28 12 12)" stroke-width="1.65" />
+                  <ellipse class="ink" cx="12" cy="12" rx="8.6" ry="3.7" transform="rotate(34 12 12)" stroke-width="1.65" />
+                  <circle class="ink" cx="12" cy="12" r="1.4" stroke-width="1.6" />
+                </g>
+                <g class="f f1">
+                  <circle class="spot" cx="13.0" cy="12.0" r="2.3" />
+                  <ellipse class="ink" cx="12.3" cy="11.7" rx="8.8" ry="3.8" transform="rotate(-24 12.3 11.7)" stroke-width="1.75" />
+                  <ellipse class="ink" cx="12.3" cy="11.7" rx="8.8" ry="3.8" transform="rotate(38 12.3 11.7)" stroke-width="1.75" />
+                  <circle class="ink" cx="12.3" cy="11.7" r="1.4" stroke-width="1.65" />
+                </g>
+                <g class="f f2">
+                  <circle class="spot" cx="12.2" cy="12.9" r="2.2" />
+                  <ellipse class="ink" cx="11.7" cy="12.3" rx="8.5" ry="3.6" transform="rotate(-32 11.7 12.3)" stroke-width="1.6" />
+                  <ellipse class="ink" cx="11.7" cy="12.3" rx="8.5" ry="3.6" transform="rotate(30 11.7 12.3)" stroke-width="1.6" />
+                  <circle class="ink" cx="11.7" cy="12.3" r="1.4" stroke-width="1.6" />
+                </g>
+              </svg>
+              <span>元素随行</span>
+            </h2>
+            <span id="elements-model-badge" class="muted-mini">按模型自动换同系列主题</span>
+          </div>
+          <button id="btn-model-sync-toggle" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后切换模型会自动将「Elements · 随模型换装」变幻为对应元素壁纸与配色">
+            <span class="ink-switch-label">随模型换装</span>
+            <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
+          </button>
+        </div>
+
+        <div id="elements-grid" class="elements-grid" role="group" aria-label="元素周期系列主题"></div>
+        <div id="elements-hint" class="elements-hint">选择 Preset「Elements · 随模型换装」后，切换 Hydrogen / Helium / Carbon / Neon 自动换景。</div>
+      </section>
+
+      <hr class="ink-rule" />
+
       <!-- Section 3: 整页唯一一处次级色块承托 —— 网页版、API 微聊天与随手便签 -->
       <section class="workspace-surface">
         <div class="section-head">

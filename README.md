@@ -1,8 +1,18 @@
-# Antigravity Theme Studio v2.0 — Hand-Drawn 4K Wallpaper, Mascot & Theme Studio
+# Antigravity Theme Studio v2.3 — Elements Atelier, 4K Wallpapers & Hand-Inked Studio
 
 **English** · [简体中文](README.zh-CN.md)
 
-An open-source **Google Antigravity** all-in-one customization plugin redesigned in a **Claude-inspired hand-drawn editorial style** with **stepped stop-motion animations**. It bundles **12 WCAG-AA themes** (including the **Gemini-chan Elements** trilogy), **8 curated 4K (`3840×2160`) Spotlight wallpapers** across illustration, landscape, editorial portrait, humanistic street photography, and sci-fi, an **Open Mascot & Desktop Studio**, **live usage radar**, and a **Dual-Mode Web + API Micro-Chat Hub**.
+An open-source **Google Antigravity** all-in-one customization plugin crafted in a **warm-paper hand-inked editorial style** with **stepped stop-motion animations**. It bundles **19 WCAG-AA themes** (including the cohesive **Elements Atelier** periodic series with **optional automatic model-driven switching** via official hooks), **13 curated 4K (`3840×2160`) Spotlight wallpapers**, a **38-frame Hand-Inked Desk Fox** companion with Focus Pomodoro, a bespoke **Analog Dial + Woodblock Quota Instrument**, an **Open Mascot Studio**, and a **Web / API / Scratchpad Workspace**.
+
+> **About the two screens in Antigravity:** This page is Antigravity's built-in **Plugin Detail & Management card** (enabling/disabling the plugin & reading docs), while **`DIY 主题工坊`** in the right auxiliary panel (or `/theme-studio`) is the live interactive studio panel. Apply **`Elements · 随模型换装`** or **`Atelier · 手绘炭纸`** in **Settings > Appearance > Preset** to activate the main-window themes.
+
+---
+
+## What's New in v2.3
+
+- **Cohesive Elements Atelier Series (`01 H` · `02 He` · `06 C` · `10 Ne` · `∞ Or` · `At`)**: 5 brand-new matching arched-window editorial gouache 4K illustrations paired with authentic atomic electron-shell seals (`1`, `2`, `2,4`, `2,8`, `3,6`) and real visible emission spectrum bars in the Chat layers.
+- **Optional Automatic Model-Driven Theme Switching**: Toggle **随模型换装** ON in the Cockpit and select Preset **`Elements · 随模型换装`** (paired Dark & Light). Switching between Gemini 4 Hydrogen, Helium, Carbon, Neon, Orchestrator, and Claude automatically morphs the main window via official Antigravity lifecycle hooks (`hooks.json`).
+- **Compact Single-Screen Editorial Cockpit**: Bespoke semi-circular **Analog Quota Dial** + **10-block Woodblock Ink Meter** with daily pace insights, **Focus Pomodoro Timer (`25/15/5m`)**, **Pocket Ink Scratchpad (`便签`)**, and **live main-window theme sync indicator**.
 
 ---
 
