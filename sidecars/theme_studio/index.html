@@ -735,6 +735,18 @@
           </div>
         </div>
       </section>
+
+      <!-- 底部安静自动化偏好行（零卡片边框） -->
+      <section class="auto-prefs-row" aria-label="自动化偏好">
+        <button id="btn-auto-float-toggle" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后，每次重启电脑打开 Antigravity 会自动弹出桌面悬浮 Clawd">
+          <span class="ink-switch-label">随反重力自启悬浮窗</span>
+          <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
+        </button>
+        <button id="btn-auto-daily-toggle" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后，每天首次打开自动换上今日最新 4K 精选大片；未收藏的旧鲜图次日自动清理">
+          <span class="ink-switch-label">每日自动换 4K</span>
+          <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
+        </button>
+      </section>
     </div>
 
     <!-- ==================== TAB 1: 4K WALLPAPER GALLERY (暖纸手绘版) ==================== -->
@@ -769,11 +781,46 @@
 
       <section class="editorial-section">
         <div class="section-head">
-          <h2>4K 壁纸库</h2>
+          <div class="section-title-group">
+            <h2>4K 壁纸库</h2>
+            <div class="sub-tabs gallery-mode-tabs" role="tablist">
+              <button id="gal-tab-daily" class="sub-tab active" type="button">今日 4K</button>
+              <button id="gal-tab-favs" class="sub-tab" type="button">我的收藏</button>
+              <button id="gal-tab-local" class="sub-tab" type="button">内置图库</button>
+            </div>
+          </div>
           <span id="gallery-count" class="muted-mini">0 张</span>
         </div>
-        <div id="gallery-filters" class="filter-strip"></div>
-        <div id="gallery-grid" class="gallery-grid"></div>
+
+        <!-- 子视图 A：今日 4K 鲜图（零服务器直连，次日自动清理未收藏） -->
+        <div id="online-gallery-pane" class="online-pane">
+          <div class="online-toolbar">
+            <div id="online-mode-filters" class="filter-strip">
+              <button type="button" class="preset-chip active" data-omode="daily">今日精选</button>
+              <button type="button" class="preset-chip" data-omode="bing">Bing 每日</button>
+              <button type="button" class="preset-chip" data-omode="general">风景写实</button>
+              <button type="button" class="preset-chip" data-omode="anime">二次元</button>
+              <button type="button" class="preset-chip" data-omode="random">随机盲盒</button>
+            </div>
+            <div class="mini-actions">
+              <button id="btn-online-more" class="btn-tertiary" type="button">换一批</button>
+            </div>
+          </div>
+          <div class="online-meta-bar">
+            <span id="online-daily-note" class="muted-mini">每日鲜图 · 未收藏的壁纸次日自动清空，点右上角星标可永久保留</span>
+            <button id="btn-daily-auto-switch" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后每天首次打开自动换上今日最新 4K 鲜图">
+              <span class="ink-switch-label">每日自动换</span>
+              <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
+            </button>
+          </div>
+          <div id="online-grid" class="gallery-grid"></div>
+        </div>
+
+        <!-- 子视图 B & C：我的收藏 / 内置图库 -->
+        <div id="local-gallery-pane" hidden>
+          <div id="gallery-filters" class="filter-strip"></div>
+          <div id="gallery-grid" class="gallery-grid"></div>
+        </div>
 
         <!-- 本页唯一一处次级色块承托：已选壁纸的操作栏 -->
         <div id="gallery-actions" class="workspace-surface action-dock" hidden>

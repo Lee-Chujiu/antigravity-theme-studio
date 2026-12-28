@@ -67,7 +67,7 @@ function Invoke-NodeJson {
     $psi.StandardErrorEncoding = [System.Text.Encoding]::UTF8
     $p = [System.Diagnostics.Process]::Start($psi)
     $stdout = $p.StandardOutput.ReadToEnd()
-    $p.WaitForExit(7000) | Out-Null
+    $p.WaitForExit(25000) | Out-Null
     if ($p.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($stdout)) {
       return ($stdout | ConvertFrom-Json)
     }
@@ -89,10 +89,35 @@ function Hex-Brush {
   return $BrushCache[$Hex]
 }
 
+function To-B64Json {
+  param($Obj)
+  $json = $Obj | ConvertTo-Json -Depth 6 -Compress
+  return [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($json))
+}
+
+$ThumbCacheDir = Join-Path $RuntimeDir 'thumbs-cache'
+if (-not (Test-Path $ThumbCacheDir)) { New-Item -ItemType Directory -Path $ThumbCacheDir -Force | Out-Null }
+
 function Load-ThumbImage {
-  param([string]$FilePath)
+  param([string]$FilePath, [string]$CacheId = '')
   try {
-    if (-not $FilePath -or -not (Test-Path $FilePath)) { return $null }
+    if (-not $FilePath) { return $null }
+    if ($FilePath -match '^https?://') {
+      $safeKey = if ($CacheId) { ($CacheId -replace '[^a-zA-Z0-9_-]', '') } else { [string]($FilePath.GetHashCode()) }
+      $localCache = Join-Path $ThumbCacheDir ($safeKey + '.img')
+      if (-not (Test-Path $localCache)) {
+        $wc = New-Object System.Net.WebClient
+        $wc.Headers.Add('User-Agent', 'AntigravityThemeStudio/2.9')
+        $bytes = $wc.DownloadData($FilePath)
+        if ($bytes -and $bytes.Length -gt 512) {
+          [System.IO.File]::WriteAllBytes($localCache, $bytes)
+        }
+        $wc.Dispose()
+      }
+      if (-not (Test-Path $localCache)) { return $null }
+      $FilePath = $localCache
+    }
+    if (-not (Test-Path $FilePath)) { return $null }
     $bi = New-Object System.Windows.Media.Imaging.BitmapImage
     $bi.BeginInit()
     $bi.UriSource = New-Object System.Uri($FilePath)
@@ -157,6 +182,8 @@ $State = [hashtable]::Synchronized(@{
   StepsToday   = 0
   TokensToday  = 0
   AutoSwitch   = $false
+  AutoLaunch   = $false
+  AutoDaily    = $false
   ActiveElem   = 'atelier'
   Topmost      = $true
   LastPlaneAt  = 0L
@@ -165,10 +192,20 @@ $State = [hashtable]::Synchronized(@{
   WorkPhase    = 'code'
   WorkRunning  = $false
   Gallery      = @()
+  GalleryTab   = 'daily'
+  OnlineMode   = 'daily'
+  OnlinePage   = 1
+  OnlineItems  = @()
+  OnlineLoaded = $false
+  FavOnlineIds = @()
   Elements     = @()
   ElemExpanded = $false
   DemoActIdx   = 0
 })
+
+if (-not $isCapture) {
+  try { Invoke-StudioCli @('daily-auto-check') | Out-Null } catch {}
+}
 
 $initData = Invoke-StudioCli @('state')
 if ($initData -and $initData.ok) {
@@ -179,8 +216,11 @@ if ($initData -and $initData.ok) {
     $State.Costume = if ($LegacyCrewMap.ContainsKey($rawC)) { $LegacyCrewMap[$rawC] } else { $rawC }
   }
   $State.AutoSwitch = [bool]$initData.prefs.autoSwitchByModel
+  $State.AutoLaunch = [bool]$initData.prefs.autoLaunchFloat
+  $State.AutoDaily  = [bool]$initData.prefs.autoDailyWallpaper
   if ($initData.prefs.activeElement) { $State.ActiveElem = [string]$initData.prefs.activeElement }
   if ($initData.gallery) { $State.Gallery = @($initData.gallery) }
+  if ($initData.favoritedOnlineIds) { $State.FavOnlineIds = @($initData.favoritedOnlineIds) }
   if ($initData.elements) { $State.Elements = @($initData.elements) }
   if ($initData.activity) {
     $State.StepsToday = [int]$initData.activity.steps
@@ -209,8 +249,8 @@ $FoxXaml = @'
       <!-- Crisp minimal horizon line under Clawd's feet -->
       <Path x:Name="HorizonLine" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.72"
             Data="M 10,98 L 346,98" />
-      <!-- Quiet Warm-Paper Floating Status Pill -->
-      <Border x:Name="StatusPill" Canvas.Left="10" Canvas.Top="101" Padding="7,1.5,7,2" CornerRadius="7" BorderThickness="1" Opacity="0.82">
+      <!-- Quiet Warm-Paper Floating Status Pill (hidden while idle & not hovered for clean desktop!) -->
+      <Border x:Name="StatusPill" Visibility="Collapsed" Canvas.Left="10" Canvas.Top="101" Padding="7,1.5,7,2" CornerRadius="7" BorderThickness="1" Opacity="0.88">
         <TextBlock x:Name="StatusText" Text="Clawd · 点我开迷你工坊" FontFamily="Microsoft YaHei UI" FontSize="10.5" />
       </Border>
     </Canvas>
@@ -219,13 +259,13 @@ $FoxXaml = @'
 '@
 
 # =====================================================================
-#  WINDOW 2: CLICK-TO-EXPAND MINI THEME STUDIO POPOVER (346 x 518)
+#  WINDOW 2: CLICK-TO-EXPAND MINI THEME STUDIO POPOVER (348 x 552)
 # =====================================================================
 $StudioXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DIY 主题工坊 · 悬浮台"
-        Width="346" Height="518"
+        Width="348" Height="552"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -333,17 +373,39 @@ $StudioXaml = @'
       </Border>
 
       <!-- Feedback Toast -->
-      <Border x:Name="ToastBar" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,6" Padding="8,4" CornerRadius="6" BorderThickness="1">
+      <Border x:Name="ToastBar" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,5" Padding="8,4" CornerRadius="6" BorderThickness="1">
         <TextBlock x:Name="ToastText" FontFamily="Microsoft YaHei UI" FontSize="11" TextWrapping="Wrap" />
       </Border>
 
-      <!-- 4K Wallpaper Quick Switch Grid -->
-      <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,2,0">
-        <UniformGrid x:Name="WallpaperGrid" Columns="2" />
-      </ScrollViewer>
+      <!-- 3-Tab 4K Gallery (今日 4K | 我的收藏 | 内置) + Quick Switch Grid -->
+      <Grid Grid.Row="4">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,4">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="BtnTabDaily" Content="今日 4K" Cursor="Hand" Margin="0,0,10,0" Padding="0,0,0,2" FontSize="11.5" BorderThickness="0,0,0,1.5" Background="Transparent" />
+            <Button x:Name="BtnTabFavs" Content="我的收藏" Cursor="Hand" Margin="0,0,10,0" Padding="0,0,0,2" FontSize="11.5" BorderThickness="0,0,0,1.5" Background="Transparent" />
+            <Button x:Name="BtnTabLocal" Content="内置图库" Cursor="Hand" Padding="0,0,0,2" FontSize="11.5" BorderThickness="0,0,0,1.5" Background="Transparent" />
+          </StackPanel>
+          <Button x:Name="BtnOnlineNext" Content="换一批" Cursor="Hand" HorizontalAlignment="Right" Padding="3,0" FontSize="11" BorderThickness="0" Background="Transparent" />
+        </Grid>
+
+        <Grid x:Name="OnlineBar" Grid.Row="1" Margin="0,0,0,5">
+          <StackPanel x:Name="OnlineModeWrap" Orientation="Horizontal" VerticalAlignment="Center" />
+          <TextBlock x:Name="OnlineExpiryNote" Text="未收藏次日清空" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="9.5" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,2,0">
+          <UniformGrid x:Name="WallpaperGrid" Columns="2" />
+        </ScrollViewer>
+      </Grid>
 
       <!-- Optional 6-Element Strip -->
-      <Border x:Name="Rule3" Grid.Row="5" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,6,0,4">
+      <Border x:Name="Rule3" Grid.Row="5" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,5,0,3">
         <StackPanel>
           <Grid>
             <TextBlock x:Name="LblElem" Text="元素套装（可选配色）" FontFamily="Microsoft YaHei UI" FontSize="11" VerticalAlignment="Center" />
@@ -356,9 +418,14 @@ $StudioXaml = @'
         </StackPanel>
       </Border>
 
-      <!-- Footer -->
-      <TextBlock x:Name="FooterHint" Grid.Row="6" Margin="0,4,0,0" FontFamily="Microsoft YaHei UI" FontSize="10" TextWrapping="Wrap"
-                 Text="Clawd 引擎源自 samyin999/busy-clawd (MIT) · 右键 Clawd 可退出" />
+      <!-- Footer: Auto-Launch & Daily Auto-4K quick toggles -->
+      <Grid Grid.Row="6" Margin="0,4,0,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnAutoFloat" Content="随反重力自启：关" Cursor="Hand" Margin="0,0,10,0" Padding="0" FontSize="10" BorderThickness="0" Background="Transparent" ToolTip="开启后每次重启打开 Antigravity 自动弹出桌面 Clawd" />
+          <Button x:Name="BtnAutoDaily" Content="每日自动换4K：关" Cursor="Hand" Padding="0" FontSize="10" BorderThickness="0" Background="Transparent" ToolTip="开启后每天首次打开自动换今日最新 4K 鲜图" />
+        </StackPanel>
+        <TextBlock x:Name="FooterHint" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="9.5" Text="右键 Clawd 可退出" />
+      </Grid>
     </Grid>
   </Border>
 </Window>
@@ -479,15 +546,28 @@ function Apply-ThemePalette {
   (Find-El $StudioWin 'LblElem').Foreground = $p.Ink
   (Find-El $StudioWin 'FooterHint').Foreground = $p.Muted
   $sh = Find-El $StudioWin 'BtnShuffle'; $sh.Background = $p.PriBg; $sh.Foreground = $p.PriFg
-  foreach ($bn in @('BtnWorkDemo','BtnSquad','BtnPlane','BtnCocoa','BtnElemFold','BtnAutoModel')) {
+  foreach ($bn in @('BtnWorkDemo','BtnSquad','BtnPlane','BtnCocoa','BtnElemFold','BtnAutoModel','BtnOnlineNext')) {
     (Find-El $StudioWin $bn).Foreground = $p.Ink
   }
+  (Find-El $StudioWin 'OnlineExpiryNote').Foreground = $p.Muted
   $tb = Find-El $StudioWin 'ToastBar'; $tb.Background = $p.Surface; $tb.BorderBrush = $p.Accent
   (Find-El $StudioWin 'ToastText').Foreground = $p.Ink
 
+  Update-AutoToggleLabels
   Rebuild-CostumeButtons
   Rebuild-ElementButtons
+  Rebuild-OnlineModeButtons
   Rebuild-WallpaperGrid
+}
+
+function Update-AutoToggleLabels {
+  $p = Get-Palette
+  $bf = Find-El $StudioWin 'BtnAutoFloat'
+  $bd = Find-El $StudioWin 'BtnAutoDaily'
+  $bf.Content = if ($State.AutoLaunch) { '随反重力自启：开' } else { '随反重力自启：关' }
+  $bf.Foreground = if ($State.AutoLaunch) { $p.Accent } else { $p.Muted }
+  $bd.Content = if ($State.AutoDaily) { '每日自动换4K：开' } else { '每日自动换4K：关' }
+  $bd.Foreground = if ($State.AutoDaily) { $p.Accent } else { $p.Muted }
 }
 
 function Show-Toast {
@@ -503,7 +583,7 @@ function Update-StatusPill {
   $txt = Find-El $FoxWin 'StatusText'
   $pill = Find-El $FoxWin 'StatusPill'
   if ($State.StatusNote -and (Get-Date) -lt $State.StatusUntil) {
-    $txt.Text = $State.StatusNote; $pill.Opacity = 0.96; return
+    $txt.Text = $State.StatusNote; $pill.Visibility = 'Visible'; $pill.Opacity = 0.96; return
   }
   $squadN = [math]::Max($State.LiveSquad, $State.DemoSquad)
   $qStr = if ($State.QuotaPct -ge 0) { " · $($State.QuotaPct)%" } else { '' }
@@ -511,12 +591,15 @@ function Update-StatusPill {
   if ($State.WorkRunning -or $State.Act -ne 'idle') {
     $lbl = if ($actMap.ContainsKey($State.Act)) { $actMap[$State.Act] } else { '工作中' }
     if ($squadN -gt 0 -and $State.Act -ne 'spent') { $txt.Text = "$lbl · $squadN 只迷你分身$qStr" } else { $txt.Text = "$lbl$qStr" }
-    $pill.Opacity = 0.94
+    $pill.Visibility = 'Visible'; $pill.Opacity = 0.94
   } elseif ($squadN -gt 0) {
-    $txt.Text = "$squadN 只迷你 Clawd 演练中$qStr"; $pill.Opacity = 0.92
-  } else {
+    $txt.Text = "$squadN 只迷你 Clawd 演练中$qStr"; $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
+  } elseif ($FoxWin.IsMouseOver -or $StudioWin.Visibility -eq 'Visible') {
     $txt.Text = "Clawd$qStr · 点我开工坊"
-    $pill.Opacity = if ($FoxWin.IsMouseOver) { 0.95 } else { 0.72 }
+    $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
+  } else {
+    # Clean desktop mode: hide pill completely while idle & not hovered!
+    $pill.Visibility = 'Collapsed'
   }
 }
 
@@ -591,12 +674,218 @@ function Rebuild-ElementButtons {
 }
 
 $ThumbCache = @{}
+$OnlineModes = @(
+  @{ Key='daily';   Label='精选' },
+  @{ Key='bing';    Label='Bing' },
+  @{ Key='general'; Label='风景' },
+  @{ Key='anime';   Label='动漫' },
+  @{ Key='random';  Label='随机' }
+)
+
+function New-StarBadgeButton {
+  param([bool]$IsFav, $TagObj, [scriptblock]$OnClick)
+  $p = Get-Palette
+  $btn = New-Object System.Windows.Controls.Button
+  $btn.Width = 22; $btn.Height = 22
+  $btn.HorizontalAlignment = 'Right'; $btn.VerticalAlignment = 'Top'
+  $btn.Margin = New-Object System.Windows.Thickness(0, 4, 4, 0)
+  $btn.Padding = New-Object System.Windows.Thickness(0)
+  $btn.Cursor = [System.Windows.Input.Cursors]::Hand
+  $btn.BorderThickness = New-Object System.Windows.Thickness(1)
+  $btn.Background = $p.Bg
+  $btn.BorderBrush = if ($IsFav) { $p.Accent } else { $p.Line }
+  $btn.ToolTip = if ($IsFav) { '已永久收藏（点击取消）' } else { '收藏到「我的收藏」（永久保留不清空）' }
+  $btn.Tag = $TagObj
+
+  $cv = New-Object System.Windows.Controls.Canvas; $cv.Width = 14; $cv.Height = 14
+  $star = New-Object System.Windows.Shapes.Path
+  $star.Data = [System.Windows.Media.Geometry]::Parse('M 7,1.4 L 8.7,4.9 L 12.6,5.4 L 9.8,8.1 L 10.5,12.0 L 7,10.1 L 3.5,12.0 L 4.2,8.1 L 1.4,5.4 L 5.3,4.9 Z')
+  $star.Stroke = if ($IsFav) { $p.Accent } else { $p.Ink }
+  $star.StrokeThickness = 1.25
+  $star.StrokeLineJoin = 'Round'
+  $star.Fill = if ($IsFav) { $p.Accent } else { [System.Windows.Media.Brushes]::Transparent }
+  $cv.Children.Add($star) | Out-Null
+  $btn.Content = $cv
+
+  $btn.Add_MouseLeftButtonUp({ param($s,$e) $e.Handled = $true })
+  $btn.Add_Click($OnClick)
+  return $btn
+}
+
+function Rebuild-OnlineModeButtons {
+  $p = Get-Palette
+  $wrap = Find-El $StudioWin 'OnlineModeWrap'
+  $wrap.Children.Clear()
+  foreach ($m in $OnlineModes) {
+    $isAct = ($State.OnlineMode -eq $m.Key)
+    $b = New-Object System.Windows.Controls.Button
+    $b.Content = $m.Label; $b.Tag = $m.Key
+    $b.Cursor = [System.Windows.Input.Cursors]::Hand
+    $b.Margin = New-Object System.Windows.Thickness(0, 0, 4, 0)
+    $b.Padding = New-Object System.Windows.Thickness(4, 1, 4, 1)
+    $b.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI')
+    $b.FontSize = 10.5
+    $b.BorderThickness = New-Object System.Windows.Thickness(1)
+    $b.Background = if ($isAct) { $p.Surface } else { [System.Windows.Media.Brushes]::Transparent }
+    $b.BorderBrush = if ($isAct) { $p.Accent } else { $p.Rule }
+    $b.Foreground = if ($isAct) { $p.Ink } else { $p.Muted }
+    $b.FontWeight = if ($isAct) { 'SemiBold' } else { 'Normal' }
+    $b.Add_Click({
+      param($s,$e)
+      $State.OnlineMode = [string]$s.Tag
+      $State.OnlinePage = 1
+      Rebuild-OnlineModeButtons
+      Load-OnlineFeed ($State.OnlineMode -eq 'random')
+    })
+    $wrap.Children.Add($b) | Out-Null
+  }
+}
+
+function Refresh-LocalState {
+  $st = Invoke-StudioCli @('state')
+  if ($st -and $st.ok) {
+    if ($st.gallery) { $State.Gallery = @($st.gallery) }
+    if ($st.favoritedOnlineIds) { $State.FavOnlineIds = @($st.favoritedOnlineIds) }
+  }
+}
+
+function Load-OnlineFeed {
+  param([bool]$Force = $false)
+  $State.OnlineLoaded = $true
+  $res = Invoke-StudioCli @('online-feed', $State.OnlineMode, [string]$State.OnlinePage, $(if ($Force) { 'true' } else { 'false' }))
+  if ($res -and $res.ok -and $res.items) {
+    $State.OnlineItems = @($res.items)
+    if ($res.favoritedOnlineIds) { $State.FavOnlineIds = @($res.favoritedOnlineIds) }
+    if ($res.purged -gt 0) {
+      Show-Toast "今日 4K 已刷新，并自动清理 $($res.purged) 张昨日未收藏缓存" 3
+    }
+  }
+  Rebuild-WallpaperGrid
+}
+
+function Update-GalleryTabVisuals {
+  $p = Get-Palette
+  $favCount = @($State.Gallery | Where-Object { $_.isFavorite }).Count
+  $btnDaily = Find-El $StudioWin 'BtnTabDaily'
+  $btnFavs  = Find-El $StudioWin 'BtnTabFavs'
+  $btnLocal = Find-El $StudioWin 'BtnTabLocal'
+  $btnFavs.Content = if ($favCount -gt 0) { "我的收藏($favCount)" } else { '我的收藏' }
+
+  $tabMap = @(
+    @($btnDaily, ($State.GalleryTab -eq 'daily')),
+    @($btnFavs,  ($State.GalleryTab -eq 'favs')),
+    @($btnLocal, ($State.GalleryTab -eq 'local'))
+  )
+  foreach ($pair in $tabMap) {
+    $btn = $pair[0]; $act = $pair[1]
+    $btn.Foreground = if ($act) { $p.Ink } else { $p.Muted }
+    $btn.FontWeight = if ($act) { 'SemiBold' } else { 'Normal' }
+    $btn.BorderBrush = if ($act) { $p.Accent } else { [System.Windows.Media.Brushes]::Transparent }
+  }
+  (Find-El $StudioWin 'OnlineBar').Visibility = if ($State.GalleryTab -eq 'daily') { 'Visible' } else { 'Collapsed' }
+  (Find-El $StudioWin 'BtnOnlineNext').Visibility = if ($State.GalleryTab -eq 'daily') { 'Visible' } else { 'Collapsed' }
+}
+
 function Rebuild-WallpaperGrid {
   $p = Get-Palette
+  Update-GalleryTabVisuals
   $grid = Find-El $StudioWin 'WallpaperGrid'
   $grid.Children.Clear()
-  foreach ($wp in $State.Gallery) {
+
+  if ($State.GalleryTab -eq 'daily') {
+    $items = @($State.OnlineItems | Select-Object -First 8)
+    if ($items.Count -eq 0) {
+      $empty = New-Object System.Windows.Controls.TextBlock
+      $empty.Text = if ($State.OnlineLoaded) { '暂未获取到今日 4K，点右上角「换一批」重试' } else { '点「换一批」加载今日 4K 超清鲜图' }
+      $empty.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $empty.FontSize = 11
+      $empty.Foreground = $p.Muted; $empty.Margin = New-Object System.Windows.Thickness(6, 14, 6, 10); $empty.TextWrapping = 'Wrap'
+      $grid.Children.Add($empty) | Out-Null
+      return
+    }
+    foreach ($item in $items) {
+      $isFav = $State.FavOnlineIds -contains $item.id
+      $card = New-Object System.Windows.Controls.Border
+      $card.Margin = New-Object System.Windows.Thickness(3)
+      $card.CornerRadius = New-Object System.Windows.CornerRadius(7)
+      $card.BorderThickness = New-Object System.Windows.Thickness($(if ($isFav) { 1.4 } else { 1.0 }))
+      $card.BorderBrush = if ($isFav) { $p.Accent } else { $p.Rule }
+      $card.Background = $p.Bg
+      $card.Cursor = [System.Windows.Input.Cursors]::Hand
+      $card.ClipToBounds = $true; $card.Tag = $item
+
+      $sp = New-Object System.Windows.Controls.StackPanel
+      $thumbGrid = New-Object System.Windows.Controls.Grid; $thumbGrid.Height = 68; $thumbGrid.Background = $p.Surface
+      $img = New-Object System.Windows.Controls.Image; $img.Height = 68; $img.Stretch = 'UniformToFill'
+      $tKey = [string]$item.id
+      if (-not $ThumbCache.ContainsKey($tKey)) { $ThumbCache[$tKey] = Load-ThumbImage ([string]$item.thumbUrl) $tKey }
+      if ($ThumbCache[$tKey]) { $img.Source = $ThumbCache[$tKey] }
+      $thumbGrid.Children.Add($img) | Out-Null
+
+      $starBtn = New-StarBadgeButton $isFav $item {
+        param($s,$e)
+        $e.Handled = $true
+        $it = $s.Tag
+        if ($State.FavOnlineIds -contains $it.id) {
+          $res = Invoke-StudioCli @('toggle-fav', ('fav-' + $it.id))
+          if ($res -and $res.ok) {
+            Refresh-LocalState; Rebuild-WallpaperGrid
+            Show-Toast "已取消收藏「$($it.title)」" 3
+          }
+        } else {
+          Show-Toast "正在永久收藏「$($it.title)」…" 6
+          $res = Invoke-StudioCli @('online-fav', (To-B64Json $it))
+          if ($res -and $res.ok) {
+            Refresh-LocalState; Rebuild-WallpaperGrid; Sync-WorkerState -SendPlane
+            Show-Toast "已永久收藏「$($it.title)」到「我的收藏」！" 4
+          } else { Show-Toast '收藏失败，请稍后重试' 3 }
+        }
+      }
+      $thumbGrid.Children.Add($starBtn) | Out-Null
+      $sp.Children.Add($thumbGrid) | Out-Null
+
+      $meta = New-Object System.Windows.Controls.StackPanel; $meta.Margin = New-Object System.Windows.Thickness(6, 4, 6, 5)
+      $t1 = New-Object System.Windows.Controls.TextBlock; $t1.Text = [string]$item.title
+      $t1.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $t1.FontSize = 10.5; $t1.FontWeight = 'SemiBold'
+      $t1.Foreground = $p.Ink; $t1.TextTrimming = 'CharacterEllipsis'
+      $t2 = New-Object System.Windows.Controls.TextBlock
+      $catLabel = [string]$item.category
+      $t2.Text = if ($isFav) { "$catLabel · 已收藏" } elseif ($catLabel -like '*4K*') { $catLabel } else { "$catLabel · 4K" }
+      $t2.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $t2.FontSize = 9.5
+      $t2.Foreground = if ($isFav) { $p.Accent } else { $p.Muted }
+      $meta.Children.Add($t1) | Out-Null; $meta.Children.Add($t2) | Out-Null
+      $sp.Children.Add($meta) | Out-Null
+      $card.Child = $sp
+
+      $card.Add_MouseLeftButtonUp({
+        param($s,$e)
+        if ($e.Handled) { return }
+        $it = $s.Tag
+        Show-Toast "正在下载今日 4K「$($it.title)」…" 8
+        $res = Invoke-StudioCli @('online-apply', (To-B64Json $it), 'both')
+        if ($res -and $res.ok) {
+          foreach ($g in $State.Gallery) { $g.active = $false }
+          Sync-WorkerState -SendPlane
+          Show-Toast "已换今日 4K「$($it.title)」· 喜欢请点星标永久收藏" 5
+        } else { Show-Toast '下载 4K 壁纸失败，请换一张试试' 3 }
+      })
+      $grid.Children.Add($card) | Out-Null
+    }
+    return
+  }
+
+  $pool = if ($State.GalleryTab -eq 'favs') { @($State.Gallery | Where-Object { $_.isFavorite }) } else { @($State.Gallery) }
+  if ($pool.Count -eq 0) {
+    $empty = New-Object System.Windows.Controls.TextBlock
+    $empty.Text = '还没有收藏壁纸。切到「今日 4K」或「内置图库」点卡片右上角星标即可永久留存。'
+    $empty.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $empty.FontSize = 11
+    $empty.Foreground = $p.Muted; $empty.Margin = New-Object System.Windows.Thickness(6, 14, 6, 10); $empty.TextWrapping = 'Wrap'
+    $grid.Children.Add($empty) | Out-Null
+    return
+  }
+
+  foreach ($wp in $pool) {
     $isAct = [bool]$wp.active
+    $isFav = [bool]$wp.isFavorite
     $card = New-Object System.Windows.Controls.Border
     $card.Margin = New-Object System.Windows.Thickness(3)
     $card.CornerRadius = New-Object System.Windows.CornerRadius(7)
@@ -607,15 +896,29 @@ function Rebuild-WallpaperGrid {
     $card.ClipToBounds = $true; $card.Tag = $wp.id
 
     $sp = New-Object System.Windows.Controls.StackPanel
-    $img = New-Object System.Windows.Controls.Image; $img.Height = 70; $img.Stretch = 'UniformToFill'
+    $thumbGrid = New-Object System.Windows.Controls.Grid; $thumbGrid.Height = 68; $thumbGrid.Background = $p.Surface
+    $img = New-Object System.Windows.Controls.Image; $img.Height = 68; $img.Stretch = 'UniformToFill'
     $tPath = [string]$wp.thumbPath
     if (-not $ThumbCache.ContainsKey($tPath)) { $ThumbCache[$tPath] = Load-ThumbImage $tPath }
     if ($ThumbCache[$tPath]) { $img.Source = $ThumbCache[$tPath] }
-    $sp.Children.Add($img) | Out-Null
+    $thumbGrid.Children.Add($img) | Out-Null
+
+    $starBtn = New-StarBadgeButton $isFav ([string]$wp.id) {
+      param($s,$e)
+      $e.Handled = $true
+      $wid = [string]$s.Tag
+      $res = Invoke-StudioCli @('toggle-fav', $wid)
+      if ($res -and $res.ok) {
+        Refresh-LocalState; Rebuild-WallpaperGrid
+        Show-Toast $(if ($res.favorited) { '已加入「我的收藏」' } else { '已移出「我的收藏」' }) 2
+      }
+    }
+    $thumbGrid.Children.Add($starBtn) | Out-Null
+    $sp.Children.Add($thumbGrid) | Out-Null
 
     $meta = New-Object System.Windows.Controls.StackPanel; $meta.Margin = New-Object System.Windows.Thickness(6, 4, 6, 5)
     $t1 = New-Object System.Windows.Controls.TextBlock; $t1.Text = [string]$wp.title
-    $t1.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $t1.FontSize = 11; $t1.FontWeight = 'SemiBold'
+    $t1.FontFamily = New-Object System.Windows.Media.FontFamily('Microsoft YaHei UI'); $t1.FontSize = 10.5; $t1.FontWeight = 'SemiBold'
     $t1.Foreground = $p.Ink; $t1.TextTrimming = 'CharacterEllipsis'
     $t2 = New-Object System.Windows.Controls.TextBlock
     $t2.Text = if ($isAct) { "$($wp.category) · 当前" } else { [string]$wp.category }
@@ -626,6 +929,7 @@ function Rebuild-WallpaperGrid {
     $card.Child = $sp
     $card.Add_MouseLeftButtonUp({
       param($s,$e)
+      if ($e.Handled) { return }
       $id = [string]$s.Tag
       $res = Invoke-StudioCli @('apply-wp', $id, 'both', 'true')
       if ($res -and $res.ok) {
@@ -660,10 +964,15 @@ function Toggle-StudioPopover {
   param([switch]$ForceOpen)
   if ($StudioWin.Visibility -eq 'Visible' -and -not $ForceOpen) {
     $StudioWin.Hide()
+    Update-StatusPill
   } else {
     Position-StudioBesideFox; Update-TelemetryUI
     $StudioWin.Topmost = $State.Topmost
     $StudioWin.Show(); $StudioWin.Activate() | Out-Null
+    Update-StatusPill
+    if ($State.GalleryTab -eq 'daily' -and -not $State.OnlineLoaded) {
+      Load-OnlineFeed $false
+    }
   }
 }
 
@@ -771,6 +1080,18 @@ $ctx.Items.Add((& $addMI '保持置顶（开关）' {
   $State.Topmost = -not $State.Topmost; $FoxWin.Topmost = $State.Topmost; $StudioWin.Topmost = $State.Topmost
   Show-Toast $(if ($State.Topmost) { '已恢复桌面置顶' } else { '已取消置顶' }) 2
 })) | Out-Null
+$ctx.Items.Add((& $addMI '随反重力启动自动弹出（开关）' {
+  $State.AutoLaunch = -not $State.AutoLaunch
+  Invoke-StudioCli @('set-pref', 'autoLaunchFloat', $(if ($State.AutoLaunch) { 'true' } else { 'false' })) | Out-Null
+  Update-AutoToggleLabels
+  Show-Toast $(if ($State.AutoLaunch) { '已开启：重启开反重力会自动弹出 Clawd' } else { '已关闭自动弹出' }) 3
+})) | Out-Null
+$ctx.Items.Add((& $addMI '每日自动换一张 4K 壁纸（开关）' {
+  $State.AutoDaily = -not $State.AutoDaily
+  Invoke-StudioCli @('set-pref', 'autoDailyWallpaper', $(if ($State.AutoDaily) { 'true' } else { 'false' })) | Out-Null
+  Update-AutoToggleLabels
+  Show-Toast $(if ($State.AutoDaily) { '已开启：每天首次打开自动换今日 4K 大片' } else { '已关闭每日自动换壁纸' }) 3
+})) | Out-Null
 $ctx.Items.Add((& $addMI '在 Windows 桌面生成快捷图标' {
   $sc = Join-Path $ScriptDir 'create-float-shortcut.ps1'
   if (Test-Path $sc) {
@@ -783,7 +1104,37 @@ $ctx.Items.Add((& $addMI '退出桌面悬浮 Clawd' { Exit-FloatApp })) | Out-Nu
 $FoxRoot.ContextMenu = $ctx
 
 # Studio buttons
-(Find-El $StudioWin 'BtnClose').Add_Click({ $StudioWin.Hide() })
+(Find-El $StudioWin 'BtnClose').Add_Click({ $StudioWin.Hide(); Update-StatusPill })
+(Find-El $StudioWin 'BtnTabDaily').Add_Click({
+  $State.GalleryTab = 'daily'
+  if (-not $State.OnlineLoaded) { Load-OnlineFeed $false } else { Rebuild-WallpaperGrid }
+})
+(Find-El $StudioWin 'BtnTabFavs').Add_Click({
+  $State.GalleryTab = 'favs'
+  Refresh-LocalState
+  Rebuild-WallpaperGrid
+})
+(Find-El $StudioWin 'BtnTabLocal').Add_Click({
+  $State.GalleryTab = 'local'
+  Refresh-LocalState
+  Rebuild-WallpaperGrid
+})
+(Find-El $StudioWin 'BtnOnlineNext').Add_Click({
+  $State.OnlinePage = if ($State.OnlineMode -eq 'bing') { if ($State.OnlinePage -eq 1) { 2 } else { 1 } } else { $State.OnlinePage + 1 }
+  Load-OnlineFeed ($State.OnlineMode -eq 'random')
+})
+(Find-El $StudioWin 'BtnAutoFloat').Add_Click({
+  $State.AutoLaunch = -not $State.AutoLaunch
+  Invoke-StudioCli @('set-pref', 'autoLaunchFloat', $(if ($State.AutoLaunch) { 'true' } else { 'false' })) | Out-Null
+  Update-AutoToggleLabels
+  Show-Toast $(if ($State.AutoLaunch) { '已开启：重启电脑开反重力会自动弹出 Clawd' } else { '已关闭随反重力自启悬浮窗' }) 3
+})
+(Find-El $StudioWin 'BtnAutoDaily').Add_Click({
+  $State.AutoDaily = -not $State.AutoDaily
+  Invoke-StudioCli @('set-pref', 'autoDailyWallpaper', $(if ($State.AutoDaily) { 'true' } else { 'false' })) | Out-Null
+  Update-AutoToggleLabels
+  Show-Toast $(if ($State.AutoDaily) { '已开启：每天首次打开自动换今日最新 4K' } else { '已关闭每日自动换 4K' }) 3
+})
 (Find-El $StudioWin 'BtnTokUnit').Add_Click({
   $State.TokenUnit = if ($State.TokenUnit -eq 'yi') { 'km' } else { 'yi' }
   Invoke-StudioCli @('set-pref', 'tokenUnit', $State.TokenUnit) | Out-Null
@@ -861,6 +1212,12 @@ function Poll-RuntimeFiles {
     }
     if ($cos -ne $State.Costume) { $State.Costume = $cos; Rebuild-CostumeButtons; $dirty = $true }
     $State.AutoSwitch = [bool]$prefs.autoSwitchByModel
+    $al = [bool]$prefs.autoLaunchFloat
+    $ad = [bool]$prefs.autoDailyWallpaper
+    if ($al -ne $State.AutoLaunch -or $ad -ne $State.AutoDaily) {
+      $State.AutoLaunch = $al; $State.AutoDaily = $ad
+      Update-AutoToggleLabels
+    }
     if ($prefs.activeElement) { $State.ActiveElem = [string]$prefs.activeElement }
   }
   $ms = Read-JsonFile $ModelStateFile $null
@@ -941,34 +1298,28 @@ if ($isCapture) {
     $fs = [System.IO.File]::Create($OutPath); $enc.Save($fs); $fs.Close()
   }
 
-  # 1. Floating Authentic Busy Clawd — Pirates Crew + 2 Mini Pirates + Coding Monitor + Paper Plane!
+  # 1. Clean Idle Floating Clawd (confirming StatusPill is HIDDEN when idle & not hovered!)
+  $State.Paper = 'dark'; $State.Costume = 'none'; $State.DemoSquad = 0; $State.Act = 'idle'; $State.StatusNote = ''; $State.StatusUntil = [DateTime]::MinValue
+  Apply-ThemePalette; Update-StatusPill
+  $parts0 = Invoke-NodeJson $WorkerPath @('--snapshot', '{"crew":"none","act":"idle","helperCount":0,"frames":16}')
+  Render-ClawdParts $parts0
+  Save-VisualPng (Find-El $FoxWin 'FoxRoot') 356 124 (Join-Path $CapturePreviewDir 'v29_float_clawd_clean.png')
+
+  # 2. Floating Authentic Busy Clawd — Pirates Crew + 2 Mini Pirates + Coding Monitor + Paper Plane!
   $State.Paper = 'dark'; $State.Costume = 'pirates'; $State.DemoSquad = 2; $State.Act = 'code'; $State.QuotaPct = 67
   Apply-ThemePalette; Update-StatusPill
   $parts1 = Invoke-NodeJson $WorkerPath @('--snapshot', '{"crew":"pirates","act":"code","helperCount":2,"plane":true,"frames":95}')
   Render-ClawdParts $parts1
-  Save-VisualPng (Find-El $FoxWin 'FoxRoot') 356 124 (Join-Path $CapturePreviewDir 'v28_float_clawd_pirates.png')
+  Save-VisualPng (Find-El $FoxWin 'FoxRoot') 356 124 (Join-Path $CapturePreviewDir 'v29_float_clawd_pirates.png')
 
-  # 2. Floating Authentic Busy Clawd — Wizard School + Terminal Command + 2 Mini Wizards!
-  $State.Paper = 'dark'; $State.Costume = 'wizards'; $State.DemoSquad = 2; $State.Act = 'command'
-  Apply-ThemePalette; Update-StatusPill
-  $parts2 = Invoke-NodeJson $WorkerPath @('--snapshot', '{"crew":"wizards","act":"command","helperCount":2,"frames":95}')
-  Render-ClawdParts $parts2
-  Save-VisualPng (Find-El $FoxWin 'FoxRoot') 356 124 (Join-Path $CapturePreviewDir 'v28_float_clawd_wizards.png')
-
-  # 3. Floating Authentic Busy Clawd — Out-of-Usage Nightcap & Steaming Cocoa + Reset Clock!
-  $State.Paper = 'light'; $State.Costume = 'none'; $State.DemoSquad = 0; $State.Act = 'spent'; $State.ManualCocoa = $true
-  Apply-ThemePalette; Update-StatusPill
-  $parts3 = Invoke-NodeJson $WorkerPath @('--snapshot', '{"crew":"none","act":"spent","spentHow":"nightcap","helperCount":0,"frames":120}')
-  Render-ClawdParts $parts3
-  Save-VisualPng (Find-El $FoxWin 'FoxRoot') 356 124 (Join-Path $CapturePreviewDir 'v28_float_clawd_cocoa.png')
-
-  # 4. Expanded Mini Studio Popover (with 13 Busy Clawd Crews!)
-  $State.Paper = 'dark'; $State.Costume = 'pirates'; $State.ElemExpanded = $false
+  # 3. Expanded Mini Studio Popover on 「今日 4K」 Tab (live Bing + Wallhaven 4K thumbs + Star icons + Auto toggles!)
+  $State.Paper = 'dark'; $State.Costume = 'pirates'; $State.ElemExpanded = $false; $State.GalleryTab = 'daily'; $State.AutoLaunch = $true; $State.AutoDaily = $true
+  Load-OnlineFeed $false
   Apply-ThemePalette; Update-TelemetryUI
-  Show-Toast '整支小队已换上「海盗」主题装扮！' 10
-  Save-VisualPng (Find-El $StudioWin 'StudioFrame') 346 518 (Join-Path $CapturePreviewDir 'v28_float_studio_dark.png')
+  Show-Toast '今日 4K 鲜图已更新 · 点星标永久收藏不清空' 10
+  Save-VisualPng (Find-El $StudioWin 'StudioFrame') 348 552 (Join-Path $CapturePreviewDir 'v29_float_studio_daily4k.png')
 
-  Write-Output 'V28_CAPTURE_DONE'
+  Write-Output 'V29_CAPTURE_DONE'
   exit 0
 }
 

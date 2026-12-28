@@ -9,6 +9,14 @@ import { SidecarApp, Response } from 'sidecar_sdk';
 import { buildMascotSvgGroup, DEFAULT_PIXEL_A, DEFAULT_PIXEL_B } from './mascot.mjs';
 import { ELEMENT_SERIES, buildLivingElementThemeJson, getElementByKey } from './elements.mjs';
 import { readActivityStats } from './activity.mjs';
+import {
+  todayKey,
+  purgeExpiredDailyWallpapers,
+  getOnlineFeed,
+  downloadDailyWallpaper,
+  saveFavoriteOnlineWallpaper,
+  getFavoritedOnlineIds
+} from './online.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '../..');
@@ -265,6 +273,8 @@ function writeGalleryManifest(items) {
 
 function listGallery() {
   const manifest = readGalleryManifest();
+  const prefs = readPrefs();
+  const favSet = new Set(Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : []);
   const result = [];
   for (const item of manifest) {
     const full = safeAssetPath(item.src);
@@ -272,7 +282,8 @@ function listGallery() {
     let sizeKB = 0;
     try { sizeKB = Math.round(statSync(full).size / 1024); } catch {}
     const thumbSrc = item.thumb && safeAssetPath(item.thumb) && existsSync(safeAssetPath(item.thumb)) ? item.thumb : item.src;
-    result.push({ ...item, sizeKB, thumbDataUrl: assetToDataUrl(thumbSrc) });
+    const isFav = favSet.has(item.id) || (Boolean(item.favorited) && !prefs._unfavMap?.[item.id]);
+    result.push({ ...item, isFavorite: isFav, sizeKB, thumbDataUrl: assetToDataUrl(thumbSrc) });
   }
   return result;
 }
@@ -657,6 +668,14 @@ function writePrefs(patch) {
   if (patch?.tokenUnit === 'km' || patch?.tokenUnit === 'yi') {
     next.tokenUnit = patch.tokenUnit;
   }
+  if (typeof patch?.autoLaunchFloat === 'boolean') next.autoLaunchFloat = patch.autoLaunchFloat;
+  if (typeof patch?.autoDailyWallpaper === 'boolean') next.autoDailyWallpaper = patch.autoDailyWallpaper;
+  if (typeof patch?.lastDailyApplyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(patch.lastDailyApplyDate)) {
+    next.lastDailyApplyDate = patch.lastDailyApplyDate;
+  }
+  if (Array.isArray(patch?.favoriteIds)) {
+    next.favoriteIds = [...new Set(patch.favoriteIds.map(x => sanitizeId(x)).filter(Boolean))].slice(0, 240);
+  }
   if (Array.isArray(patch?.webLinks)) {
     next.webLinks = patch.webLinks.slice(0, 8).map(l => ({
       name: String(l?.name || '').trim().slice(0, 20),
@@ -881,12 +900,17 @@ function saveMascot(data) {
 
 /* ---------- Core Studio State & Theme/Gallery Actions ---------- */
 function listState() {
+  const prefs = readPrefs();
   return {
     pluginDir: 'antigravity-theme-studio',
     themes: listThemes(),
     gallery: listGallery(),
     mascot: readMascotConfig(),
-    chatConfig: readChatConfigPublic()
+    chatConfig: readChatConfigPublic(),
+    favoriteIds: Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : [],
+    favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT),
+    autoLaunchFloat: Boolean(prefs.autoLaunchFloat),
+    autoDailyWallpaper: Boolean(prefs.autoDailyWallpaper)
   };
 }
 
@@ -1046,8 +1070,12 @@ function deleteGalleryWallpaper(data) {
     const gallery = readGalleryManifest();
     const item = gallery.find(w => w.id === id);
     if (!item) return jsonResponse({ error: '未找到该壁纸' }, 404);
-    if (!item.custom) return jsonResponse({ error: '内置 4K 精选壁纸不支持删除' }, 400);
+    if (!item.custom && !item.favorited) return jsonResponse({ error: '内置 4K 精选壁纸不支持删除' }, 400);
     writeGalleryManifest(gallery.filter(w => w.id !== id));
+    const prefs = readPrefs();
+    if (Array.isArray(prefs.favoriteIds) && prefs.favoriteIds.includes(id)) {
+      writePrefs({ favoriteIds: prefs.favoriteIds.filter(x => x !== id) });
+    }
     const full = safeAssetPath(item.src);
     if (full && existsSync(full)) try { unlinkSync(full); } catch {}
     const thumbFull = item.thumb ? safeAssetPath(item.thumb) : null;
@@ -1055,6 +1083,155 @@ function deleteGalleryWallpaper(data) {
     return jsonResponse({ ok: true, state: listState() });
   } catch (err) {
     return jsonResponse({ error: err?.message || '删除壁纸失败' }, 400);
+  }
+}
+
+function applyRelSrcToDiyCanvas(relSrc, surface = 'both') {
+  const targets = ['diy-studio', 'diy-studio-light'];
+  for (const tid of targets) {
+    const found = findThemeFileById(tid);
+    if (!found) continue;
+    const theme = found.data;
+    const lockedMode = tid === 'diy-studio-light' ? 'light' : 'dark';
+    theme.mode = lockedMode;
+    theme.wallpapers = theme.wallpapers || {};
+    if (surface === 'both') {
+      theme.wallpapers.home = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+      theme.wallpapers.chat = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.22 : 0.28 };
+      const { chatColSvg } = buildAutoChatSvgs({
+        id: theme.id, label: theme.label, primary: theme.seeds?.primary, accent: theme.seeds?.link,
+        warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground
+      });
+      writeAtomic(join(ASSETS_DIR, `chatcol-${theme.id}.svg`), chatColSvg);
+      theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.92 };
+    } else if (surface === 'home-4k') {
+      theme.wallpapers.home = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+    } else if (surface === 'chat') {
+      theme.wallpapers.chat = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.22 : 0.28 };
+    }
+    writeAtomic(found.fullPath, JSON.stringify(theme, null, 2) + '\n');
+  }
+}
+
+async function handleOnlineFeed(data) {
+  try {
+    const mode = ['daily', 'bing', 'general', 'anime', 'random'].includes(data?.mode) ? data.mode : 'daily';
+    const page = Math.max(1, Math.min(30, Number(data?.page) || 1));
+    const force = data?.force === '1' || data?.force === true;
+    const feed = await getOnlineFeed(PLUGIN_ROOT, { mode, page, force });
+    return jsonResponse({ ...feed, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '获取今日 4K 壁纸失败' }, 502);
+  }
+}
+
+async function handleOnlineApply(data) {
+  try {
+    const item = data?.item;
+    if (!item?.fullUrl) return jsonResponse({ error: '缺少壁纸下载地址' }, 400);
+    const surface = String(data?.surface || 'both');
+    // If already permanently favorited, reuse permanent asset instead of duplicating in daily/
+    const favId = 'fav-' + sanitizeId(item.id || '');
+    const existingFav = readGalleryManifest().find(w => w.id === favId);
+    let relSrc = existingFav?.src || '';
+    if (!relSrc || !safeAssetPath(relSrc) || !existsSync(safeAssetPath(relSrc))) {
+      const dl = await downloadDailyWallpaper(PLUGIN_ROOT, item);
+      relSrc = dl.relSrc;
+    }
+    applyRelSrcToDiyCanvas(relSrc, surface);
+    return jsonResponse({ ok: true, relSrc, title: item.title || '今日 4K 壁纸', state: listState() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '应用今日 4K 壁纸失败' }, 400);
+  }
+}
+
+async function handleOnlineFavorite(data) {
+  try {
+    const item = data?.item;
+    if (!item?.fullUrl) return jsonResponse({ error: '缺少壁纸信息' }, 400);
+    const res = await saveFavoriteOnlineWallpaper(PLUGIN_ROOT, item);
+    const prefs = readPrefs();
+    const favs = Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : [];
+    if (!favs.includes(res.entry.id)) {
+      writePrefs({ favoriteIds: [res.entry.id, ...favs] });
+    }
+    if (data?.apply) {
+      applyRelSrcToDiyCanvas(res.entry.src, 'both');
+    }
+    return jsonResponse({
+      ok: true,
+      alreadySaved: res.alreadySaved,
+      entry: res.entry,
+      favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT),
+      state: listState()
+    });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '收藏 4K 壁纸失败' }, 400);
+  }
+}
+
+function handleToggleGalleryFavorite(data) {
+  try {
+    const id = sanitizeId(data?.id);
+    if (!id) return jsonResponse({ error: '无效的壁纸 ID' }, 400);
+    const prefs = readPrefs();
+    const favs = new Set(Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : []);
+    const gallery = readGalleryManifest();
+    const item = gallery.find(w => w.id === id);
+    if (!item) return jsonResponse({ error: '未找到该壁纸' }, 404);
+
+    let favorited;
+    if (favs.has(id) || (item.favorited && !favs.has(id) && !data?.forceAdd)) {
+      favs.delete(id);
+      favorited = false;
+      // If unfavoriting an online-collected fav-* item, cleanly remove it from permanent manifest if not currently worn
+      if (item.favorited && id.startsWith('fav-')) {
+        const darkSrc = findThemeFileById('diy-studio')?.data?.wallpapers?.home?.src || '';
+        if (darkSrc !== item.src) {
+          writeGalleryManifest(gallery.filter(w => w.id !== id));
+          const full = safeAssetPath(item.src);
+          if (full && existsSync(full)) try { unlinkSync(full); } catch {}
+          const tFull = item.thumb ? safeAssetPath(item.thumb) : null;
+          if (tFull && tFull !== full && existsSync(tFull)) try { unlinkSync(tFull); } catch {}
+        } else {
+          item.favorited = false;
+          writeGalleryManifest(gallery);
+        }
+      }
+    } else {
+      favs.add(id);
+      favorited = true;
+    }
+    writePrefs({ favoriteIds: [...favs] });
+    return jsonResponse({ ok: true, id, favorited, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT), state: listState() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '更新收藏状态失败' }, 400);
+  }
+}
+
+async function runStartupAutomation() {
+  try { purgeExpiredDailyWallpapers(PLUGIN_ROOT); } catch {}
+  const prefs = readPrefs();
+  if (prefs.autoLaunchFloat && process.platform === 'win32') {
+    setTimeout(() => {
+      try { launchFloatingFox(false); } catch {}
+    }, 1600);
+  }
+  const today = todayKey();
+  if (prefs.autoDailyWallpaper && prefs.lastDailyApplyDate !== today) {
+    setTimeout(async () => {
+      try {
+        let feed = null;
+        try { feed = await getOnlineFeed(PLUGIN_ROOT, { mode: 'bing', page: 1 }); } catch {}
+        if (!feed?.items?.length) feed = await getOnlineFeed(PLUGIN_ROOT, { mode: 'daily', page: 1 });
+        const first = feed?.items?.[0];
+        if (first) {
+          const dl = await downloadDailyWallpaper(PLUGIN_ROOT, first);
+          applyRelSrcToDiyCanvas(dl.relSrc, 'both');
+          writePrefs({ lastDailyApplyDate: today });
+        }
+      } catch {}
+    }, 2400);
   }
 }
 
@@ -1408,7 +1585,12 @@ app.api('/api/gallery/apply', data => applyGalleryWallpaper(data), 'POST');
 app.api('/api/gallery/add', data => addGalleryWallpaper(data), 'POST');
 app.api('/api/gallery/story', data => updateGalleryStory(data), 'POST');
 app.api('/api/gallery/delete', data => deleteGalleryWallpaper(data), 'POST');
+app.api('/api/gallery/favorite', data => handleToggleGalleryFavorite(data), 'POST');
 app.api('/api/gallery/create-theme', data => createThemeFromGallery(data), 'POST');
+app.api('/api/online/feed', async data => await handleOnlineFeed(data), 'GET');
+app.api('/api/online/apply', async data => await handleOnlineApply(data), 'POST');
+app.api('/api/online/favorite', async data => await handleOnlineFavorite(data), 'POST');
 app.api('/api/float/launch', data => launchFloatingFox(Boolean(data?.createShortcut)), 'POST');
 
+runStartupAutomation();
 await app.run();

@@ -1,8 +1,19 @@
-# Antigravity Theme Studio v2.8 — Warm-Paper 4K Studio & Authentic Busy Clawd Squad
+# Antigravity Theme Studio v2.9 — Daily 4K Feed, Star Favorites & Authentic Busy Clawd
 
 **English** · [简体中文](README.zh-CN.md)
 
-An open-source **Google Antigravity** all-in-one customization plugin crafted in a **warm-paper hand-inked editorial style** with **stepped stop-motion animations**. All 4K wallpapers, Elements Atelier themes, optional model-driven switching, custom mascots, and color tweaks converge onto **ONE unified live canvas preset — `DIY 主题工坊`** (paired Dark & Light, plus 3 classic **Gemini · Carbon / Neon / Helium** presets = 5 clean presets total). It bundles **13 curated 4K (`3840×2160`) Spotlight wallpapers**, a live-reactive **Busy Desk Fox Squad**, an **Analog Quota Dial + Local Steps & Token Ledger**, a **Focus Pomodoro Timer**, and a **Web / API / Scratchpad Workspace**.
+An open-source **Google Antigravity** all-in-one customization plugin crafted in a **warm-paper hand-inked editorial style** with **stepped stop-motion animations**. All **Zero-Server Daily 4K Wallpapers + Permanent Star Favorites**, 13 built-in 4K Spotlight wallpapers, Elements Atelier themes, optional model-driven switching, custom mascots, and color tweaks converge onto **ONE unified live canvas preset — `DIY 主题工坊`** (paired Dark & Light, plus 3 classic **Gemini · Carbon / Neon / Helium** presets = 5 clean presets total). Powered by the authentic MIT-licensed **Busy Clawd** pixel engine in both the side panel and a clean Windows transparent floating widget, alongside an **Analog Quota Dial + Local Steps & Token Ledger (`K/M` & `亿/万`)**, **Focus Pomodoro**, and **Web / API / Scratchpad Workspace**.
+
+---
+
+## What's New in v2.9: Zero-Server Daily 4K Feed + Auto-Expiry + Permanent Favorites + Auto-Launch Clawd
+
+- **Zero-Server "Today's 4K" Infinite Feed (`今日 4K`)**: Pulls fresh true 4K (`≥3840×2160`, `≤4 MiB`) wallpapers straight from **Bing UHD 4K Daily** and **Wallhaven 4K** (`Daily Mix`, `Bing UHD`, `Landscapes`, `Anime`, `Random`) with infinite **`换一批`** browsing — zero server costs, zero API keys, available in **BOTH** the side panel and the Windows Floating Mini Studio.
+- **Auto Next-Day Expiry + Permanent Star Favorites (`我的收藏`)**:
+  - Ephemeral daily online wallpapers download into `assets/wallpapers/daily/` and **automatically purge unfavorited files the next day** (while protecting whichever image is currently active on your canvas).
+  - Click the **hand-drawn Star** on any online or built-in wallpaper to permanently keep it in **`我的收藏`** — preserved safely across plugin upgrades!
+- **Optional Daily Auto-4K Switch (`每日自动换 4K`)**: Automatically applies today's fresh 4K masterpiece on your first launch each day.
+- **Auto-Launch Floating Clawd + Clean Idle Desktop**: Optional **`随反重力自启悬浮窗`** automatically summons Floating Busy Clawd whenever Antigravity starts (surviving PC reboots effortlessly), and the floating bottom status pill hides completely while idle & not hovered so only the crisp pixel Clawd sits on your desktop.
 
 ---
 

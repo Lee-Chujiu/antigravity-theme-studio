@@ -1,9 +1,17 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ELEMENT_SERIES, buildLivingElementThemeJson, getElementByKey } from '../sidecars/theme_studio/elements.mjs';
 import { buildMascotSvgGroup, DEFAULT_PIXEL_A, DEFAULT_PIXEL_B } from '../sidecars/theme_studio/mascot.mjs';
 import { readActivityStats } from '../sidecars/theme_studio/activity.mjs';
+import {
+  todayKey,
+  purgeExpiredDailyWallpapers,
+  getOnlineFeed,
+  downloadDailyWallpaper,
+  saveFavoriteOnlineWallpaper,
+  getFavoritedOnlineIds
+} from '../sidecars/theme_studio/online.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '..');
@@ -114,8 +122,37 @@ function applyElement(elementKey) {
   return { ok: true, key: elem.key, number: elem.number, symbol: elem.symbol, cnName: elem.cnName };
 }
 
+function applyRelSrc(relSrc, surface = 'both') {
+  const targets = [
+    ['dark', join(THEMES_DIR, '00-diy-studio.json')],
+    ['light', join(THEMES_DIR, '00b-diy-studio-light.json')]
+  ];
+  for (const [lockedMode, filePath] of targets) {
+    if (!existsSync(filePath)) continue;
+    const theme = readJson(filePath, {});
+    theme.mode = lockedMode;
+    theme.wallpapers = theme.wallpapers || {};
+    if (surface === 'both') {
+      theme.wallpapers.home = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+      theme.wallpapers.chat = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.22 : 0.28 };
+      const colRel = `assets/chatcol-${theme.id || 'diy-studio'}.svg`;
+      writeAtomic(join(PLUGIN_ROOT, colRel), buildChatColSvg(theme));
+      theme.wallpapers.chatColumn = { src: colRel, rendering: 'auto', opacity: 0.92 };
+    } else if (surface === 'home-4k') {
+      theme.wallpapers.home = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+    } else if (surface === 'chat') {
+      theme.wallpapers.chat = { src: relSrc, rendering: 'auto', opacity: lockedMode === 'light' ? 0.22 : 0.28 };
+    }
+    writeAtomic(filePath, JSON.stringify(theme, null, 2) + '\n');
+  }
+}
+
+function decodeB64Json(b64) {
+  return JSON.parse(Buffer.from(String(b64 || ''), 'base64').toString('utf8'));
+}
+
 function setPref(key, rawVal) {
-  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement', 'tokenUnit']);
+  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement', 'tokenUnit', 'autoLaunchFloat', 'autoDailyWallpaper']);
   if (!allowed.has(key)) throw new Error(`不支持的偏好项: ${key}`);
   const prefs = readJson(PREFS_FILE, {});
   let val = rawVal;
@@ -123,6 +160,97 @@ function setPref(key, rawVal) {
   else if (rawVal === 'false') val = false;
   writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, [key]: val }, null, 2) + '\n');
   return { ok: true, key, value: val };
+}
+
+function toggleFav(id) {
+  const prefs = readJson(PREFS_FILE, {});
+  const favs = new Set(Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : []);
+  const raw = readJson(GALLERY_MANIFEST, { wallpapers: [] });
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw.wallpapers) ? raw.wallpapers : []);
+  const item = list.find(w => w.id === id);
+  if (!item) throw new Error(`未找到壁纸: ${id}`);
+  let favorited;
+  if (favs.has(id) || (item.favorited && !favs.has(id))) {
+    favs.delete(id);
+    favorited = false;
+    if (item.favorited && id.startsWith('fav-')) {
+      const darkSrc = readJson(join(THEMES_DIR, '00-diy-studio.json'), {})?.wallpapers?.home?.src || '';
+      if (darkSrc !== item.src) {
+        const nextList = list.filter(w => w.id !== id);
+        writeAtomic(GALLERY_MANIFEST, JSON.stringify(Array.isArray(raw) ? nextList : { ...raw, wallpapers: nextList }, null, 2) + '\n');
+        try { unlinkSync(join(PLUGIN_ROOT, item.src)); } catch {}
+        if (item.thumb && item.thumb !== item.src) try { unlinkSync(join(PLUGIN_ROOT, item.thumb)); } catch {}
+      } else {
+        item.favorited = false;
+        writeAtomic(GALLERY_MANIFEST, JSON.stringify(Array.isArray(raw) ? list : { ...raw, wallpapers: list }, null, 2) + '\n');
+      }
+    }
+  } else {
+    favs.add(id);
+    favorited = true;
+  }
+  const favoriteIds = [...favs];
+  writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, favoriteIds }, null, 2) + '\n');
+  return { ok: true, id, favorited, favoriteIds, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) };
+}
+
+async function runOnlineFeed(mode = 'daily', page = 1, force = false) {
+  const feed = await getOnlineFeed(PLUGIN_ROOT, { mode, page: Number(page) || 1, force: force === 'true' || force === '1' });
+  return { ...feed, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) };
+}
+
+async function runOnlineApply(b64Item, surface = 'both') {
+  const item = decodeB64Json(b64Item);
+  const favId = 'fav-' + String(item.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 36);
+  const existingFav = readGallery().find(w => w.id === favId);
+  let relSrc = existingFav?.src || '';
+  if (!relSrc || !existsSync(join(PLUGIN_ROOT, relSrc))) {
+    const dl = await downloadDailyWallpaper(PLUGIN_ROOT, item);
+    relSrc = dl.relSrc;
+  }
+  applyRelSrc(relSrc, surface);
+  return { ok: true, id: item.id, title: item.title || '今日 4K', relSrc };
+}
+
+async function runOnlineFav(b64Item) {
+  const item = decodeB64Json(b64Item);
+  const res = await saveFavoriteOnlineWallpaper(PLUGIN_ROOT, item);
+  const prefs = readJson(PREFS_FILE, {});
+  const favs = Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : [];
+  if (!favs.includes(res.entry.id)) {
+    writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, favoriteIds: [res.entry.id, ...favs] }, null, 2) + '\n');
+  }
+  return {
+    ok: true,
+    alreadySaved: res.alreadySaved,
+    entry: {
+      ...res.entry,
+      isFavorite: true,
+      thumbPath: join(PLUGIN_ROOT, res.entry.thumb || res.entry.src)
+    },
+    favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT)
+  };
+}
+
+async function runDailyAutoCheck() {
+  const purgeRes = purgeExpiredDailyWallpapers(PLUGIN_ROOT);
+  const prefs = readJson(PREFS_FILE, {});
+  const today = todayKey();
+  if (prefs.autoDailyWallpaper && prefs.lastDailyApplyDate !== today) {
+    let feed = null;
+    try { feed = await getOnlineFeed(PLUGIN_ROOT, { mode: 'bing', page: 1 }); } catch {}
+    if (!feed?.items?.length) {
+      try { feed = await getOnlineFeed(PLUGIN_ROOT, { mode: 'daily', page: 1 }); } catch {}
+    }
+    const first = feed?.items?.[0];
+    if (first) {
+      const dl = await downloadDailyWallpaper(PLUGIN_ROOT, first);
+      applyRelSrc(dl.relSrc, 'both');
+      writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, lastDailyApplyDate: today }, null, 2) + '\n');
+      return { ok: true, purged: purgeRes.purged, autoApplied: first.title };
+    }
+  }
+  return { ok: true, purged: purgeRes.purged, autoApplied: null };
 }
 
 function shuffleWallpaper() {
@@ -141,12 +269,14 @@ function getState() {
   const usage = readJson(USAGE_CACHE_FILE, null);
   const darkTheme = readJson(join(THEMES_DIR, '00-diy-studio.json'), {});
   const curHomeSrc = darkTheme.wallpapers?.home?.src || '';
+  const favSet = new Set(Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : []);
   const gallery = readGallery().map(w => ({
     id: w.id,
     title: w.title,
     category: w.category || '',
     src: w.src,
     active: w.src === curHomeSrc,
+    isFavorite: favSet.has(w.id) || Boolean(w.favorited),
     thumbPath: w.thumb ? join(PLUGIN_ROOT, w.thumb) : join(PLUGIN_ROOT, w.src)
   }));
   let activity = null;
@@ -167,9 +297,13 @@ function getState() {
       foxCostume: prefs.foxCostume || 'none',
       tokenUnit: prefs.tokenUnit === 'yi' ? 'yi' : 'km',
       autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
+      autoLaunchFloat: Boolean(prefs.autoLaunchFloat),
+      autoDailyWallpaper: Boolean(prefs.autoDailyWallpaper),
+      favoriteIds: Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : [],
       activeElement: prefs.lastAutoElement || prefs.activeElement || 'atelier',
       stardust: Number(prefs.stardust) || 0
     },
+    favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT),
     modelState,
     usage,
     activity,
@@ -178,17 +312,24 @@ function getState() {
   };
 }
 
-try {
-  const [, , cmd, ...args] = process.argv;
-  let out;
-  if (cmd === 'state') out = getState();
-  else if (cmd === 'apply-wp') out = applyWallpaper(args[0], args[1] || 'both', args[2] !== 'false');
-  else if (cmd === 'shuffle') out = shuffleWallpaper();
-  else if (cmd === 'apply-element') out = applyElement(args[0]);
-  else if (cmd === 'set-pref') out = setPref(args[0], args[1]);
-  else throw new Error(`未知命令: ${cmd || '(empty)'}`);
-  process.stdout.write(JSON.stringify(out));
-} catch (err) {
-  process.stderr.write(String(err?.message || err) + '\n');
-  process.exit(1);
-}
+(async () => {
+  try {
+    const [, , cmd, ...args] = process.argv;
+    let out;
+    if (cmd === 'state') out = getState();
+    else if (cmd === 'apply-wp') out = applyWallpaper(args[0], args[1] || 'both', args[2] !== 'false');
+    else if (cmd === 'shuffle') out = shuffleWallpaper();
+    else if (cmd === 'apply-element') out = applyElement(args[0]);
+    else if (cmd === 'set-pref') out = setPref(args[0], args[1]);
+    else if (cmd === 'toggle-fav') out = toggleFav(args[0]);
+    else if (cmd === 'online-feed') out = await runOnlineFeed(args[0] || 'daily', args[1] || 1, args[2] || 'false');
+    else if (cmd === 'online-apply') out = await runOnlineApply(args[0], args[1] || 'both');
+    else if (cmd === 'online-fav') out = await runOnlineFav(args[0]);
+    else if (cmd === 'daily-auto-check') out = await runDailyAutoCheck();
+    else throw new Error(`未知命令: ${cmd || '(empty)'}`);
+    process.stdout.write(JSON.stringify(out));
+  } catch (err) {
+    process.stderr.write(String(err?.message || err) + '\n');
+    process.exit(1);
+  }
+})();

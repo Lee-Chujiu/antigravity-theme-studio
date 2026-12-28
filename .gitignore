@@ -3,3 +3,4 @@ Thumbs.db
 *.tmp
 node_modules/
 .runtime/
+assets/wallpapers/daily/

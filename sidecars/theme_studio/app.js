@@ -34,9 +34,27 @@
   const COLOR_KEYS = ['background', 'card', 'sidebar', 'foreground', 'primary', 'primaryForeground', 'codeForeground', 'link'];
   const TABS = ['cockpit', 'gallery', 'mascot', 'editor'];
 
-  let state = { themes: [], gallery: [] };
+  let state = { themes: [], gallery: [], favoritedOnlineIds: [], autoLaunchFloat: false, autoDailyWallpaper: false };
+  let activeGalleryTab = 'daily'; // 'daily' | 'favs' | 'local'
+  let onlineMode = 'daily';
+  let onlinePage = 1;
+  let onlineItems = [];
+  let onlineDate = '';
+  let onlineLoading = false;
+  let onlineLoadedOnce = false;
   let activeCategory = '全部';
   let selectedWpId = null;
+
+  function starIconSvg() {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="star-fill" d="M 12.6 4.2 L 15.1 9.5 L 20.8 10.2 L 16.5 14.2 L 17.6 19.9 L 12.5 17.1 L 7.4 19.9 L 8.5 14.2 L 4.3 10.2 L 10.0 9.5 Z" />
+      <path class="star-ink" d="M 11.9 3.6 Q 13.3 6.5 14.6 9.0 L 20.2 9.6 Q 18.0 11.8 16.0 13.8 L 17.1 19.4 Q 14.5 17.9 12.0 16.6 Q 9.4 18.0 6.8 19.4 L 7.9 13.8 Q 5.8 11.8 3.7 9.7 L 9.4 9.0 Q 10.6 6.4 11.9 3.6" />
+    </svg>`;
+  }
+
+  function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
   let activeThemeId = null;
   let isNew = false;
   let currentMode = 'dark';
@@ -239,6 +257,9 @@
       $('panel-' + t).hidden = t !== tab;
     }
     if (tab === 'editor') updateEditorModeGuard();
+    if (tab === 'gallery' && activeGalleryTab === 'daily' && !onlineLoadedOnce) {
+      loadOnlineFeed(false);
+    }
   }
   for (const t of TABS) $('tab-' + t).onclick = () => switchTab(t);
 
@@ -318,8 +339,196 @@
       .map(([k, hex]) => `<span class="swatch-chip"><span class="pill-dot" style="background:${hex};width:8px;height:8px"></span>${k} ${hex}</span>`).join('');
   }
 
-  /* ==================== 4K GALLERY ==================== */
+  /* ==================== 4K GALLERY (DAILY 4K + FAVORITES + BUILT-IN) ==================== */
+  function syncAutoSwitches() {
+    const autoDaily = Boolean(state.autoDailyWallpaper);
+    const autoFloat = Boolean(state.autoLaunchFloat);
+    for (const id of ['btn-auto-daily-toggle', 'btn-daily-auto-switch']) {
+      const el = $(id);
+      if (el) el.setAttribute('aria-checked', autoDaily ? 'true' : 'false');
+    }
+    const fl = $('btn-auto-float-toggle');
+    if (fl) fl.setAttribute('aria-checked', autoFloat ? 'true' : 'false');
+  }
+
+  async function toggleAutoDaily() {
+    const next = !Boolean(state.autoDailyWallpaper);
+    try {
+      await api('/api/prefs', { autoDailyWallpaper: next });
+      state.autoDailyWallpaper = next;
+      syncAutoSwitches();
+      showToast(next ? '已开启「每日自动换 4K」：每天首次打开自动换今日新大片' : '已关闭每日自动换 4K');
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  async function toggleAutoFloat() {
+    const next = !Boolean(state.autoLaunchFloat);
+    try {
+      await api('/api/prefs', { autoLaunchFloat: next });
+      state.autoLaunchFloat = next;
+      syncAutoSwitches();
+      showToast(next ? '已开启「随反重力自启悬浮窗」：下次重启电脑开反重力会自动弹出 Clawd' : '已关闭随反重力自启悬浮窗');
+    } catch (err) { showToast(err.message, true); }
+  }
+
+  if ($('btn-auto-daily-toggle')) $('btn-auto-daily-toggle').onclick = toggleAutoDaily;
+  if ($('btn-daily-auto-switch')) $('btn-daily-auto-switch').onclick = toggleAutoDaily;
+  if ($('btn-auto-float-toggle')) $('btn-auto-float-toggle').onclick = toggleAutoFloat;
+
+  function setGalleryTab(tab) {
+    activeGalleryTab = tab;
+    $('gal-tab-daily')?.classList.toggle('active', tab === 'daily');
+    $('gal-tab-favs')?.classList.toggle('active', tab === 'favs');
+    $('gal-tab-local')?.classList.toggle('active', tab === 'local');
+    if ($('online-gallery-pane')) $('online-gallery-pane').hidden = tab !== 'daily';
+    if ($('local-gallery-pane')) $('local-gallery-pane').hidden = tab === 'daily';
+    if (tab === 'daily') {
+      if ($('gallery-actions')) $('gallery-actions').hidden = true;
+      if (!onlineLoadedOnce) loadOnlineFeed(false);
+      else renderOnlineFeed();
+    } else {
+      renderGallery();
+    }
+  }
+
+  if ($('gal-tab-daily')) $('gal-tab-daily').onclick = () => setGalleryTab('daily');
+  if ($('gal-tab-favs')) $('gal-tab-favs').onclick = () => setGalleryTab('favs');
+  if ($('gal-tab-local')) $('gal-tab-local').onclick = () => setGalleryTab('local');
+
+  $('online-mode-filters')?.querySelectorAll('[data-omode]').forEach(btn => {
+    btn.onclick = () => {
+      onlineMode = btn.dataset.omode;
+      onlinePage = 1;
+      $('online-mode-filters').querySelectorAll('[data-omode]').forEach(b => b.classList.toggle('active', b === btn));
+      loadOnlineFeed(onlineMode === 'random');
+    };
+  });
+
+  if ($('btn-online-more')) {
+    $('btn-online-more').onclick = () => {
+      onlinePage = onlineMode === 'bing' ? (onlinePage === 1 ? 2 : 1) : onlinePage + 1;
+      loadOnlineFeed(onlineMode === 'random');
+    };
+  }
+
+  async function loadOnlineFeed(force = false) {
+    const grid = $('online-grid');
+    if (!grid) return;
+    onlineLoading = true;
+    onlineLoadedOnce = true;
+    if ($('btn-online-more')) $('btn-online-more').disabled = true;
+    grid.innerHTML = '<div class="gallery-empty-note">正在直连拉取今日 4K 超清鲜图…</div>';
+    try {
+      const qs = `?mode=${encodeURIComponent(onlineMode)}&page=${onlinePage}${force ? '&force=1' : ''}`;
+      const res = await api('/api/online/feed' + qs);
+      onlineItems = Array.isArray(res.items) ? res.items : [];
+      onlineDate = res.date || '';
+      if (Array.isArray(res.favoritedOnlineIds)) state.favoritedOnlineIds = res.favoritedOnlineIds;
+      const purgedHint = res.purged > 0 ? ` · 已自动清理 ${res.purged} 张昨日未收藏缓存` : '';
+      if ($('online-daily-note')) {
+        $('online-daily-note').textContent = `${onlineDate || '今日'}鲜图 · 未收藏的壁纸次日自动清空${purgedHint}`;
+      }
+      renderOnlineFeed();
+    } catch (err) {
+      grid.innerHTML = `<div class="gallery-empty-note"><span>${escHtml(err.message || '暂时拉取失败')}</span><button type="button" class="btn-tertiary" id="btn-online-retry">点此重试</button></div>`;
+      const retry = $('btn-online-retry');
+      if (retry) retry.onclick = () => loadOnlineFeed(true);
+    } finally {
+      onlineLoading = false;
+      if ($('btn-online-more')) $('btn-online-more').disabled = false;
+    }
+  }
+
+  function renderOnlineFeed() {
+    const grid = $('online-grid');
+    if (!grid) return;
+    const favOnlineSet = new Set(state.favoritedOnlineIds || []);
+    if (activeGalleryTab === 'daily') {
+      $('gallery-count').textContent = `${onlineItems.length} 张今日 4K`;
+    }
+    if (!onlineItems.length) {
+      grid.innerHTML = '<div class="gallery-empty-note">今日暂无更多鲜图，点「换一批」刷新。</div>';
+      return;
+    }
+    const targetTheme = getTargetTheme();
+    const homeSrc = targetTheme?.wallpapers?.home?.src || '';
+
+    grid.innerHTML = onlineItems.map((item, idx) => {
+      const isFav = favOnlineSet.has(item.id);
+      const isWearing = homeSrc.includes(item.id);
+      return `<div class="wp-card-box">
+        <button type="button" class="wp-card${isWearing ? ' has-active selected' : ''}" data-oidx="${idx}">
+          <div class="wp-thumb-wrap">
+            <img src="${escHtml(item.thumbUrl)}" alt="${escHtml(item.title)}" loading="lazy" />
+            ${isWearing ? '<div class="wp-status-badges"><span class="wp-active-badge">当前壁纸</span></div>' : ''}
+            <span class="wp-res-badge">4K</span>
+          </div>
+          <div class="wp-info">
+            <span class="wp-title">${escHtml(item.title)}</span>
+            <span class="wp-sub"><span>${escHtml(item.category || '今日 4K')}</span><span>${isFav ? '已永久收藏' : '点图即换'}</span></span>
+          </div>
+        </button>
+        <button type="button" class="wp-star-btn${isFav ? ' is-fav' : ''}" data-ostar="${idx}" title="${isFav ? '已永久收藏（点击取消收藏）' : '收藏到我的 4K 壁纸库（永久保留不清空）'}" aria-label="收藏壁纸">${starIconSvg()}</button>
+      </div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-oidx]').forEach(btn => {
+      btn.onclick = async () => {
+        const item = onlineItems[Number(btn.dataset.oidx)];
+        if (!item) return;
+        btn.classList.add('is-loading');
+        window.StudioEmit?.('busy', { label: '下载今日 4K 原图' });
+        try {
+          const res = await api('/api/online/apply', { item, surface: 'both' });
+          state = res.state;
+          renderGallery();
+          renderOnlineFeed();
+          window.StudioEmit?.('state-ready', state);
+          window.FX?.burst(window.FX.lastPoint.x, window.FX.lastPoint.y, { count: 12, power: 0.7 });
+          showToast(`已换上今日 4K「${item.title}」· 喜欢请点右上角星标永久收藏`);
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          btn.classList.remove('is-loading');
+        }
+      };
+    });
+
+    grid.querySelectorAll('[data-ostar]').forEach(starBtn => {
+      starBtn.onclick = async e => {
+        e.stopPropagation();
+        const item = onlineItems[Number(starBtn.dataset.ostar)];
+        if (!item) return;
+        starBtn.disabled = true;
+        const favOnlineSetNow = new Set(state.favoritedOnlineIds || []);
+        try {
+          if (favOnlineSetNow.has(item.id)) {
+            const res = await api('/api/gallery/favorite', { id: 'fav-' + item.id });
+            state = res.state;
+            if (Array.isArray(res.favoritedOnlineIds)) state.favoritedOnlineIds = res.favoritedOnlineIds;
+            showToast(`已取消收藏「${item.title}」`);
+          } else {
+            window.StudioEmit?.('busy', { label: '永久收藏 4K 壁纸' });
+            const res = await api('/api/online/favorite', { item, apply: false });
+            state = res.state;
+            if (Array.isArray(res.favoritedOnlineIds)) state.favoritedOnlineIds = res.favoritedOnlineIds;
+            window.FX?.burst(e.clientX || 180, e.clientY || 180, { count: 14, power: 0.8 });
+            showToast(`已永久收藏「${item.title}」到「我的收藏」，不会随每日更新清空`);
+          }
+          renderGallery();
+          renderOnlineFeed();
+          window.StudioEmit?.('state-ready', state);
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          starBtn.disabled = false;
+        }
+      };
+    });
+  }
+
   function renderGallery() {
+    syncAutoSwitches();
     const targetSel = $('gallery-target-theme');
     targetSel.innerHTML = state.themes.map(t => `<option value="${t.id}">${t.label} (${t.mode})</option>`).join('');
     if (state.themes.some(t => t.id === 'diy-studio')) targetSel.value = 'diy-studio';
@@ -327,20 +536,51 @@
     const targetTheme = getTargetTheme();
     renderTargetStatus(targetTheme);
 
+    const favCount = state.gallery.filter(w => w.isFavorite).length;
+    if ($('gal-tab-favs')) $('gal-tab-favs').textContent = favCount > 0 ? `我的收藏 (${favCount})` : '我的收藏';
+
+    if (activeGalleryTab === 'daily') {
+      if ($('gallery-actions')) $('gallery-actions').hidden = true;
+      $('gallery-count').textContent = `${onlineItems.length} 张今日 4K`;
+      return;
+    }
+
     const homeSrc = targetTheme?.wallpapers?.home?.src || '';
     const chatSrc = targetTheme?.wallpapers?.chat?.src || '';
 
-    const cats = ['全部', ...new Set(state.gallery.map(w => w.category || '其他'))];
-    if (!cats.includes(activeCategory)) activeCategory = '全部';
-    $('gallery-filters').innerHTML = cats.map(c => `<button type="button" class="preset-chip${c === activeCategory ? ' active' : ''}" data-cat="${c}">${c}</button>`).join('');
-    $('gallery-filters').querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => { activeCategory = btn.dataset.cat; renderGallery(); };
-    });
+    let pool = activeGalleryTab === 'favs'
+      ? state.gallery.filter(w => w.isFavorite)
+      : state.gallery;
 
-    const filtered = activeCategory === '全部' ? state.gallery : state.gallery.filter(w => (w.category || '其他') === activeCategory);
-    $('gallery-count').textContent = `${filtered.length} 张 4K 壁纸`;
+    if (activeGalleryTab === 'local') {
+      const cats = ['全部', ...new Set(state.gallery.map(w => w.category || '其他'))];
+      if (!cats.includes(activeCategory)) activeCategory = '全部';
+      $('gallery-filters').hidden = false;
+      $('gallery-filters').innerHTML = cats.map(c => `<button type="button" class="preset-chip${c === activeCategory ? ' active' : ''}" data-cat="${escHtml(c)}">${escHtml(c)}</button>`).join('');
+      $('gallery-filters').querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => { activeCategory = btn.dataset.cat; renderGallery(); };
+      });
+      if (activeCategory !== '全部') pool = pool.filter(w => (w.category || '其他') === activeCategory);
+    } else {
+      $('gallery-filters').hidden = true;
+    }
 
-    $('gallery-grid').innerHTML = filtered.map(w => {
+    $('gallery-count').textContent = activeGalleryTab === 'favs'
+      ? `${pool.length} 张永久收藏`
+      : `${pool.length} 张 4K 壁纸`;
+
+    if (!pool.length) {
+      $('gallery-grid').innerHTML = `<div class="gallery-empty-note">
+        <span>还没有收藏壁纸。在「今日 4K」或「内置图库」点卡片右上角星标即可永久留存。</span>
+        <button type="button" class="btn-tertiary" id="btn-go-daily-4k">去逛今日 4K 鲜图</button>
+      </div>`;
+      const goBtn = $('btn-go-daily-4k');
+      if (goBtn) goBtn.onclick = () => setGalleryTab('daily');
+      if ($('gallery-actions')) $('gallery-actions').hidden = true;
+      return;
+    }
+
+    $('gallery-grid').innerHTML = pool.map(w => {
       const sel = w.id === selectedWpId;
       const is4kHome = homeSrc === w.src;
       const isSvgHome = Boolean(w.animatedSvg && homeSrc === w.animatedSvg);
@@ -350,17 +590,20 @@
       if (is4kHome) badges.push('<span class="wp-active-badge">4K 主页</span>');
       if (isSvgHome) badges.push('<span class="wp-active-badge svg-badge">动态主页</span>');
       if (isChat) badges.push('<span class="wp-active-badge chat-badge">聊天底图</span>');
-      return `<button type="button" class="wp-card${sel ? ' selected' : ''}${hasActive ? ' has-active' : ''}" data-wp="${w.id}">
-        <div class="wp-thumb-wrap">
-          <img src="${w.thumbDataUrl}" alt="${w.title}" loading="lazy" />
-          ${badges.length ? `<div class="wp-status-badges">${badges.join('')}</div>` : ''}
-          <span class="wp-res-badge">4K</span>
-        </div>
-        <div class="wp-info">
-          <span class="wp-title">${w.title}</span>
-          <span class="wp-sub"><span>${w.category || '精选'}</span><span>${w.sizeKB} KB</span></span>
-        </div>
-      </button>`;
+      return `<div class="wp-card-box">
+        <button type="button" class="wp-card${sel ? ' selected' : ''}${hasActive ? ' has-active' : ''}" data-wp="${escHtml(w.id)}">
+          <div class="wp-thumb-wrap">
+            <img src="${w.thumbDataUrl}" alt="${escHtml(w.title)}" loading="lazy" />
+            ${badges.length ? `<div class="wp-status-badges">${badges.join('')}</div>` : ''}
+            <span class="wp-res-badge">4K</span>
+          </div>
+          <div class="wp-info">
+            <span class="wp-title">${escHtml(w.title)}</span>
+            <span class="wp-sub"><span>${escHtml(w.category || '精选')}</span><span>${w.sizeKB} KB</span></span>
+          </div>
+        </button>
+        <button type="button" class="wp-star-btn${w.isFavorite ? ' is-fav' : ''}" data-lstar="${escHtml(w.id)}" title="${w.isFavorite ? '取消收藏' : '加入我的收藏'}" aria-label="收藏壁纸">${starIconSvg()}</button>
+      </div>`;
     }).join('');
 
     $('gallery-grid').querySelectorAll('.wp-card').forEach(card => {
@@ -374,7 +617,27 @@
       };
     });
 
-    const selected = state.gallery.find(w => w.id === selectedWpId);
+    $('gallery-grid').querySelectorAll('[data-lstar]').forEach(starBtn => {
+      starBtn.onclick = async e => {
+        e.stopPropagation();
+        const id = starBtn.dataset.lstar;
+        starBtn.disabled = true;
+        try {
+          const res = await api('/api/gallery/favorite', { id });
+          state = res.state;
+          renderGallery();
+          renderOnlineFeed();
+          window.StudioEmit?.('state-ready', state);
+          showToast(res.favorited ? '已加入「我的收藏」' : '已移出「我的收藏」');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          starBtn.disabled = false;
+        }
+      };
+    });
+
+    const selected = pool.find(w => w.id === selectedWpId);
     const dock = $('gallery-actions');
     if (selected) {
       dock.hidden = false;
@@ -382,7 +645,7 @@
       $('dock-meta').textContent = `${selected.resolution || '3840×2160'} · ${selected.sizeKB} KiB`;
       $('dock-color-dot').style.background = selected.palette?.seeds?.primary || 'var(--accent)';
       $('dock-story-preview').textContent = selected.story?.location ? `${selected.story.location} — ${selected.story.blurb || ''}` : '';
-      $('btn-delete-wp').hidden = !selected.custom;
+      $('btn-delete-wp').hidden = !(selected.custom || selected.favorited);
 
       const is4kHome = homeSrc === selected.src;
       const isSvgHome = Boolean(selected.animatedSvg && homeSrc === selected.animatedSvg);
@@ -748,7 +1011,7 @@
         mime: mainWp.mime, base64: mainWp.base64, thumbBase64: thumb.base64, width: mainWp.width, height: mainWp.height
       });
       state = res.state; selectedWpId = res.id; activeCategory = '全部';
-      renderGallery(); window.StudioEmit?.('state-ready', state);
+      setGalleryTab('local'); window.StudioEmit?.('state-ready', state);
       showToast(`已将「${baseTitle}」收入 4K 壁纸库`);
     } catch (err) { showToast(err.message, true); }
   });
