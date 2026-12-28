@@ -1,0 +1,62 @@
+{
+  "id": "cyber-horizon",
+  "label": "Cyber Horizon · 深空奇点",
+  "mode": "dark",
+  "seeds": {
+    "background": "#0B0F1A",
+    "foreground": "#D8E2F4",
+    "primary": "#2FD4F0",
+    "primaryForeground": "#05131B",
+    "codeForeground": "#7AE8FF",
+    "sidebar": "#070A13",
+    "card": "#121828",
+    "homeGlow": "#2FD4F026",
+    "border": "#8B7CF624",
+    "cardBorder": "#2FD4F033",
+    "link": "#5CC8FF",
+    "success": "#4AE3B5",
+    "warning": "#F5C26B",
+    "error": "#FF6B8B",
+    "sidebarStrong": "#05070E",
+    "cardStrong": "#172036",
+    "borderStrong": "#8B7CF644",
+    "cardBorderStrong": "#2FD4F055"
+  },
+  "syntax": {
+    "comment": "#7385A8",
+    "punctuation": "#8FA3C7",
+    "property": "#7AE8FF",
+    "deleted": "#FF6B8B",
+    "inserted": "#4AE3B5",
+    "tag": "#F472B6",
+    "constant": "#F5C26B",
+    "number": "#F5C26B",
+    "string": "#5EEAD4",
+    "attrName": "#B48CFF",
+    "builtin": "#5CC8FF",
+    "operator": "#93C5FD",
+    "variable": "#D8E2F4",
+    "attrValue": "#5EEAD4",
+    "keyword": "#B48CFF",
+    "function": "#38BDF8",
+    "className": "#F5C26B",
+    "regex": "#FB923C"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/home-cyber-horizon.svg",
+      "rendering": "auto",
+      "opacity": 0.96
+    },
+    "chat": {
+      "src": "assets/chat-cyber-horizon.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/chatcol-cyber-horizon.svg",
+      "rendering": "auto",
+      "opacity": 0.94
+    }
+  }
+}

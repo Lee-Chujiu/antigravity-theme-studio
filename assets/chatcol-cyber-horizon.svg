@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="chc-glow" cx="50%" cy="100%" r="56%" fx="50%" fy="98%">
+      <stop offset="0%" stop-color="#2FD4F0" stop-opacity="0.16"/>
+      <stop offset="46%" stop-color="#B48CFF" stop-opacity="0.065"/>
+      <stop offset="100%" stop-color="#0B0F1A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="chc-star" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7AE8FF"/>
+      <stop offset="55%" stop-color="#B48CFF"/>
+      <stop offset="100%" stop-color="#F5C26B"/>
+    </linearGradient>
+    <linearGradient id="chc-glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="52%" stop-color="#2FD4F0" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#B48CFF" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="chc-disk" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#2FD4F0" stop-opacity="0.15"/>
+      <stop offset="50%" stop-color="#FDE68A" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#B48CFF" stop-opacity="0.2"/>
+    </linearGradient>
+    <style>
+      .breathe { animation: breathe 6.6s ease-in-out infinite; transform-origin: 450px 850px; }
+      .orbit-cw  { animation: spin 20s linear infinite; transform-origin: 716px 44px; }
+      .orbit-ccw { animation: spin-rev 13s linear infinite; transform-origin: 716px 44px; }
+      .star-blink { animation: star-blink 4.4s ease-in-out infinite; transform-origin: 848px 44px; }
+      .star-dot { animation: star-blink 4.4s ease-in-out -1.5s infinite; transform-origin: 860px 35px; }
+
+      .r-far  { animation: rise-far 15s linear infinite; }
+      .r-tall { animation: rise-tall 12.2s linear infinite; }
+      .r-mid  { animation: rise-mid 9.6s linear infinite; }
+      .r-low  { animation: rise-low 7.8s ease-in-out infinite; }
+
+      @keyframes breathe {
+        0%, 100% { opacity: 0.68; }
+        50% { opacity: 1; }
+      }
+      @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes spin-rev {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
+      @keyframes star-blink {
+        0%, 15%, 85%, 100% { opacity: 0.16; transform: scale(0.76); }
+        50% { opacity: 0.96; transform: scale(1.08); }
+      }
+      @keyframes rise-far {
+        0%   { transform: translateY(45px); opacity: 0; }
+        14%  { opacity: 0.78; }
+        80%  { opacity: 0.46; }
+        100% { transform: translateY(-290px); opacity: 0; }
+      }
+      @keyframes rise-tall {
+        0%   { transform: translateY(40px); opacity: 0; }
+        16%  { opacity: 0.74; }
+        78%  { opacity: 0.44; }
+        100% { transform: translateY(-225px); opacity: 0; }
+      }
+      @keyframes rise-mid {
+        0%   { transform: translateY(36px); opacity: 0; }
+        18%  { opacity: 0.7; }
+        76%  { opacity: 0.4; }
+        100% { transform: translateY(-162px); opacity: 0; }
+      }
+      @keyframes rise-low {
+        0%   { transform: translateY(30px); opacity: 0; }
+        22%  { opacity: 0.64; }
+        74%  { opacity: 0.36; }
+        100% { transform: translateY(-102px); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .breathe, .orbit-cw, .orbit-ccw, .star-blink, .star-dot,
+        .r-far, .r-tall, .r-mid, .r-low { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- Top-right animated Singularity Core Emblem -->
+  <g>
+    <circle cx="716" cy="44" r="24" fill="none" stroke="#2FD4F0" stroke-opacity="0.18" stroke-width="0.85"/>
+    <g class="orbit-cw">
+      <circle cx="716" cy="44" r="20" fill="none" stroke="#2FD4F0" stroke-opacity="0.4" stroke-width="0.95" stroke-dasharray="18 8 4 8"/>
+      <circle cx="736" cy="44" r="1.8" fill="#7AE8FF"/>
+      <circle cx="696" cy="44" r="1.6" fill="#B48CFF"/>
+    </g>
+    <g class="orbit-ccw">
+      <circle cx="716" cy="44" r="13" fill="none" stroke="#B48CFF" stroke-opacity="0.45" stroke-width="0.9" stroke-dasharray="10 6"/>
+      <circle cx="716" cy="31" r="1.5" fill="#F5C26B"/>
+    </g>
+    <g transform="rotate(-22 716 44)">
+      <ellipse cx="716" cy="44" rx="22" ry="5.5" fill="none" stroke="url(#chc-disk)" stroke-width="1.6"/>
+      <circle cx="716" cy="44" r="6.2" fill="#060A15" stroke="#F5C26B" stroke-width="1"/>
+    </g>
+    <text x="750" y="40" fill="#2FD4F0" fill-opacity="0.74" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1.4">CYBER · 01</text>
+    <text x="750" y="52" fill="#D8E2F4" fill-opacity="0.44" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="1.0">SINGULARITY</text>
+    <g class="star-blink">
+      <path d="M848,34 Q848,44 858,44 Q848,44 848,54 Q848,44 838,44 Q848,44 848,34 Z" fill="url(#chc-star)"/>
+    </g>
+    <circle class="star-dot" cx="860" cy="35" r="1.3" fill="#2FD4F0"/>
+  </g>
+
+  <!-- Subtle column corner micro-reticles -->
+  <g fill="none" stroke="#2FD4F0" stroke-opacity="0.2" stroke-width="1">
+    <path d="M24 38 V22 H42"/>
+    <path d="M876 38 V22 H858" stroke="#B48CFF"/>
+    <path d="M24 862 V878 H42" stroke="#B48CFF"/>
+    <path d="M876 862 V878 H858"/>
+  </g>
+
+  <!-- Soft bottom composer aura + rising zero-gravity cyber motes -->
+  <ellipse class="breathe" cx="450" cy="862" rx="435" ry="125" fill="url(#chc-glow)"/>
+
+  <g class="r-far" style="animation-duration:15.4s;animation-delay:-2.1s">
+    <line x1="128" y1="784" x2="128" y2="799" stroke="#2FD4F0" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.7"/>
+  </g>
+  <g class="r-mid" style="animation-duration:10.2s;animation-delay:-6.0s">
+    <polygon points="208,786 212.5,778 217,786 212.5,794" fill="url(#chc-glass)" stroke="#2FD4F0" stroke-width="0.9" stroke-opacity="0.74"/>
+    <polygon points="212.5,778 217,786 212.5,786" fill="#FFFFFF" fill-opacity="0.28"/>
+  </g>
+  <g class="r-low" style="animation-duration:7.9s;animation-delay:-1.4s">
+    <polygon points="286,795 289.5,789 293,795 289.5,801" fill="#B48CFF" fill-opacity="0.5"/>
+  </g>
+  <g class="r-tall" style="animation-duration:12.8s;animation-delay:-8.7s">
+    <line x1="364" y1="778" x2="364" y2="795" stroke="#B48CFF" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.72"/>
+  </g>
+  <g class="r-far" style="animation-duration:16.2s;animation-delay:-4.6s">
+    <polygon points="414,782 419,773 424,782 419,791" fill="url(#chc-glass)" stroke="#F5C26B" stroke-width="0.95" stroke-opacity="0.74"/>
+    <polygon points="419,773 424,782 419,782" fill="#FFFFFF" fill-opacity="0.3"/>
+  </g>
+  <g class="r-low" style="animation-duration:7.6s;animation-delay:-5.1s">
+    <polygon points="488,794 491,789 494,794 491,799" fill="#2FD4F0" fill-opacity="0.54"/>
+  </g>
+  <g class="r-tall" style="animation-duration:13.2s;animation-delay:-0.9s">
+    <polygon points="546,785 550.5,777 555,785 550.5,793" fill="none" stroke="#7AE8FF" stroke-width="0.95" stroke-opacity="0.7"/>
+  </g>
+  <g class="r-mid" style="animation-duration:9.9s;animation-delay:-7.1s">
+    <line x1="618" y1="782" x2="618" y2="796" stroke="#F5C26B" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.64"/>
+  </g>
+  <g class="r-far" style="animation-duration:14.6s;animation-delay:-11.0s">
+    <polygon points="676,784 681,775 686,784 681,793" fill="url(#chc-glass)" stroke="#B48CFF" stroke-width="0.95" stroke-opacity="0.74"/>
+    <polygon points="681,775 686,784 681,784" fill="#FFFFFF" fill-opacity="0.28"/>
+  </g>
+  <g class="r-low" style="animation-duration:8.4s;animation-delay:-3.5s">
+    <polygon points="742,795 745,790 748,795 745,800" fill="#2FD4F0" fill-opacity="0.52"/>
+  </g>
+  <g class="r-mid" style="animation-duration:10.8s;animation-delay:-8.0s">
+    <line x1="796" y1="780" x2="796" y2="795" stroke="#2FD4F0" stroke-width="1.45" stroke-linecap="round" stroke-opacity="0.7"/>
+  </g>
+</svg>

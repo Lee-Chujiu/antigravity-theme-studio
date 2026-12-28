@@ -1,0 +1,62 @@
+{
+  "id": "cyber-observatory",
+  "label": "Cyber Sanctuary · 云端雨夜",
+  "mode": "dark",
+  "seeds": {
+    "background": "#0A0D16",
+    "foreground": "#E3E7F0",
+    "primary": "#F5C26B",
+    "primaryForeground": "#140E04",
+    "codeForeground": "#7AE8FF",
+    "sidebar": "#070911",
+    "card": "#131826",
+    "homeGlow": "#F5C26B24",
+    "border": "#5CC8FF22",
+    "cardBorder": "#F5C26B34",
+    "link": "#5CC8FF",
+    "success": "#56BD8E",
+    "warning": "#F5C26B",
+    "error": "#FF6B8B",
+    "sidebarStrong": "#05070D",
+    "cardStrong": "#1A2133",
+    "borderStrong": "#5CC8FF42",
+    "cardBorderStrong": "#F5C26B54"
+  },
+  "syntax": {
+    "comment": "#7A859E",
+    "punctuation": "#95A0B8",
+    "property": "#7AE8FF",
+    "deleted": "#FF6B8B",
+    "inserted": "#56BD8E",
+    "tag": "#F472B6",
+    "constant": "#F5C26B",
+    "number": "#F5C26B",
+    "string": "#6EE7B7",
+    "attrName": "#B48CFF",
+    "builtin": "#5CC8FF",
+    "operator": "#93C5FD",
+    "variable": "#E3E7F0",
+    "attrValue": "#6EE7B7",
+    "keyword": "#F5C26B",
+    "function": "#5CC8FF",
+    "className": "#B48CFF",
+    "regex": "#FB923C"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/home-cyber-observatory.svg",
+      "rendering": "auto",
+      "opacity": 0.96
+    },
+    "chat": {
+      "src": "assets/chat-cyber-observatory.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/chatcol-cyber-observatory.svg",
+      "rendering": "auto",
+      "opacity": 0.94
+    }
+  }
+}

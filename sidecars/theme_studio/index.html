@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DIY 主题工坊</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/preload.js"></script>
+</head>
+<body>
+  <main class="studio">
+    <header class="top-bar">
+      <div>
+        <h1>4K 主题工坊</h1>
+        <p class="subtitle">4K 超清壁纸库 · 多主题集合体 · 热更新</p>
+      </div>
+      <div class="tab-switch">
+        <button id="tab-gallery" class="tab-btn active" type="button">🖼️ 4K 壁纸库</button>
+        <button id="tab-editor" class="tab-btn" type="button">🎨 主题编辑</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- ==================== TAB 1: 4K WALLPAPER GALLERY ==================== -->
+    <div id="panel-gallery" class="panel-stack">
+      <section class="card">
+        <div class="section-head">
+          <h2>快捷换壁纸目标主题</h2>
+          <span class="tag-pill">热刷新</span>
+        </div>
+        <label class="field">
+          <span>选你当前正在用的主题，点下方壁纸即可直接热切换</span>
+          <select id="gallery-target-theme"></select>
+        </label>
+        <label class="check-row">
+          <input id="gallery-sync-palette" type="checkbox" checked />
+          <span>换壁纸时自动同步该壁纸的推荐配色（WCAG AA）</span>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>4K 超清壁纸库</h2>
+          <span id="gallery-count" class="muted-mini">0 张</span>
+        </div>
+        <div id="gallery-filters" class="preset-chips"></div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+
+        <!-- Selected Wallpaper Quick Action Dock -->
+        <div id="gallery-actions" class="action-dock" hidden>
+          <div class="dock-head">
+            <strong id="dock-title">未选择壁纸</strong>
+            <span id="dock-meta" class="muted-mini"></span>
+          </div>
+          <div class="dock-buttons">
+            <button id="btn-apply-4k" class="btn btn-primary" type="button">⚡ 设为 4K 超清主页</button>
+            <button id="btn-apply-svg" class="btn btn-ghost" type="button">✨ 设为动态特效主页</button>
+            <button id="btn-apply-chat" class="btn btn-ghost" type="button">💬 设为聊天底图</button>
+            <button id="btn-create-from-wp" class="btn btn-ghost" type="button">➕ 生成独立新主题</button>
+            <button id="btn-delete-wp" class="btn btn-danger" type="button" hidden>🗑️ 删除</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>导入本地 4K 壁纸入库</h2>
+          <span class="muted-mini">最高 4 MiB</span>
+        </div>
+        <div id="gallery-drop" class="drop-zone drop-compact" tabindex="0">
+          <div class="drop-empty">
+            <strong>+ 拖拽或点击添加本地 4K 壁纸</strong>
+            <span>支持 PNG / JPG / WebP，自动保真压缩为 4K WebP 永久收藏</span>
+          </div>
+          <input id="gallery-file" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden />
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: THEME EDITOR ==================== -->
+    <div id="panel-editor" class="panel-stack" hidden>
+      <section class="card">
+        <div class="section-head">
+          <h2>集合体全部主题（最多 32 套）</h2>
+          <div class="mini-actions">
+            <button id="btn-new" class="btn btn-primary" type="button">+ 新建</button>
+            <button id="btn-clone" class="btn btn-ghost" type="button">复制</button>
+            <button id="btn-delete" class="btn btn-danger" type="button">删除</button>
+          </div>
+        </div>
+        <div id="theme-list" class="theme-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>基础信息</h2>
+          <div class="mode-switch">
+            <button id="mode-dark" type="button" class="mode-btn">深色 Dark</button>
+            <button id="mode-light" type="button" class="mode-btn">浅色 Light</button>
+          </div>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span>显示名称（Settings 预设列表中显示）</span>
+            <input id="input-label" type="text" placeholder="例如：Neon Rain · 赛博雨夜" />
+          </label>
+          <label class="field">
+            <span>主题 ID（小写字母/数字/连字符）</span>
+            <input id="input-id" type="text" placeholder="例如：my-4k-cyber" />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>配色方案</h2>
+          <span id="wcag-badge" class="badge">AA 检测</span>
+        </div>
+        <div id="preset-palettes" class="preset-chips"></div>
+        <div class="color-grid">
+          <label class="color-item"><span>主背景</span><div class="color-pick"><input id="c-background" type="color" /><input id="t-background" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>卡片浮层</span><div class="color-pick"><input id="c-card" type="color" /><input id="t-card" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>侧边栏</span><div class="color-pick"><input id="c-sidebar" type="color" /><input id="t-sidebar" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>正文文字</span><div class="color-pick"><input id="c-foreground" type="color" /><input id="t-foreground" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>主强调色</span><div class="color-pick"><input id="c-primary" type="color" /><input id="t-primary" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>按钮文字</span><div class="color-pick"><input id="c-primaryForeground" type="color" /><input id="t-primaryForeground" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>代码高亮</span><div class="color-pick"><input id="c-codeForeground" type="color" /><input id="t-codeForeground" type="text" maxlength="7" /></div></label>
+          <label class="color-item"><span>链接/次强调</span><div class="color-pick"><input id="c-link" type="color" /><input id="t-link" type="text" maxlength="7" /></div></label>
+        </div>
+        <div class="contrast-row">
+          <span id="contrast-text">正文：—</span>
+          <span id="contrast-btn">按钮：—</span>
+          <button id="btn-fix-contrast" type="button" class="link-btn">自动修复按钮字色</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>主页壁纸（Home）</h2>
+          <button id="btn-clear-home" class="link-btn" type="button">清除壁纸</button>
+        </div>
+        <div id="home-drop" class="drop-zone" tabindex="0">
+          <img id="home-preview" class="thumb" alt="主页壁纸预览" hidden />
+          <div id="home-empty" class="drop-empty">
+            <strong>点击或拖拽图片替换主页壁纸</strong>
+            <span>支持 4K 原图（最大 4 MiB）或自动叠动态 SVG 特效</span>
+          </div>
+          <input id="home-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+        </div>
+        <div id="home-upload-info" class="hint-line"></div>
+        <div class="sub-controls">
+          <label class="field">
+            <span>动态 SVG 特效模式</span>
+            <select id="select-home-effect">
+              <option value="none">🖼️ 纯 4K 静态原图（最清晰，支持 4 MiB）</option>
+              <option value="cyber-rain">⚡ 赛博流光雨 + 霓虹扫描线（动态 SVG）</option>
+              <option value="singularity">✨ 奇点星环 + 闪烁星芒 + 光尘（动态 SVG）</option>
+              <option value="starlight">🌠 梦幻闪烁星芒 + 呼吸极光（动态 SVG）</option>
+            </select>
+          </label>
+          <label class="slider-field">
+            <span>主页不透明度：<strong id="val-home-opacity">0.96</strong></span>
+            <input id="range-home-opacity" type="range" min="0.1" max="1" step="0.02" value="0.96" />
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>聊天背景（Chat）</h2>
+        </div>
+        <div class="sub-controls">
+          <label class="field">
+            <span>聊天页背景模式</span>
+            <select id="select-chat-mode">
+              <option value="auto-orbital">🌌 自动匹配配色的星轨 + 角落动效徽章（护眼清晰）</option>
+              <option value="custom-image">🖼️ 自定义图片做聊天底图</option>
+              <option value="none">🚫 纯色无背景</option>
+            </select>
+          </label>
+          <div id="chat-custom-wrap" hidden>
+            <div id="chat-drop" class="drop-zone drop-compact" tabindex="0">
+              <img id="chat-preview" class="thumb" alt="聊天壁纸预览" hidden />
+              <div id="chat-empty" class="drop-empty">
+                <strong>点击或拖拽聊天底图</strong>
+                <span>建议不透明度 0.15–0.30，避免影响代码阅读</span>
+              </div>
+              <input id="chat-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+            </div>
+            <div id="chat-upload-info" class="hint-line"></div>
+            <label class="check-row">
+              <input id="check-chatcol" type="checkbox" checked />
+              <span>保留角落动态徽章与底部微光</span>
+            </label>
+          </div>
+          <label class="slider-field">
+            <span>聊天不透明度：<strong id="val-chat-opacity">0.95</strong></span>
+            <input id="range-chat-opacity" type="range" min="0.06" max="1" step="0.02" value="0.95" />
+          </label>
+        </div>
+      </section>
+
+      <footer class="save-bar">
+        <button id="btn-save" class="btn btn-primary btn-full" type="button">💾 保存并热更新当前主题</button>
+        <p class="apply-tip">首次切换请在 <strong>Settings &gt; Appearance &gt; Preset</strong> 点选；已启用主题改图/改色自动热更新</p>
+      </footer>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

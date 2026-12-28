@@ -1,0 +1,40 @@
+{
+  "id": "gemini-neon",
+  "label": "Gemini · Neon",
+  "mode": "dark",
+  "seeds": {
+    "background": "#1A1C25",
+    "foreground": "#C6C8D2",
+    "primary": "#B84967",
+    "primaryForeground": "#FFFFFF",
+    "sidebar": "#1B1D27",
+    "card": "#202330",
+    "homeGlow": "#EB7C8E18",
+    "border": "#B89CF51C",
+    "cardBorder": "#EB7C8E2A",
+    "success": "#56BD8E",
+    "warning": "#E6B966",
+    "error": "#E86F7D",
+    "sidebarStrong": "#181A23",
+    "cardStrong": "#262938",
+    "borderStrong": "#B89CF533",
+    "cardBorderStrong": "#EB7C8E4C"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/gemini-chan/home-neon.svg",
+      "rendering": "auto",
+      "opacity": 0.92
+    },
+    "chat": {
+      "src": "assets/gemini-chan/chat-neon.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/gemini-chan/chatcol-neon.svg",
+      "rendering": "auto",
+      "opacity": 0.92
+    }
+  }
+}

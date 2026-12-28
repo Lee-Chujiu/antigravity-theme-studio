@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="ccg" cx="50%" cy="100%" r="56%" fx="50%" fy="98%"><stop offset="0%" stop-color="#FF4DA6" stop-opacity="0.15"/><stop offset="48%" stop-color="#38BDF8" stop-opacity="0.06"/><stop offset="100%" stop-color="#090713" stop-opacity="0"/></radialGradient>
+    <style>
+      .breathe { animation: br 6.6s ease-in-out infinite; transform-origin:450px 850px; }
+      .cw { animation: sp 20s linear infinite; transform-origin:716px 44px; }
+      .ccw { animation: sr 13s linear infinite; transform-origin:716px 44px; }
+      .blink { animation: bl 4.4s ease-in-out infinite; transform-origin:848px 44px; }
+      .rise { animation: rs 13s linear infinite; }
+      @keyframes br { 0%,100% { opacity:.68; } 50% { opacity:1; } }
+      @keyframes sp { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+      @keyframes sr { from { transform:rotate(360deg); } to { transform:rotate(0deg); } }
+      @keyframes bl { 0%,15%,85%,100% { opacity:.16; transform:scale(.76); } 50% { opacity:.96; transform:scale(1.08); } }
+      @keyframes rs { 0% { transform:translateY(35px); opacity:0; } 16% { opacity:.72; } 78% { opacity:.4; } 100% { transform:translateY(-220px); opacity:0; } }
+      @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
+    </style>
+  </defs>
+  <g>
+    <g class="cw"><circle cx="716" cy="44" r="20" fill="none" stroke="#FF4DA6" stroke-opacity="0.4" stroke-width="0.95" stroke-dasharray="18 8 4 8"/><circle cx="736" cy="44" r="1.8" fill="#FF4DA6"/></g>
+    <g class="ccw"><circle cx="716" cy="44" r="12" fill="none" stroke="#38BDF8" stroke-opacity="0.44" stroke-width="0.9" stroke-dasharray="10 6"/><circle cx="716" cy="32" r="1.5" fill="#FBBF24"/></g>
+    <circle cx="716" cy="44" r="4" fill="#FF4DA6" fill-opacity="0.88"/>
+    <text x="748" y="40" fill="#FF4DA6" fill-opacity="0.74" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1.2">CYBER · 02</text>
+    <text x="748" y="52" fill="#ECE6FA" fill-opacity="0.44" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">NEON RAIN</text>
+    <g class="blink"><path d="M848,34 Q848,44 858,44 Q848,44 848,54 Q848,44 838,44 Q848,44 848,34 Z" fill="#FF4DA6"/></g>
+  </g>
+  <ellipse class="breathe" cx="450" cy="862" rx="435" ry="125" fill="url(#ccg)"/>
+  <g class="rise" style="animation-duration:10.0s;animation-delay:0.0s"><circle cx="160" cy="792" r="2.2" fill="#FF4DA6" fill-opacity="0.64"/></g><g class="rise" style="animation-duration:11.4s;animation-delay:-2.3s"><circle cx="290" cy="792" r="2.2" fill="#38BDF8" fill-opacity="0.64"/></g><g class="rise" style="animation-duration:12.8s;animation-delay:-4.6s"><circle cx="420" cy="792" r="2.2" fill="#FF4DA6" fill-opacity="0.64"/></g><g class="rise" style="animation-duration:14.2s;animation-delay:-6.8999999999999995s"><circle cx="560" cy="792" r="2.2" fill="#38BDF8" fill-opacity="0.64"/></g><g class="rise" style="animation-duration:15.6s;animation-delay:-9.2s"><circle cx="700" cy="792" r="2.2" fill="#FF4DA6" fill-opacity="0.64"/></g><g class="rise" style="animation-duration:17.0s;animation-delay:-11.5s"><circle cx="810" cy="792" r="2.2" fill="#38BDF8" fill-opacity="0.64"/></g>
+</svg>

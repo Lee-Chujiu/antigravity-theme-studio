@@ -1,0 +1,62 @@
+{
+  "id": "neon-rain-canyon",
+  "label": "Neon Rain · 赛博雨巷",
+  "mode": "dark",
+  "seeds": {
+    "background": "#090713",
+    "foreground": "#ECE6FA",
+    "primary": "#FF4DA6",
+    "primaryForeground": "#0B0414",
+    "codeForeground": "#5EEAD4",
+    "sidebar": "#06050E",
+    "card": "#130E23",
+    "homeGlow": "#FF4DA628",
+    "border": "#38BDF824",
+    "cardBorder": "#FF4DA636",
+    "link": "#38BDF8",
+    "success": "#4ADE80",
+    "warning": "#FBBF24",
+    "error": "#FB7185",
+    "sidebarStrong": "#04030A",
+    "cardStrong": "#1A1330",
+    "borderStrong": "#38BDF844",
+    "cardBorderStrong": "#FF4DA656"
+  },
+  "syntax": {
+    "comment": "#8474A8",
+    "punctuation": "#9B8DC0",
+    "property": "#7DD3FC",
+    "deleted": "#FB7185",
+    "inserted": "#4ADE80",
+    "tag": "#FF4DA6",
+    "constant": "#FBBF24",
+    "number": "#FBBF24",
+    "string": "#5EEAD4",
+    "attrName": "#C084FC",
+    "builtin": "#38BDF8",
+    "operator": "#93C5FD",
+    "variable": "#ECE6FA",
+    "attrValue": "#5EEAD4",
+    "keyword": "#FF6EC7",
+    "function": "#38BDF8",
+    "className": "#C084FC",
+    "regex": "#FB923C"
+  },
+  "wallpapers": {
+    "home": {
+      "src": "assets/home-neon-rain-canyon.svg",
+      "rendering": "auto",
+      "opacity": 0.96
+    },
+    "chat": {
+      "src": "assets/chat-neon-rain-canyon.svg",
+      "rendering": "auto",
+      "opacity": 0.95
+    },
+    "chatColumn": {
+      "src": "assets/chatcol-neon-rain-canyon.svg",
+      "rendering": "auto",
+      "opacity": 0.94
+    }
+  }
+}
