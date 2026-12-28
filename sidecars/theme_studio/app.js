@@ -94,6 +94,8 @@
   };
 
   let lastHostVars = null;
+  let detectedHostThemeId = null;
+  let userPickedTargetTheme = false;
 
   function parseColorRgb(val) {
     const s = String(val || '').trim();
@@ -130,8 +132,18 @@
     }
     strip.hidden = false;
     if (best && bestScore <= 26) {
+      detectedHostThemeId = best.id;
       strip.classList.add('is-matched');
       txt.innerHTML = `主窗口已应用：<strong>${best.label.replace(/</g, '&lt;')}</strong>`;
+      // Automatically lock Gallery target dropdown to the user's live main-window theme!
+      const sel = $('gallery-target-theme');
+      if (sel && !userPickedTargetTheme && sel.value !== best.id && state.themes.some(t => t.id === best.id)) {
+        sel.value = best.id;
+        renderGallery();
+      }
+      if ($('live-sync-pill') && sel?.value === best.id) {
+        $('live-sync-pill').textContent = '已锁定当前主窗口主题';
+      }
       if (goBtn) {
         goBtn.textContent = '换壁纸';
         goBtn.onclick = () => {
@@ -141,6 +153,7 @@
         };
       }
     } else {
+      detectedHostThemeId = null;
       strip.classList.remove('is-matched');
       txt.textContent = '主窗口未启用本插件主题 · 请在 Settings > Appearance > Preset 点选';
       if (goBtn) {
@@ -273,7 +286,9 @@
     const targetSel = $('gallery-target-theme');
     const prevTarget = targetSel.value;
     targetSel.innerHTML = state.themes.map(t => `<option value="${t.id}">${t.label} (${t.mode})</option>`).join('');
-    if (prevTarget && state.themes.some(t => t.id === prevTarget)) targetSel.value = prevTarget;
+    if (userPickedTargetTheme && prevTarget && state.themes.some(t => t.id === prevTarget)) targetSel.value = prevTarget;
+    else if (detectedHostThemeId && state.themes.some(t => t.id === detectedHostThemeId)) targetSel.value = detectedHostThemeId;
+    else if (prevTarget && state.themes.some(t => t.id === prevTarget)) targetSel.value = prevTarget;
     else if (activeThemeId && state.themes.some(t => t.id === activeThemeId)) targetSel.value = activeThemeId;
 
     const targetTheme = getTargetTheme();
@@ -346,9 +361,15 @@
         else btn.textContent = text;
       };
 
+      const bBoth = $('btn-apply-both');
+      if (bBoth) {
+        bBoth.classList.toggle('is-applied', is4kHome && isChat);
+        setBtnLabel(bBoth, (is4kHome && isChat) ? '主页+聊天已应用' : '主页+聊天同换');
+      }
+
       const b4k = $('btn-apply-4k');
       b4k.classList.toggle('is-applied', is4kHome);
-      setBtnLabel(b4k, is4kHome ? '当前 4K 主页' : '设为 4K 主页');
+      setBtnLabel(b4k, is4kHome ? '当前主页' : '仅设主页');
 
       const bSvg = $('btn-apply-svg');
       bSvg.classList.toggle('is-applied', isSvgHome);
@@ -356,15 +377,19 @@
 
       const bChat = $('btn-apply-chat');
       bChat.classList.toggle('is-applied', isChat);
-      setBtnLabel(bChat, isChat ? '当前聊天底图' : '聊天底图');
+      setBtnLabel(bChat, isChat ? '当前聊天底图' : '仅设聊天');
     } else {
       dock.hidden = true;
     }
   }
 
   $('gallery-target-theme').onchange = () => {
+    userPickedTargetTheme = true;
     const t = getTargetTheme();
     if (t?.seeds) applyStudioLiveColors(t.seeds);
+    if ($('live-sync-pill')) {
+      $('live-sync-pill').textContent = (detectedHostThemeId && t?.id === detectedHostThemeId) ? '已锁定当前主窗口主题' : '正在编辑其他预设';
+    }
     renderGallery();
     flashEl($('target-status'));
   };
@@ -432,7 +457,14 @@
       flashEl($('target-status'));
 
       const label = state.themes.find(t => t.id === themeId)?.label || themeId;
-      showToast(`已将「${wp.title}」写入「${label}」，在 Preset 重选一次即生效`);
+      const isLiveTheme = detectedHostThemeId && detectedHostThemeId === themeId;
+      if (isLiveTheme) {
+        showToast(surface === 'home-4k' || surface === 'home-svg'
+          ? `已写入当前主题「${label}」主页（点左上角 + 新建对话即可看到；想在聊天页看到请点「主页+聊天同换」）`
+          : `已写入当前主题「${label}」，若未自动刷新请切一次 Preset`);
+      } else {
+        showToast(`已写入「${label}」（你主窗口当前用的不是这套，去 Preset 点选「${label}」即可看到）`);
+      }
     } catch (err) {
       showToast(err.message, true);
     } finally {
@@ -440,6 +472,7 @@
     }
   }
 
+  if ($('btn-apply-both')) $('btn-apply-both').onclick = e => applySelectedWallpaper('both', e.currentTarget);
   $('btn-apply-4k').onclick = e => applySelectedWallpaper('home-4k', e.currentTarget);
   $('btn-apply-svg').onclick = e => applySelectedWallpaper('home-svg', e.currentTarget);
   $('btn-apply-chat').onclick = e => applySelectedWallpaper('chat', e.currentTarget);

@@ -911,7 +911,18 @@ function applyGalleryWallpaper(data) {
       if (wp.palette.syntax) theme.syntax = { ...(theme.syntax || {}), ...wp.palette.syntax };
     }
 
-    if (surface === 'home-4k') {
+    if (surface === 'both') {
+      theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: Number(theme.wallpapers.home?.opacity ?? 0.96) };
+      theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: Number(data?.chatOpacity ?? 0.28) };
+      if (syncPalette) {
+        const { chatColSvg } = buildAutoChatSvgs({
+          id: theme.id, label: theme.label, primary: theme.seeds?.primary, accent: theme.seeds?.link,
+          warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground
+        });
+        writeAtomic(join(ASSETS_DIR, `chatcol-${theme.id}.svg`), chatColSvg);
+        theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.92 };
+      }
+    } else if (surface === 'home-4k') {
       theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: Number(theme.wallpapers.home?.opacity ?? 0.96) };
       if (syncPalette) {
         const { chatSvg, chatColSvg } = buildAutoChatSvgs({
