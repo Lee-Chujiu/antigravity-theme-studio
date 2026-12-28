@@ -1,7 +1,7 @@
 {
   "name": "antigravity-theme-studio",
   "displayName": "Antigravity Theme Studio · 初九 4K 主题工坊",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Created by Lee-Chujiu（初九）(CC BY-NC-SA 4.0 Non-Commercial). All-in-one Antigravity theme & wallpaper studio featuring ONE unified 'DIY 主题工坊' live canvas + Gemini-chan trilogy, Zero-Server Daily 4K Wallpaper Feed (Bing UHD + Wallhaven 4K with auto next-day expiry, permanent Star Favorites, and optional Daily Auto-Wallpaper), 13 built-in 4K Spotlight wallpapers, the authentic MIT-licensed Busy Clawd pixel mascot engine in BOTH the side panel and a clean transparent Windows floating desktop widget, Analog Quota Dial + Live Steps & Token Ledger, and Web/API/Scratchpad workspace.",
   "logo": "assets/logo.svg",
   "author": {

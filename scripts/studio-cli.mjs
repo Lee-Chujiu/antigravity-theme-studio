@@ -1,6 +1,8 @@
 // Antigravity Theme Studio CLI — Copyright (c) 2026 Lee-Chujiu (初九)
 // Licensed under CC BY-NC-SA 4.0 (Non-Commercial, Attribution Required): https://github.com/Lee-Chujiu/antigravity-theme-studio
-import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ELEMENT_SERIES, buildLivingElementThemeJson, getElementByKey } from '../sidecars/theme_studio/elements.mjs';
@@ -328,11 +330,77 @@ function getState() {
   };
 }
 
+function resolveAgyExe() {
+  const win = process.platform === 'win32';
+  const name = win ? 'agy.exe' : 'agy';
+  const dirs = String(process.env.PATH || process.env.Path || '').split(win ? ';' : ':').filter(Boolean);
+  const extra = win
+    ? [join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'agy', 'bin')]
+    : [join(homedir(), '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin'];
+  for (const dir of [...extra, ...dirs]) {
+    const p = join(dir.replace(/^"+|"+$/g, ''), name);
+    try { if (statSync(p).isFile()) return p; } catch {}
+  }
+  return null;
+}
+
+function refreshAgyUsageCache() {
+  return new Promise(res => {
+    const exe = resolveAgyExe();
+    if (!exe) return res(null);
+    execFile(exe, ['usage', '--json'], { timeout: 15000, windowsHide: true, maxBuffer: 2 * 1024 * 1024 }, (err, stdout) => {
+      if (err && !stdout) return res(null);
+      try {
+        const json = JSON.parse(String(stdout).trim());
+        const groupsRaw = json?.command?.data?.groups;
+        if (json?.status !== 'SUCCESS' || !Array.isArray(groupsRaw)) return res(null);
+        const groups = groupsRaw.map(gr => ({
+          name: String(gr?.name || '模型'),
+          buckets: (Array.isArray(gr?.buckets) ? gr.buckets : [])
+            .filter(b => b && b.disabled !== true && Number.isFinite(b.remaining_fraction))
+            .map(b => ({
+              id: String(b.id || ''),
+              label: String(b.name || b.id || '额度'),
+              fraction: Math.max(0, Math.min(1, b.remaining_fraction)),
+              resetTime: typeof b.reset_time === 'string' ? b.reset_time : null
+            }))
+        })).filter(gr => gr.buckets.length);
+        const payload = { installed: true, available: groups.length > 0, groups, updatedAt: Date.now() };
+        writeAtomic(USAGE_CACHE_FILE, JSON.stringify(payload));
+        res(payload);
+      } catch { res(null); }
+    });
+  });
+}
+
+async function runTelemetry(forceUsage = false) {
+  let activity = { steps: 0, totalTokens: 0, freshTokens: 0, cacheHitPct: 0 };
+  try {
+    const act = readActivityStats({ range: 'today' });
+    if (act) {
+      activity = {
+        steps: Number(act.steps) || 0,
+        totalTokens: Number(act.tokens?.total) || 0,
+        freshTokens: (Number(act.tokens?.input) || 0) + (Number(act.tokens?.output) || 0),
+        cacheHitPct: Number(act.tokens?.cacheHitRate) || 0
+      };
+    }
+  } catch {}
+  let usage = readJson(USAGE_CACHE_FILE, null);
+  const stale = !usage?.updatedAt || (Date.now() - Number(usage.updatedAt)) > 3 * 60 * 1000;
+  if (forceUsage || stale) {
+    const fresh = await refreshAgyUsageCache();
+    if (fresh) usage = fresh;
+  }
+  return { ok: true, activity, usage };
+}
+
 (async () => {
   try {
     const [, , cmd, ...args] = process.argv;
     let out;
     if (cmd === 'state') out = getState();
+    else if (cmd === 'telemetry') out = await runTelemetry(args[0] === 'true' || args[0] === '1');
     else if (cmd === 'apply-wp') out = applyWallpaper(args[0], args[1] || 'both', args[2] !== 'false');
     else if (cmd === 'shuffle') out = shuffleWallpaper();
     else if (cmd === 'apply-element') out = applyElement(args[0]);

@@ -210,6 +210,7 @@ $State = [hashtable]::Synchronized(@{
   QuotaPct     = -1
   StepsToday   = 0
   TokensToday  = 0
+  LastTelAt    = [DateTime]::MinValue
   AutoSwitch   = $false
   AutoLaunch   = $false
   AutoDaily    = $false
@@ -377,7 +378,7 @@ $StudioXaml = @'
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="StatPrimary" Text="今日 0 步 · 额度读取中" FontFamily="Microsoft YaHei UI" FontSize="12" FontWeight="SemiBold" />
+            <TextBlock x:Name="StatPrimary" Text="今日 0 步 · 额度读取中" FontFamily="Microsoft YaHei UI" FontSize="12" FontWeight="SemiBold" Cursor="Hand" ToolTip="点击立刻刷新今日步数、Token 与周额度" />
             <TextBlock x:Name="StatSecondary" Text="点任意 4K 壁纸直接写入 DIY 主题工坊" FontFamily="Microsoft YaHei UI" FontSize="10.5" Margin="0,2,0,0" />
           </StackPanel>
           <Button x:Name="BtnShuffle" Grid.Column="1" Content="随缘 4K" Cursor="Hand" Padding="12,6" FontFamily="Microsoft YaHei UI" FontSize="11.5" FontWeight="SemiBold" BorderThickness="0">
@@ -1059,6 +1060,50 @@ function Update-TelemetryUI {
   (Find-El $StudioWin 'StatPrimary').Text = "今日 $($State.StepsToday) 步 · $tokStr tok · $qText"
 }
 
+function Apply-UsageObject {
+  param($uc)
+  if (-not $uc -or -not $uc.groups) { return $false }
+  $minPct = 100; $primaryPct = -1
+  foreach ($g in $uc.groups) {
+    foreach ($b in $g.buckets) {
+      $pct = -1
+      if ($null -ne $b.fraction) { $pct = [int][math]::Round([double]$b.fraction * 100) }
+      elseif ($null -ne $b.remainingPercent) { $pct = [int]$b.remainingPercent }
+      if ($pct -ge 0) {
+        if ($primaryPct -lt 0) { $primaryPct = $pct }
+        if ($pct -lt $minPct) { $minPct = $pct }
+      }
+    }
+  }
+  $State.QuotaPct = $primaryPct
+  $wasDep = $State.QuotaDeplete
+  $State.QuotaDeplete = ($minPct -le 5)
+  return ($State.QuotaDeplete -ne $wasDep)
+}
+
+function Refresh-TelemetryAsync {
+  param([bool]$ForceUsage = $false, [bool]$Notify = $false)
+  if ($isCapture) { return }
+  $State.LastTelAt = Get-Date
+  $flag = if ($ForceUsage) { 'true' } else { 'false' }
+  Start-StudioCliAsync @('telemetry', $flag) -Slot 'telemetry' -OnDone ({
+    param($res)
+    if ($res -and $res.ok) {
+      if ($res.activity) {
+        $State.StepsToday = [int]$res.activity.steps
+        $State.TokensToday = [double]$res.activity.totalTokens
+      }
+      if ($res.usage) {
+        $depChanged = Apply-UsageObject $res.usage
+        if ($depChanged) { Sync-WorkerState }
+      }
+      Update-TelemetryUI
+      Update-StatusPill
+      if ($Notify) { Show-Toast '已刷新最新步数、Token 与周额度' 2 }
+    }
+  }.GetNewClosure()) | Out-Null
+}
+
 function Position-StudioBesideFox {
   $wa = [System.Windows.SystemParameters]::WorkArea
   $left = $FoxWin.Left + ($FoxWin.Width - $StudioWin.Width) / 2
@@ -1081,6 +1126,7 @@ function Toggle-StudioPopover {
     $StudioWin.Topmost = $State.Topmost
     $StudioWin.Show(); $StudioWin.Activate() | Out-Null
     Update-StatusPill
+    Refresh-TelemetryAsync $false $false
     if ($State.GalleryTab -eq 'daily' -and -not $State.OnlineLoaded) {
       Load-OnlineFeed $false
     }
@@ -1240,6 +1286,10 @@ $toggleAuthorCard = {
   try { Start-Process 'https://github.com/Lee-Chujiu/antigravity-theme-studio' } catch {}
   Show-Toast '已打开作者 Lee-Chujiu（初九）的 GitHub 主页' 3
 })
+(Find-El $StudioWin 'StatPrimary').Add_MouseLeftButtonUp({
+  Show-Toast '正在刷新步数、Token 与周额度…' 3
+  Refresh-TelemetryAsync $true $true
+})
 (Find-El $StudioWin 'BtnTabDaily').Add_Click({
   $State.GalleryTab = 'daily'
   if (-not $State.OnlineLoaded) { Load-OnlineFeed $false } else { Rebuild-WallpaperGrid }
@@ -1381,6 +1431,7 @@ function Poll-RuntimeFiles {
       if ($State.Act -ne $State.WorkPhase) { $State.Act = $State.WorkPhase; $State.ActUntil = [DateTime]::MinValue; $dirty = $true }
     } elseif ($wasRunning) {
       $State.Act = 'done'; $State.ActUntil = (Get-Date).AddSeconds(3); $dirty = $true
+      Refresh-TelemetryAsync $false $false
     } elseif ($State.ActUntil -eq [DateTime]::MinValue) {
       $rest = Resolve-RestingAct
       if ($State.Act -ne $rest) { $State.Act = $rest; $dirty = $true }
@@ -1388,24 +1439,15 @@ function Poll-RuntimeFiles {
   }
   $uc = Read-JsonFile $UsageCacheFile $null
   if ($uc -and $uc.groups) {
-    $minPct = 100; $primaryPct = -1
-    foreach ($g in $uc.groups) {
-      foreach ($b in $g.buckets) {
-        $pct = -1
-        if ($null -ne $b.fraction) { $pct = [int][math]::Round([double]$b.fraction * 100) }
-        elseif ($null -ne $b.remainingPercent) { $pct = [int]$b.remainingPercent }
-        if ($pct -ge 0) {
-          if ($primaryPct -lt 0) { $primaryPct = $pct }
-          if ($pct -lt $minPct) { $minPct = $pct }
-        }
-      }
-    }
-    $State.QuotaPct = $primaryPct
-    $wasDep = $State.QuotaDeplete
-    $State.QuotaDeplete = ($minPct -le 5)
-    if ($State.QuotaDeplete -ne $wasDep) { $dirty = $true }
+    if (Apply-UsageObject $uc) { $dirty = $true }
+  }
+  # Periodic non-blocking refresh: every 15s while Mini Studio is open, or every 60s in background
+  $telInterval = if ($StudioWin.Visibility -eq 'Visible') { 15 } else { 60 }
+  if (((Get-Date) - $State.LastTelAt).TotalSeconds -ge $telInterval) {
+    Refresh-TelemetryAsync $false $false
   }
   if ($dirty -or $sendPlane) { Sync-WorkerState -SendPlane:$sendPlane }
+  if ($StudioWin.Visibility -eq 'Visible') { Update-TelemetryUI }
   Update-StatusPill
   if ($wakeEvent -and $wakeEvent.WaitOne(0)) {
     Send-WorkerCmd @{ click = @{ x = 104; y = 30 } }
