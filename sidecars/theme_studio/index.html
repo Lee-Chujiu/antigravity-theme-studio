@@ -1209,6 +1209,25 @@
           </div>
         </div>
         <div id="usage-body" class="usage-body"><div class="usage-empty">正在读取当前额度…</div></div>
+
+        <!-- 本地步数与 Token 实时账本（直接印在暖纸上，三栏细虚线分割，零卡片边框） -->
+        <div id="activity-ledger" class="activity-ledger">
+          <div class="ledger-head">
+            <div class="ledger-title-group">
+              <span class="ledger-kicker">实耗账本</span>
+              <div id="ledger-range-tabs" class="sub-tabs ledger-tabs" role="tablist">
+                <button class="sub-tab active" type="button" data-act-range="today">今日</button>
+                <button class="sub-tab" type="button" data-act-range="7d">7 日</button>
+                <button class="sub-tab" type="button" data-act-range="session">本会话</button>
+              </div>
+            </div>
+            <button id="btn-ledger-detail" class="btn-tertiary muted-link" type="button" aria-expanded="false">展开明细</button>
+          </div>
+          <div id="ledger-metrics" class="ledger-metrics">
+            <div class="ledger-cell"><div class="ledger-val">—</div><div class="ledger-sub">读取步数中…</div></div>
+          </div>
+          <div id="ledger-detail" class="ledger-detail" hidden></div>
+        </div>
       </section>
 
       <hr class="ink-rule" />

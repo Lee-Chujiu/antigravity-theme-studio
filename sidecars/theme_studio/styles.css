@@ -1225,6 +1225,189 @@ html.panel-paused .anim-frames .f {
 }
 
 /* =====================================================================
+ *  Live Steps & Token Ledger (Printed directly on warm paper, zero card)
+ * ===================================================================== */
+.activity-ledger {
+  margin-top: 2px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ledger-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ledger-title-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ledger-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.2px;
+}
+.ledger-tabs {
+  gap: 8px;
+}
+.ledger-tabs .sub-tab {
+  font-size: 11px;
+  padding: 0 0 2px;
+}
+
+.ledger-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+}
+.ledger-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 7px;
+  min-width: 0;
+}
+.ledger-cell:first-child { padding-left: 0; }
+.ledger-cell:last-child { padding-right: 0; }
+.ledger-cell + .ledger-cell {
+  border-left: 1px dotted var(--rule);
+}
+
+.ledger-val {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ledger-unit {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ledger-val.is-accent {
+  color: var(--accent);
+}
+.ledger-sub {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-detail {
+  padding-top: 6px;
+  border-top: 1px dotted var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.spark-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.spark-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 10px;
+  color: var(--muted);
+}
+.spark-svg {
+  width: 100%;
+  height: auto;
+  max-height: 48px;
+  display: block;
+  overflow: visible;
+}
+.spark-svg .sp-axis {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.spark-svg .sp-bar {
+  fill: var(--ink);
+  opacity: 0.65;
+}
+.spark-svg .sp-bar.is-peak {
+  fill: var(--accent);
+  opacity: 0.92;
+}
+.spark-svg .sp-bar.is-empty {
+  fill: var(--rule);
+  opacity: 0.55;
+}
+.spark-svg .sp-lbl {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  fill: var(--muted);
+}
+
+.token-split-bar {
+  display: flex;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--rule);
+  gap: 1px;
+}
+.ts-in { background: var(--ink); opacity: 0.85; }
+.ts-cache { background: var(--line-strong); opacity: 0.55; }
+.ts-out { background: var(--accent); }
+
+.token-split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ts-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 3px;
+  vertical-align: 0;
+}
+
+.ledger-models {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ledger-model-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-model-row strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* =====================================================================
  *  Elements Series — Hand-Inked Periodic Table Strip & Optional Auto-Sync
  * ===================================================================== */
 .elements-section {

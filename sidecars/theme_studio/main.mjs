@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
 import { buildMascotSvgGroup, DEFAULT_PIXEL_A, DEFAULT_PIXEL_B } from './mascot.mjs';
 import { ELEMENT_SERIES, buildLivingElementThemeJson, getElementByKey } from './elements.mjs';
+import { readActivityStats } from './activity.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '../..');
@@ -1329,6 +1330,7 @@ app.api('/api/elements', () => jsonResponse(readElementsPayload()), 'GET');
 app.api('/api/elements/apply', data => handleElementsApply(data), 'POST');
 app.api('/api/agent-status', async data => jsonResponse(await readAgentStatus(data?.conversationId)), 'GET');
 app.api('/api/usage', async data => jsonResponse(await readUsage(data?.force === '1' || data?.force === true)), 'GET');
+app.api('/api/activity', data => jsonResponse(readActivityStats({ range: String(data?.range || 'today'), conversationId: String(data?.conversationId || '') })), 'GET');
 app.api('/api/prefs', () => jsonResponse(readPrefs()), 'GET');
 app.api('/api/prefs', data => jsonResponse(writePrefs(data)), 'POST');
 app.api('/api/mascot', () => jsonResponse(readMascotConfig()), 'GET');

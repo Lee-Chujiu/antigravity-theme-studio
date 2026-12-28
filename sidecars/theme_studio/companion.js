@@ -608,12 +608,13 @@
           }
         }
       } else if (wasRunning) {
-        // Agent just finished a turn -> jump up & celebrate!
+        // Agent just finished a turn -> jump up & celebrate + refresh step/token ledger!
         agentWorkPhase = 'coding';
         clearSpin();
         setMascotAnim('wave', 1375);
         FX.sound('success');
         say('这段活干完啦，来看看结果！', 2800);
+        loadActivity();
       }
     } catch {
       agentPollFailCount++;
@@ -1474,7 +1475,148 @@
       if (btn) btn.disabled = false;
     }
   }
-  if ($('btn-usage-refresh')) $('btn-usage-refresh').onclick = () => loadUsage(true);
+  if ($('btn-usage-refresh')) $('btn-usage-refresh').onclick = () => { loadUsage(true); loadActivity(); };
+
+  /* =====================================================================
+   *  LIVE STEPS & TOKEN LEDGER (/api/activity — local transcripts)
+   * ===================================================================== */
+  let activityRange = 'today';
+  let activityData = null;
+
+  function fmtTok(n) {
+    const v = Number(n) || 0;
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+    if (v >= 1e6) return (v >= 1e7 ? (v / 1e6).toFixed(1) : (v / 1e6).toFixed(2)) + 'M';
+    if (v >= 1e3) return (v >= 1e5 ? Math.round(v / 1e3) : (v / 1e3).toFixed(1)) + 'K';
+    return String(Math.round(v));
+  }
+
+  function buildSparklineSvg(data) {
+    const buckets = data?.buckets || [];
+    const n = buckets.length || 24;
+    const maxSteps = Math.max(1, ...buckets.map(b => b.steps || 0));
+    const W = 360, H = 26, gap = n > 14 ? 3 : 7;
+    const bw = (W - gap * (n - 1)) / n;
+    const bars = buckets.map((b, i) => {
+      const s = b.steps || 0;
+      const bh = s > 0 ? Math.max(3, Math.round((s / maxSteps) * (H - 3))) : 2;
+      const x = (i * (bw + gap)).toFixed(1);
+      const y = (H - bh).toFixed(1);
+      const isPeak = s > 0 && (s === maxSteps || (data.range === 'today' && i === data.currentHour) || (data.range === '7d' && i === n - 1));
+      const cls = s === 0 ? 'sp-bar is-empty' : isPeak ? 'sp-bar is-peak' : 'sp-bar';
+      return `<rect class="${cls}" x="${x}" y="${y}" width="${bw.toFixed(1)}" height="${bh}" rx="1.2" />`;
+    }).join('');
+
+    let labels = '';
+    if (data.range === '7d' && data.dayLabels?.length === n) {
+      labels = data.dayLabels.map((lbl, i) => {
+        const cx = (i * (bw + gap) + bw / 2).toFixed(1);
+        return `<text class="sp-lbl" x="${cx}" y="35" text-anchor="middle">${escapeHtml(lbl)}</text>`;
+      }).join('');
+    } else if (data.range === 'session') {
+      labels = `<text class="sp-lbl" x="0" y="35">开始</text><text class="sp-lbl" x="${W / 2}" y="35" text-anchor="middle">对话进程</text><text class="sp-lbl" x="${W}" y="35" text-anchor="end">最新</text>`;
+    } else {
+      labels = [0, 6, 12, 18, 23].map(h => {
+        const cx = (h * (bw + gap) + bw / 2).toFixed(1);
+        const anchor = h === 0 ? 'start' : h === 23 ? 'end' : 'middle';
+        return `<text class="sp-lbl" x="${cx}" y="35" text-anchor="${anchor}">${h === 23 ? '23时' : h + '时'}</text>`;
+      }).join('');
+    }
+    return `<svg class="spark-svg" viewBox="0 0 ${W} 37" aria-hidden="true">
+      <line class="sp-axis" x1="0" y1="${H + 0.5}" x2="${W}" y2="${H + 0.5}" />
+      ${bars}
+      ${labels}
+    </svg>`;
+  }
+
+  function renderActivity(data) {
+    activityData = data;
+    const metricsEl = $('ledger-metrics'), detailEl = $('ledger-detail');
+    if (!metricsEl) return;
+    if (!data) {
+      metricsEl.innerHTML = `<div class="ledger-cell"><div class="ledger-val">0<span class="ledger-unit">步</span></div><div class="ledger-sub">暂未读取到记录</div></div>`;
+      return;
+    }
+    const tok = data.tokens || { total: 0, input: 0, cacheRead: 0, output: 0, cacheHitRate: 0 };
+    const scopeLabel = data.range === '7d' ? '近 7 日节奏' : data.range === 'session' ? '本会话进程' : '今日 24 小时节奏';
+    const subCol1 = data.range === 'session'
+      ? `${data.toolCalls} 工具 · ${data.userTurns} 轮`
+      : `${data.toolCalls} 工具 · ${data.conversations} 会话`;
+    const subCol2 = `新入 ${fmtTok(tok.input)} · 出 ${fmtTok(tok.output)}`;
+    const subCol3 = tok.cacheRead > 0 ? `省读 ${fmtTok(tok.cacheRead)}` : (data.models?.[0]?.name || '无缓存记录');
+
+    metricsEl.innerHTML = `
+      <div class="ledger-cell" title="模型推理步数与工具调用次数">
+        <div class="ledger-val">${data.steps.toLocaleString()}<span class="ledger-unit">步</span></div>
+        <div class="ledger-sub">${escapeHtml(subCol1)}</div>
+      </div>
+      <div class="ledger-cell" title="总 Token = 新输入 + 缓存读取 + 生成输出">
+        <div class="ledger-val">${fmtTok(tok.total)}<span class="ledger-unit">tok</span></div>
+        <div class="ledger-sub">${escapeHtml(subCol2)}</div>
+      </div>
+      <div class="ledger-cell" title="上下文缓存命中率，命中越高越省额度">
+        <div class="ledger-val${tok.cacheHitRate >= 80 ? ' is-accent' : ''}">${tok.cacheHitRate}%<span class="ledger-unit">缓存</span></div>
+        <div class="ledger-sub">${escapeHtml(subCol3)}</div>
+      </div>`;
+
+    if (detailEl) {
+      const denom = Math.max(1, tok.total);
+      const pIn = Math.max(tok.input > 0 ? 2 : 0, (tok.input / denom) * 100);
+      const pOut = Math.max(tok.output > 0 ? 2 : 0, (tok.output / denom) * 100);
+      const pCache = Math.max(0, 100 - pIn - pOut);
+      const modelsHtml = (data.models || []).length
+        ? `<div class="ledger-models">${data.models.slice(0, 3).map(m =>
+            `<div class="ledger-model-row"><strong>${escapeHtml(m.name)}</strong><span>${m.steps} 步 · ${m.tools} 工具 · ${fmtTok(m.tokens)} tok</span></div>`
+          ).join('')}</div>`
+        : `<div class="muted-mini">当前时段暂无模型调用记录</div>`;
+
+      detailEl.innerHTML = `
+        <div class="spark-wrap">
+          <div class="spark-head"><span>${scopeLabel}</span><span>峰值 ${Math.max(0, ...(data.buckets || []).map(b => b.steps || 0))} 步</span></div>
+          ${buildSparklineSvg(data)}
+        </div>
+        <div class="token-split-bar" aria-hidden="true">
+          <div class="ts-in" style="width:${pIn.toFixed(1)}%"></div>
+          <div class="ts-cache" style="width:${pCache.toFixed(1)}%"></div>
+          <div class="ts-out" style="width:${pOut.toFixed(1)}%"></div>
+        </div>
+        <div class="token-split-legend">
+          <span><i class="ts-dot ts-in"></i>新输入 ${fmtTok(tok.input)}</span>
+          <span><i class="ts-dot ts-cache"></i>缓存 ${fmtTok(tok.cacheRead)}</span>
+          <span><i class="ts-dot ts-out"></i>输出 ${fmtTok(tok.output)}</span>
+        </div>
+        ${modelsHtml}`;
+    }
+  }
+
+  async function loadActivity() {
+    try {
+      const convId = window.sidecar?.conversationId || '';
+      const qs = `?range=${encodeURIComponent(activityRange)}${convId ? '&conversationId=' + encodeURIComponent(convId) : ''}`;
+      const data = await api('/api/activity' + qs);
+      renderActivity(data);
+    } catch {}
+  }
+
+  $('ledger-range-tabs')?.querySelectorAll('[data-act-range]').forEach(btn => {
+    btn.onclick = () => {
+      activityRange = btn.dataset.actRange;
+      $('ledger-range-tabs').querySelectorAll('[data-act-range]').forEach(b => b.classList.toggle('active', b === btn));
+      FX.sound('select');
+      loadActivity();
+    };
+  });
+
+  if ($('btn-ledger-detail')) {
+    $('btn-ledger-detail').onclick = () => {
+      const box = $('ledger-detail');
+      if (!box) return;
+      box.hidden = !box.hidden;
+      $('btn-ledger-detail').setAttribute('aria-expanded', String(!box.hidden));
+      $('btn-ledger-detail').textContent = box.hidden ? '展开明细' : '收起明细';
+      FX.sound('select');
+    };
+  }
 
   /* ---------- Event Bus Sync ---------- */
   bus.addEventListener('state-ready', e => {
@@ -1544,7 +1686,9 @@
     renderDust();
     loadElements();
     loadUsage(false);
+    loadActivity();
     setInterval(() => loadUsage(false), 5 * 60 * 1000);
+    setInterval(() => { if (!document.hidden) loadActivity(); }, 30 * 1000);
     pollAgentStatus();
     setInterval(pollAgentStatus, 2600);
   }
