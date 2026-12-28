@@ -1,4 +1,4 @@
-# Antigravity Theme Studio v2.6 — Warm-Paper 4K Studio & Busy Desk Fox Squad
+# Antigravity Theme Studio v2.7 — Warm-Paper 4K Studio & Floating Desktop Fox
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -40,6 +40,14 @@ An open-source **Google Antigravity** all-in-one customization plugin crafted in
                                         │   4K Home Wallpaper + Calm Chat Layer    │
                                         └──────────────────────────────────────────┘
 ```
+
+---
+
+## What's New in v2.7: Transparent Always-On-Top Windows Floating Desk Fox + Mini Studio
+
+- **Zero-Dependency Native Floating Pet**: Click **`悬浮窗`** in the side panel header (or run `scripts/launch-float-fox.vbs` / the optional Desktop shortcut via `scripts/create-float-shortcut.ps1`) to summon a transparent, frameless, always-on-top hand-inked Desk Fox right onto your Windows desktop — freely draggable with persisted screen coordinates.
+- **Live Agent Mirroring Even When Sidebar Is Closed**: Mirrors live coding/reading poses, spawns Mini Subagent Foxes with mini laptops, launches stepped paper airplanes on messages, puts on a striped sleeping nightcap with warm cocoa when quota drops `≤ 5%`, and syncs all 6 whole-squad costumes in real time.
+- **Click-to-Expand Mini Theme Studio**: Left-click the floating fox to pop open a warm-paper Mini Studio right beside it — 1-click 4K wallpaper switcher (all 13 live thumbnails), 1-click shuffle, whole-squad costumes, live steps/tokens/quota telemetry, plus system tray & right-click menu.
 
 ---
 

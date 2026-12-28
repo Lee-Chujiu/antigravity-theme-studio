@@ -1,0 +1,193 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ELEMENT_SERIES, buildLivingElementThemeJson, getElementByKey } from '../sidecars/theme_studio/elements.mjs';
+import { buildMascotSvgGroup, DEFAULT_PIXEL_A, DEFAULT_PIXEL_B } from '../sidecars/theme_studio/mascot.mjs';
+import { readActivityStats } from '../sidecars/theme_studio/activity.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = resolve(HERE, '..');
+const THEMES_DIR = join(PLUGIN_ROOT, 'themes');
+const ASSETS_DIR = join(PLUGIN_ROOT, 'assets');
+const GALLERY_MANIFEST = join(ASSETS_DIR, 'wallpapers.json');
+const RUNTIME_DIR = join(PLUGIN_ROOT, '.runtime');
+const PREFS_FILE = join(RUNTIME_DIR, 'prefs.json');
+const MASCOT_FILE = join(RUNTIME_DIR, 'mascot.json');
+const MODEL_STATE_FILE = join(RUNTIME_DIR, 'model-state.json');
+const USAGE_CACHE_FILE = join(RUNTIME_DIR, 'usage-cache.json');
+
+mkdirSync(RUNTIME_DIR, { recursive: true });
+
+function readJson(p, fallback) {
+  try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return fallback; }
+}
+
+function writeAtomic(filePath, content) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmp, content, 'utf8');
+  renameSync(tmp, filePath);
+}
+
+function readGallery() {
+  const raw = readJson(GALLERY_MANIFEST, []);
+  return Array.isArray(raw) ? raw : (raw.wallpapers || raw.items || []);
+}
+
+function readMascot() {
+  const saved = readJson(MASCOT_FILE, {});
+  return {
+    preset: saved.preset || 'doodle',
+    name: saved.name || '小奇点',
+    motionMode: saved.motionMode || 'action',
+    showInMainWindow: saved.showInMainWindow !== false,
+    position: saved.position || 'bottom-left',
+    scale: Number(saved.scale) || 1,
+    paperGrain: saved.paperGrain || 'soft',
+    pixelFrameA: Array.isArray(saved.pixelFrameA) && saved.pixelFrameA.length === 12 ? saved.pixelFrameA : DEFAULT_PIXEL_A,
+    pixelFrameB: Array.isArray(saved.pixelFrameB) && saved.pixelFrameB.length === 12 ? saved.pixelFrameB : DEFAULT_PIXEL_B,
+    customImageRel: saved.customImageRel || ''
+  };
+}
+
+function buildChatColSvg(theme) {
+  const s = theme.seeds || {};
+  const primary = s.primary || '#DE7356';
+  const accent = s.link || '#E5A27C';
+  const bg = s.background || '#262521';
+  const fg = s.foreground || '#EEE9DD';
+  const mascot = readMascot();
+  const group = mascot.showInMainWindow
+    ? buildMascotSvgGroup({ mascot, primary, accent, bg, fg, canvasWidth: 960, canvasHeight: 900, customImageDataUrl: '' })
+    : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" width="960" height="900" preserveAspectRatio="xMidYMax slice">
+  <g opacity="0.22">
+    <path d="M24 868 Q 220 864 460 868 T 936 865" fill="none" stroke="${primary}" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+  ${group}
+</svg>\n`;
+}
+
+function applyWallpaper(wallpaperId, surface = 'both', syncPalette = true) {
+  const gallery = readGallery();
+  const wp = gallery.find(w => w.id === wallpaperId);
+  if (!wp) throw new Error(`未找到壁纸: ${wallpaperId}`);
+
+  const targets = [
+    ['dark', join(THEMES_DIR, '00-diy-studio.json')],
+    ['light', join(THEMES_DIR, '00b-diy-studio-light.json')]
+  ];
+  for (const [lockedMode, filePath] of targets) {
+    if (!existsSync(filePath)) continue;
+    const theme = readJson(filePath, {});
+    theme.mode = lockedMode;
+    theme.wallpapers = theme.wallpapers || {};
+    if (syncPalette && wp.palette && wp.palette.mode === lockedMode) {
+      theme.seeds = { ...(theme.seeds || {}), ...(wp.palette.seeds || {}) };
+      if (wp.palette.syntax) theme.syntax = { ...(theme.syntax || {}), ...wp.palette.syntax };
+    }
+    if (surface === 'both') {
+      theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+      theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: lockedMode === 'light' ? 0.22 : 0.28 };
+      const colRel = `assets/chatcol-${theme.id || 'diy-studio'}.svg`;
+      writeAtomic(join(PLUGIN_ROOT, colRel), buildChatColSvg(theme));
+      theme.wallpapers.chatColumn = { src: colRel, rendering: 'auto', opacity: 0.92 };
+    } else if (surface === 'home-4k') {
+      theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: lockedMode === 'light' ? 0.92 : 0.96 };
+    } else if (surface === 'chat') {
+      theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: lockedMode === 'light' ? 0.22 : 0.28 };
+    }
+    writeAtomic(filePath, JSON.stringify(theme, null, 2) + '\n');
+  }
+  return { ok: true, id: wp.id, title: wp.title, category: wp.category || '' };
+}
+
+function applyElement(elementKey) {
+  const elem = getElementByKey(elementKey);
+  const hasWp = existsSync(join(PLUGIN_ROOT, elem.wallpaperSrc));
+  for (const [mode, fileName] of [['dark', '00-diy-studio.json'], ['light', '00b-diy-studio-light.json']]) {
+    const json = buildLivingElementThemeJson(elem, mode, hasWp);
+    writeAtomic(join(THEMES_DIR, fileName), JSON.stringify(json, null, 2) + '\n');
+  }
+  const prefs = readJson(PREFS_FILE, {});
+  writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, activeElement: elem.key, lastAutoElement: elem.key }, null, 2) + '\n');
+  return { ok: true, key: elem.key, number: elem.number, symbol: elem.symbol, cnName: elem.cnName };
+}
+
+function setPref(key, rawVal) {
+  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement']);
+  if (!allowed.has(key)) throw new Error(`不支持的偏好项: ${key}`);
+  const prefs = readJson(PREFS_FILE, {});
+  let val = rawVal;
+  if (rawVal === 'true') val = true;
+  else if (rawVal === 'false') val = false;
+  writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, [key]: val }, null, 2) + '\n');
+  return { ok: true, key, value: val };
+}
+
+function shuffleWallpaper() {
+  const gallery = readGallery();
+  if (!gallery.length) throw new Error('壁纸库为空');
+  const darkTheme = readJson(join(THEMES_DIR, '00-diy-studio.json'), {});
+  const curSrc = darkTheme.wallpapers?.home?.src || '';
+  const pool = gallery.filter(w => w.src !== curSrc);
+  const pick = (pool.length ? pool : gallery)[Math.floor(Math.random() * (pool.length ? pool.length : gallery.length))];
+  return applyWallpaper(pick.id, 'both', true);
+}
+
+function getState() {
+  const prefs = readJson(PREFS_FILE, {});
+  const modelState = readJson(MODEL_STATE_FILE, {});
+  const usage = readJson(USAGE_CACHE_FILE, null);
+  const darkTheme = readJson(join(THEMES_DIR, '00-diy-studio.json'), {});
+  const curHomeSrc = darkTheme.wallpapers?.home?.src || '';
+  const gallery = readGallery().map(w => ({
+    id: w.id,
+    title: w.title,
+    category: w.category || '',
+    src: w.src,
+    active: w.src === curHomeSrc,
+    thumbPath: w.thumb ? join(PLUGIN_ROOT, w.thumb) : join(PLUGIN_ROOT, w.src)
+  }));
+  let activity = null;
+  try {
+    const act = readActivityStats({ range: 'today' });
+    activity = act ? {
+      steps: Number(act.steps) || 0,
+      totalTokens: Number(act.tokens?.total) || 0,
+      freshTokens: (Number(act.tokens?.input) || 0) + (Number(act.tokens?.output) || 0),
+      cacheHitPct: Number(act.tokens?.cacheHitRate) || 0
+    } : null;
+  } catch {}
+  return {
+    ok: true,
+    pluginRoot: PLUGIN_ROOT,
+    prefs: {
+      studioPaper: prefs.studioPaper === 'light' ? 'light' : 'dark',
+      foxCostume: prefs.foxCostume || 'none',
+      autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
+      activeElement: prefs.lastAutoElement || prefs.activeElement || 'atelier',
+      stardust: Number(prefs.stardust) || 0
+    },
+    modelState,
+    usage,
+    activity,
+    gallery,
+    elements: ELEMENT_SERIES.map(e => ({ key: e.key, number: e.number, symbol: e.symbol, cnName: e.cnName }))
+  };
+}
+
+try {
+  const [, , cmd, ...args] = process.argv;
+  let out;
+  if (cmd === 'state') out = getState();
+  else if (cmd === 'apply-wp') out = applyWallpaper(args[0], args[1] || 'both', args[2] !== 'false');
+  else if (cmd === 'shuffle') out = shuffleWallpaper();
+  else if (cmd === 'apply-element') out = applyElement(args[0]);
+  else if (cmd === 'set-pref') out = setPref(args[0], args[1]);
+  else throw new Error(`未知命令: ${cmd || '(empty)'}`);
+  process.stdout.write(JSON.stringify(out));
+} catch (err) {
+  process.stderr.write(String(err?.message || err) + '\n');
+  process.exit(1);
+}

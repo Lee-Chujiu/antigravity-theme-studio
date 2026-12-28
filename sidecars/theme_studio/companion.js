@@ -708,6 +708,20 @@
     }
   }
 
+  if ($('btn-launch-float')) {
+    $('btn-launch-float').onclick = async () => {
+      try {
+        await api('/api/float/launch', {});
+        FX.sound('hop');
+        setMascotAnim('wave', 1375);
+        say('我跳到你桌面上啦！拖动我摆位置，点我开迷你工坊。', 3200);
+        toast('已唤出桌面透明悬浮小墨狐（可拖动，左键开迷你工坊，右键可退出）');
+      } catch (err) {
+        toast(err.message || '启动桌面悬浮窗失败', true);
+      }
+    };
+  }
+
   if ($('btn-fox-costume')) {
     $('btn-fox-costume').onclick = () => {
       const idx = COSTUMES.findIndex(c => c.key === currentCostume);

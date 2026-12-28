@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import {
   copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync
 } from 'node:fs';
@@ -22,6 +22,7 @@ const PREFS_FILE = join(RUNTIME_DIR, 'prefs.json');
 const MASCOT_FILE = join(RUNTIME_DIR, 'mascot.json');
 const SECRETS_FILE = join(RUNTIME_DIR, 'secrets.json');
 const MODEL_STATE_FILE = join(RUNTIME_DIR, 'model-state.json');
+const USAGE_CACHE_FILE = join(RUNTIME_DIR, 'usage-cache.json');
 
 mkdirSync(THEMES_DIR, { recursive: true });
 mkdirSync(WALLPAPERS_DIR, { recursive: true });
@@ -633,6 +634,7 @@ async function readUsage(force) {
         }))
     })).filter(gr => gr.buckets.length);
     usageCache = { installed: true, available: groups.length > 0, groups, updatedAt: Date.now() };
+    try { writeAtomic(USAGE_CACHE_FILE, JSON.stringify(usageCache)); } catch {}
     return usageCache;
   })();
   try { return await usageInflight; } finally { usageInflight = null; }
@@ -1355,6 +1357,26 @@ async function readAgentStatus(conversationId) {
   }
 }
 
+function launchFloatingFox(createShortcut = false) {
+  if (process.platform !== 'win32') {
+    return jsonResponse({ error: '透明桌面悬浮小墨狐目前仅支持 Windows，macOS / Linux 请使用右侧工坊面板' }, 400);
+  }
+  const vbs = join(PLUGIN_ROOT, 'scripts', 'launch-float-fox.vbs');
+  if (!existsSync(vbs)) return jsonResponse({ error: '未找到悬浮窗启动脚本' }, 404);
+  if (createShortcut) {
+    const sc = join(PLUGIN_ROOT, 'scripts', 'create-float-shortcut.ps1');
+    if (existsSync(sc)) {
+      spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', sc], {
+        detached: true, stdio: 'ignore', windowsHide: true
+      }).unref();
+    }
+  }
+  spawn('wscript.exe', ['//nologo', vbs], {
+    detached: true, stdio: 'ignore', windowsHide: true
+  }).unref();
+  return jsonResponse({ ok: true });
+}
+
 const app = new SidecarApp();
 app.page('/', staticFile('./index.html'));
 app.api('/styles.css', staticFile('./styles.css'), 'GET');
@@ -1383,5 +1405,6 @@ app.api('/api/gallery/add', data => addGalleryWallpaper(data), 'POST');
 app.api('/api/gallery/story', data => updateGalleryStory(data), 'POST');
 app.api('/api/gallery/delete', data => deleteGalleryWallpaper(data), 'POST');
 app.api('/api/gallery/create-theme', data => createThemeFromGallery(data), 'POST');
+app.api('/api/float/launch', data => launchFloatingFox(Boolean(data?.createShortcut)), 'POST');
 
 await app.run();
