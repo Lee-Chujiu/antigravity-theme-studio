@@ -59,28 +59,49 @@
 
   function applyStudioLiveColors(seeds) {
     if (!seeds) return;
-    const root = document.documentElement.style;
-    if (seeds.background) root.setProperty('--studio-bg', seeds.background);
-    if (seeds.card) root.setProperty('--studio-surface', seeds.card);
-    if (seeds.foreground) root.setProperty('--studio-fg', seeds.foreground);
-    if (seeds.primary) root.setProperty('--studio-accent', seeds.primary);
-    if (seeds.primaryForeground) root.setProperty('--studio-accent-fg', seeds.primaryForeground);
-    if (seeds.link) root.setProperty('--studio-accent2', seeds.link);
+    // Keep emitting color events for Mascot painter preview without overriding the warm paper editorial palette
     window.StudioEmit?.('theme-colors', seeds);
   }
 
+  function isLightModeActive() {
+    if (document.body.classList.contains('vscode-light')) return true;
+    if (document.body.classList.contains('vscode-dark')) return false;
+    if (document.documentElement.dataset.paper === 'light') return true;
+    if (document.documentElement.dataset.paper === 'dark') return false;
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+  }
+
+  function syncPaperToggleLabel() {
+    const btn = $('btn-paper-mode');
+    if (btn) btn.textContent = isLightModeActive() ? '浅色纸' : '深色纸';
+  }
+
+  let userToggledPaper = false;
   function setPaperMode(paper) {
     const isLight = paper === 'light';
     document.documentElement.dataset.paper = isLight ? 'light' : 'dark';
-    $('btn-paper-mode').textContent = isLight ? '☀️ 宣纸浅' : '🌓 暖炭纸';
-    const preset = isLight ? PALETTE_PRESETS[1].seeds : PALETTE_PRESETS[0].seeds;
-    applyStudioLiveColors(preset);
+    document.body.classList.toggle('vscode-light', isLight);
+    document.body.classList.toggle('vscode-dark', !isLight);
+    syncPaperToggleLabel();
+    window.StudioEmit?.('theme-colors', {});
   }
+
   $('btn-paper-mode').onclick = () => {
-    const next = document.documentElement.dataset.paper === 'light' ? 'dark' : 'light';
+    userToggledPaper = true;
+    const next = isLightModeActive() ? 'dark' : 'light';
     setPaperMode(next);
     api('/api/prefs', { studioPaper: next }).catch(() => {});
   };
+
+  // Auto-follow host theme-change luminance when host doesn't directly toggle vscode-light/vscode-dark
+  window.addEventListener('message', event => {
+    if (userToggledPaper || event.data?.type !== 'theme-change') return;
+    const bg = event.data?.payload?.cssVariables?.['--background'];
+    if (typeof bg === 'string' && /^#[0-9a-fA-F]{6}$/.test(bg.trim())) {
+      setPaperMode(hexLum(bg.trim()) > 0.45 ? 'light' : 'dark');
+    }
+  });
+  syncPaperToggleLabel();
 
   function flashEl(el) {
     if (!el) return;
@@ -98,7 +119,7 @@
     flashEl(el);
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
-    const kind = isErr ? 'error' : String(msg).startsWith('✓') ? 'success' : 'info';
+    const kind = isErr ? 'error' : String(msg).startsWith('已') ? 'success' : 'info';
     window.StudioEmit?.('toast', { kind, msg });
   }
   window.StudioToast = showToast;
@@ -128,7 +149,7 @@
     $('contrast-text').textContent = `正文：${rText.toFixed(1)}:1`;
     $('contrast-btn').textContent = `按钮：${rBtn.toFixed(1)}:1`;
     const badge = $('wcag-badge');
-    badge.textContent = (rText >= 4.5 && rBtn >= 4.5) ? 'WCAG AA ✓' : '对比度偏低';
+    badge.textContent = (rText >= 4.5 && rBtn >= 4.5) ? 'WCAG AA 通过' : '对比度偏低';
     badge.className = (rText >= 4.5 && rBtn >= 4.5) ? 'badge' : 'badge warn';
   }
 
@@ -218,9 +239,9 @@
       const isChat = chatSrc === w.src;
       const hasActive = is4kHome || isSvgHome || isChat;
       const badges = [];
-      if (is4kHome) badges.push('<span class="wp-active-badge">✓ 4K 主页</span>');
-      if (isSvgHome) badges.push('<span class="wp-active-badge svg-badge">✓ 动态主页</span>');
-      if (isChat) badges.push('<span class="wp-active-badge chat-badge">✓ 聊天底图</span>');
+      if (is4kHome) badges.push('<span class="wp-active-badge">4K 主页</span>');
+      if (isSvgHome) badges.push('<span class="wp-active-badge svg-badge">动态主页</span>');
+      if (isChat) badges.push('<span class="wp-active-badge chat-badge">聊天底图</span>');
       return `<button type="button" class="wp-card${sel ? ' selected' : ''}${hasActive ? ' has-active' : ''}" data-wp="${w.id}">
         <div class="wp-thumb-wrap">
           <img src="${w.thumbDataUrl}" alt="${w.title}" loading="lazy" />
@@ -252,24 +273,30 @@
       $('dock-title').textContent = selected.title;
       $('dock-meta').textContent = `${selected.resolution || '3840×2160'} · ${selected.sizeKB} KiB`;
       $('dock-color-dot').style.background = selected.palette?.seeds?.primary || 'var(--accent)';
-      $('dock-story-preview').textContent = selected.story?.location ? `📍 ${selected.story.location} — ${selected.story.blurb || ''}` : '';
+      $('dock-story-preview').textContent = selected.story?.location ? `${selected.story.location} — ${selected.story.blurb || ''}` : '';
       $('btn-delete-wp').hidden = !selected.custom;
 
       const is4kHome = homeSrc === selected.src;
       const isSvgHome = Boolean(selected.animatedSvg && homeSrc === selected.animatedSvg);
       const isChat = chatSrc === selected.src;
 
+      const setBtnLabel = (btn, text) => {
+        const sp = btn.querySelector('.btn-label');
+        if (sp) sp.textContent = text;
+        else btn.textContent = text;
+      };
+
       const b4k = $('btn-apply-4k');
       b4k.classList.toggle('is-applied', is4kHome);
-      b4k.textContent = is4kHome ? '✓ 当前 4K 主页' : '⚡ 设为 4K 超清主页';
+      setBtnLabel(b4k, is4kHome ? '当前 4K 主页' : '设为 4K 主页');
 
       const bSvg = $('btn-apply-svg');
       bSvg.classList.toggle('is-applied', isSvgHome);
-      bSvg.textContent = isSvgHome ? '✓ 当前动态主页' : '✨ 设为手绘动态主页';
+      setBtnLabel(bSvg, isSvgHome ? '当前动态主页' : '动态主页');
 
       const bChat = $('btn-apply-chat');
       bChat.classList.toggle('is-applied', isChat);
-      bChat.textContent = isChat ? '✓ 当前聊天底图' : '💬 设为聊天底图';
+      setBtnLabel(bChat, isChat ? '当前聊天底图' : '聊天底图');
     } else {
       dock.hidden = true;
     }
@@ -304,7 +331,7 @@
       $('story-editor').hidden = true;
       renderGallery();
       window.StudioEmit?.('state-ready', state);
-      showToast('✓ 壁纸故事已更新，点吉祥物左上角即可预览！');
+      showToast('已更新壁纸故事，回驾驶舱点右上角即可查看');
     } catch (err) { showToast(err.message, true); }
   };
 
@@ -338,14 +365,14 @@
       if (activeThemeId === themeId) await selectTheme(themeId);
 
       const pill = $('live-sync-pill');
-      pill.textContent = '✓ 已写入生效';
+      pill.textContent = '已写入生效';
       pill.classList.add('applied');
       setTimeout(() => { pill.textContent = '已同步预览'; pill.classList.remove('applied'); }, 3200);
       flashEl(clickedBtn);
       flashEl($('target-status'));
 
       const label = state.themes.find(t => t.id === themeId)?.label || themeId;
-      showToast(`✓ 已把「${wp.title}」写入「${label}」！去 Preset 重选一次主窗口即生效。`);
+      showToast(`已将「${wp.title}」写入「${label}」，在 Preset 重选一次即生效`);
     } catch (err) {
       showToast(err.message, true);
     } finally {
@@ -375,7 +402,7 @@
       state = res.state;
       renderGallery();
       renderThemeList();
-      showToast(`✓ 已将「${t.label}」聊天背景恢复为手绘简底 + 你的吉祥物！`);
+      showToast(`已将「${t.label}」聊天背景改回手绘简底`);
     } catch (err) { showToast(err.message, true); }
     finally { btn.disabled = false; }
   };
@@ -390,7 +417,7 @@
       renderGallery();
       renderThemeList();
       window.StudioEmit?.('state-ready', state);
-      showToast(`✓ 已创建独立 4K 主题「${res.label}」！`);
+      showToast(`已创建独立主题「${res.label}」`);
     } catch (err) { showToast(err.message, true); }
     finally { btn.disabled = false; }
   };
@@ -560,7 +587,7 @@
       });
       state = res.state; selectedWpId = res.id; activeCategory = '全部';
       renderGallery(); window.StudioEmit?.('state-ready', state);
-      showToast(`✓ 已把「${baseTitle}」收入 4K 壁纸库！`);
+      showToast(`已将「${baseTitle}」收入 4K 壁纸库`);
     } catch (err) { showToast(err.message, true); }
   });
 
@@ -606,7 +633,7 @@
     try {
       const res = await api('/api/theme/clone', { sourceId: activeThemeId, newId: `${activeThemeId}-v${suffix}`, newLabel: `${$('input-label').value.trim()} DIY ${suffix}` });
       state = res.state; renderGallery(); await selectTheme(res.id); window.StudioEmit?.('state-ready', state);
-      showToast('✓ 已复制出新主题');
+      showToast('已复制出新主题');
     } catch (err) { showToast(err.message, true); }
   };
   $('btn-delete').onclick = async () => {
@@ -635,7 +662,7 @@
         keepChatColumn: $('check-chatcol').checked, regenerateChatAuto: chatMode === 'auto-orbital' && isNew
       });
       state = res.state; renderGallery(); await selectTheme(res.id); window.StudioEmit?.('state-ready', state);
-      showToast(`✓ 已保存「${label}」！去 Preset 点选即可应用。`);
+      showToast(`已保存「${label}」，去 Preset 重选即可应用`);
     } catch (err) { showToast(err.message, true); }
     finally { btn.disabled = false; }
   };
@@ -645,8 +672,12 @@
     try {
       const [st, prefs] = await Promise.all([api('/api/state'), api('/api/prefs').catch(() => ({}))]);
       state = st;
-      if (prefs.studioPaper === 'light') setPaperMode('light');
-      else setPaperMode('dark');
+      // Respect host vscode-light / vscode-dark first; fall back to saved preference only if neither class is set
+      if (!document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-dark')) {
+        if (prefs.studioPaper === 'light' || prefs.studioPaper === 'dark') setPaperMode(prefs.studioPaper);
+      } else {
+        syncPaperToggleLabel();
+      }
       if (state.gallery.length) selectedWpId = state.gallery[0].id;
       renderGallery();
       if (state.themes.length) await selectTheme(state.themes[0].id);

@@ -1,53 +1,1020 @@
 <!doctype html>
-<html lang="zh-CN" data-paper="dark">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>手绘 4K 主题工坊</title>
+  <title>主题工坊</title>
   <link rel="stylesheet" href="/styles.css" />
   <script src="/preload.js"></script>
 </head>
 <body>
-  <div id="accent-beam" class="accent-beam"></div>
+  <div id="accent-beam" class="accent-beam" aria-hidden="true"></div>
   <main class="studio">
     <header class="top-bar">
       <div class="brand-row">
-        <div>
-          <h1>手绘 4K 主题工坊</h1>
-          <p class="subtitle">暖纸手绘 · 聚焦壁纸故事 · 自由吉祥物 · 双模聊天</p>
+        <div class="brand-text">
+          <h1>主题工坊</h1>
+          <p class="subtitle">暖纸排版、壁纸配色与手绘伙伴</p>
         </div>
-        <button id="btn-paper-mode" class="btn btn-ghost btn-xs" type="button" title="切换工坊暖炭深/宣纸浅">🌓 暖炭纸</button>
+        <button id="btn-paper-mode" class="btn-tertiary muted-link" type="button" title="切换浅纸或深纸底色">深色纸</button>
       </div>
-      <div class="tab-switch">
-        <button id="tab-cockpit" class="tab-btn active" type="button">🚀 驾驶舱</button>
-        <button id="tab-gallery" class="tab-btn" type="button">🖼️ 4K库</button>
-        <button id="tab-mascot" class="tab-btn" type="button">🐾 吉祥物</button>
-        <button id="tab-editor" class="tab-btn" type="button">🎨 主题</button>
-      </div>
+
+      <nav class="tab-switch" aria-label="工坊分页">
+        <!-- 驾驶舱 = 小纸飞机 (3 帧重绘) -->
+        <button id="tab-cockpit" class="tab-btn active" type="button">
+          <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="f f0">
+              <path class="spot" d="M 4.4 12.2 L 20.6 5.2 L 12.5 14.7 Z" />
+              <path class="ink" d="M 3.2 11.4 Q 11.5 7.4 20.2 4.3 Q 18.0 12.2 15.2 19.6 Q 12.6 16.5 10.6 14.3 L 3.7 11.8" stroke-width="1.8" />
+              <path class="ink" d="M 19.6 4.8 Q 14.6 10.1 10.7 14.1 L 10.3 18.6 Q 11.9 16.9 12.9 15.7" stroke-width="1.7" />
+            </g>
+            <g class="f f1">
+              <path class="spot" d="M 4.9 11.5 L 21.1 4.8 L 13.0 14.2 Z" />
+              <path class="ink" d="M 3.7 10.7 Q 12.1 6.7 20.6 3.9 Q 18.5 11.9 15.8 19.0 Q 13.1 16.0 11.1 13.9 L 4.1 11.2" stroke-width="1.9" />
+              <path class="ink" d="M 20.1 4.4 Q 15.0 9.6 11.2 13.7 L 10.8 18.1 Q 12.5 16.4 13.4 15.2" stroke-width="1.75" />
+            </g>
+            <g class="f f2">
+              <path class="spot" d="M 3.9 12.8 L 20.1 5.9 L 12.0 15.3 Z" />
+              <path class="ink" d="M 2.8 11.9 Q 11.0 8.1 19.8 5.0 Q 17.5 12.8 14.8 20.0 Q 12.2 17.1 10.2 14.9 L 3.3 12.3" stroke-width="1.75" />
+              <path class="ink" d="M 19.2 5.4 Q 14.2 10.7 10.3 14.7 L 9.9 19.1 Q 11.4 17.4 12.4 16.2" stroke-width="1.85" />
+            </g>
+          </svg>
+          <span>驾驶舱</span>
+          <svg class="tab-underline anim-frames ico-3" viewBox="0 0 64 7" preserveAspectRatio="none" aria-hidden="true">
+            <g class="f f0"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M 2 4.4 Q 20 2.1 39 4.2 T 62 3.3" /></g>
+            <g class="f f1"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M 2.6 3.7 Q 22 5.2 41 3.1 T 61.4 4.1" /></g>
+            <g class="f f2"><path fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" d="M 1.8 4.8 Q 18 2.8 36 4.7 T 62.2 2.9" /></g>
+          </svg>
+        </button>
+
+        <!-- 壁纸库 = 叠着的画片 (3 帧重绘) -->
+        <button id="tab-gallery" class="tab-btn" type="button">
+          <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="f f0">
+              <path class="spot" d="M 7.8 15.4 Q 11.4 11.3 14.5 13.7 Q 16.7 12.1 18.8 15.6 L 7.8 15.7 Z" />
+              <path class="ink" d="M 4.1 8.4 L 3.4 16.2 Q 3.3 17.5 4.8 17.6 L 7.1 17.8" stroke-width="1.7" />
+              <path class="ink" d="M 4.2 8.2 Q 10.2 6.8 15.8 6.4 L 16.1 8.3" stroke-width="1.7" />
+              <path class="ink" d="M 7.1 9.1 Q 13.6 8.6 20.1 9.2 L 19.6 18.7 Q 13.2 19.3 6.8 18.6 L 7.2 8.7" stroke-width="1.85" />
+              <path class="ink" d="M 7.5 16.0 Q 11.0 12.1 13.6 14.6 Q 15.8 12.6 19.2 15.8" stroke-width="1.65" />
+            </g>
+            <g class="f f1">
+              <path class="spot" d="M 8.3 14.9 Q 11.9 10.9 14.9 13.3 Q 17.2 11.8 19.2 15.1 L 8.2 15.2 Z" />
+              <path class="ink" d="M 3.7 8.9 L 3.1 16.6 Q 3.1 17.9 4.5 18.0 L 6.8 18.1" stroke-width="1.75" />
+              <path class="ink" d="M 3.9 8.6 Q 9.9 7.2 15.4 6.8 L 15.7 8.7" stroke-width="1.65" />
+              <path class="ink" d="M 7.5 8.7 Q 14.0 8.2 20.5 8.9 L 19.9 18.3 Q 13.5 18.8 7.2 18.2 L 7.6 8.3" stroke-width="1.9" />
+              <path class="ink" d="M 7.9 15.5 Q 11.5 11.7 14.0 14.2 Q 16.2 12.3 19.6 15.4" stroke-width="1.7" />
+            </g>
+            <g class="f f2">
+              <path class="spot" d="M 7.4 15.9 Q 11.0 11.8 14.0 14.1 Q 16.3 12.5 18.4 16.0 L 7.4 16.1 Z" />
+              <path class="ink" d="M 4.5 8.0 L 3.9 15.8 Q 3.8 17.1 5.2 17.2 L 7.5 17.4" stroke-width="1.8" />
+              <path class="ink" d="M 4.6 7.8 Q 10.6 6.4 16.2 6.1 L 16.4 8.0" stroke-width="1.7" />
+              <path class="ink" d="M 6.7 9.5 Q 13.2 9.1 19.7 9.6 L 19.2 19.1 Q 12.8 19.6 6.5 19.0 L 6.8 9.1" stroke-width="1.75" />
+              <path class="ink" d="M 7.1 16.4 Q 10.7 12.6 13.2 15.0 Q 15.4 13.0 18.9 16.2" stroke-width="1.75" />
+            </g>
+          </svg>
+          <span>壁纸库</span>
+          <svg class="tab-underline anim-frames ico-3" viewBox="0 0 64 7" preserveAspectRatio="none" aria-hidden="true">
+            <g class="f f0"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M 2 4.2 Q 22 2.4 40 4.5 T 62 3.4" /></g>
+            <g class="f f1"><path fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" d="M 2.5 3.6 Q 20 5.1 39 3.0 T 61.5 4.2" /></g>
+            <g class="f f2"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M 1.9 4.7 Q 23 2.7 42 4.8 T 62.1 3.0" /></g>
+          </svg>
+        </button>
+
+        <!-- 吉祥物 = 小墨点 (3 帧重绘) -->
+        <button id="tab-mascot" class="tab-btn" type="button">
+          <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="f f0">
+              <path class="spot" d="M 8.2 14.3 Q 7.1 8.6 12.9 7.8 Q 18.2 8.2 17.5 14.5 Q 16.6 18.2 12.8 18.0 Q 8.9 18.0 8.2 14.3 Z" />
+              <path class="ink" d="M 7.1 13.6 Q 6.2 7.8 12.0 7.0 Q 17.1 7.3 16.6 13.7 Q 15.8 17.2 11.9 17.1 Q 8.0 17.1 7.1 13.2" stroke-width="1.8" />
+              <path class="ink" d="M 9.8 17.2 L 9.2 20.5 M 14.1 17.1 L 14.9 20.4" stroke-width="1.65" />
+            </g>
+            <g class="f f1">
+              <path class="spot" d="M 8.6 13.8 Q 7.5 8.1 13.3 7.3 Q 18.6 7.8 17.9 14.0 Q 17.0 17.7 13.1 17.5 Q 9.2 17.6 8.6 13.8 Z" />
+              <path class="ink" d="M 7.5 13.1 Q 6.7 7.3 12.4 6.6 Q 17.6 6.9 17.0 13.2 Q 16.2 16.7 12.2 16.7 Q 8.3 16.6 7.5 12.7" stroke-width="1.9" />
+              <path class="ink" d="M 10.1 16.8 L 9.7 20.2 M 14.4 16.7 L 15.3 20.1" stroke-width="1.7" />
+            </g>
+            <g class="f f2">
+              <path class="spot" d="M 7.8 14.8 Q 6.8 9.2 12.5 8.3 Q 17.8 8.7 17.1 14.9 Q 16.2 18.5 12.4 18.4 Q 8.5 18.4 7.8 14.8 Z" />
+              <path class="ink" d="M 6.8 14.0 Q 5.9 8.3 11.7 7.5 Q 16.8 7.8 16.2 14.1 Q 15.4 17.6 11.5 17.5 Q 7.6 17.5 6.8 13.6" stroke-width="1.75" />
+              <path class="ink" d="M 9.5 17.6 L 8.9 20.8 M 13.8 17.5 L 14.5 20.8" stroke-width="1.75" />
+            </g>
+          </svg>
+          <span>吉祥物</span>
+          <svg class="tab-underline anim-frames ico-3" viewBox="0 0 64 7" preserveAspectRatio="none" aria-hidden="true">
+            <g class="f f0"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M 2 4.3 Q 21 2.2 38 4.4 T 62 3.2" /></g>
+            <g class="f f1"><path fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" d="M 2.4 3.5 Q 20 5.0 40 3.2 T 61.5 4.3" /></g>
+            <g class="f f2"><path fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" d="M 1.8 4.6 Q 19 2.9 37 4.6 T 62.2 3.1" /></g>
+          </svg>
+        </button>
+
+        <!-- 编辑 = 蘸墨的笔 (3 帧重绘) -->
+        <button id="tab-editor" class="tab-btn" type="button">
+          <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+            <g class="f f0">
+              <path class="spot" d="M 6.1 18.6 Q 5.4 15.2 8.7 13.5 Q 10.6 15.3 9.2 18.4 Z" />
+              <path class="ink" d="M 18.2 3.8 Q 14.5 7.4 11.1 10.6 L 7.4 12.6 Q 6.1 15.8 4.8 19.4 Q 8.6 18.2 11.8 16.9 L 13.6 13.1 Q 17.0 9.6 20.1 5.9 Z" stroke-width="1.8" />
+              <path class="ink" d="M 5.1 19.1 L 10.0 14.3" stroke-width="1.6" />
+              <path class="ink" d="M 11.2 10.7 L 13.8 13.2" stroke-width="1.7" />
+            </g>
+            <g class="f f1">
+              <path class="spot" d="M 6.6 18.1 Q 5.9 14.8 9.1 13.1 Q 11.1 14.8 9.6 17.9 Z" />
+              <path class="ink" d="M 18.7 3.4 Q 14.9 7.0 11.6 10.2 L 7.9 12.2 Q 6.5 15.4 5.3 18.9 Q 9.1 17.7 12.2 16.4 L 14.0 12.6 Q 17.5 9.1 20.6 5.5 Z" stroke-width="1.9" />
+              <path class="ink" d="M 5.6 18.6 L 10.4 13.9" stroke-width="1.65" />
+              <path class="ink" d="M 11.6 10.2 L 14.2 12.8" stroke-width="1.75" />
+            </g>
+            <g class="f f2">
+              <path class="spot" d="M 5.7 19.0 Q 5.0 15.7 8.3 14.0 Q 10.2 15.8 8.8 18.9 Z" />
+              <path class="ink" d="M 17.8 4.3 Q 14.1 7.9 10.7 11.0 L 7.0 13.1 Q 5.7 16.2 4.4 19.8 Q 8.2 18.6 11.3 17.3 L 13.2 13.5 Q 16.6 10.1 19.7 6.3 Z" stroke-width="1.75" />
+              <path class="ink" d="M 4.7 19.5 L 9.5 14.7" stroke-width="1.7" />
+              <path class="ink" d="M 10.8 11.1 L 13.3 13.6" stroke-width="1.65" />
+            </g>
+          </svg>
+          <span>编辑</span>
+          <svg class="tab-underline anim-frames ico-3" viewBox="0 0 64 7" preserveAspectRatio="none" aria-hidden="true">
+            <g class="f f0"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M 2 4.1 Q 20 2.3 39 4.3 T 62 3.1" /></g>
+            <g class="f f1"><path fill="none" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" d="M 2.5 3.6 Q 22 5.1 41 3.1 T 61.4 4.1" /></g>
+            <g class="f f2"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M 1.9 4.7 Q 18 2.8 37 4.7 T 62.1 3.0" /></g>
+          </svg>
+        </button>
+      </nav>
     </header>
 
     <div id="toast" class="toast" hidden></div>
 
-    <!-- ==================== TAB 0: COCKPIT ==================== -->
+    <!-- ==================== TAB 0: COCKPIT (暖纸手绘驾驶舱) ==================== -->
     <div id="panel-cockpit" class="panel-stack">
-      <section class="card astro-card">
+
+      <!-- Section 1: 小奇点直接站在手绘地平线上，不套黑框、不做胶囊徽章 -->
+      <section class="mascot-section">
         <div class="section-head">
-          <h2 id="mascot-heading">炭笔小灵 · 互动伙伴</h2>
-          <span id="stardust-chip" class="stardust-chip" title="戳伙伴、换壁纸都会攒星尘">✦ <strong id="stardust-count">0</strong> <em id="stardust-level">Lv.1</em></span>
-        </div>
-        <div id="astro-stage" class="astro-stage">
-          <button id="spotlight-pin" class="spotlight-pin" type="button" title="悬停停留或点击查看壁纸故事">
-            📍 <span id="spotlight-pin-text">聚焦故事</span>
+          <div class="section-title-group">
+            <h2 id="mascot-heading">小奇点</h2>
+            <span id="stardust-chip" class="stardust-note" title="打招呼、换壁纸都会积攒星尘">
+              <em id="stardust-level">Lv.1</em> · <strong id="stardust-count">0</strong> 星尘
+            </span>
+          </div>
+          <button id="spotlight-pin" class="btn-tertiary muted-link" type="button" title="悬停或点击查看当前壁纸故事">
+            <span id="spotlight-pin-text">壁纸故事</span>
           </button>
-          <canvas id="astro-canvas"></canvas>
-          <div id="astro-bubble" class="astro-bubble" hidden></div>
-          <div class="stardust-track"><div id="stardust-bar" class="stardust-fill"></div></div>
         </div>
 
-        <!-- Windows Spotlight-inspired Hover/Click Story Card -->
+        <div id="astro-stage" class="astro-stage">
+          <canvas id="astro-canvas" hidden aria-hidden="true"></canvas>
+          <div id="astro-bubble" class="astro-bubble" hidden></div>
+
+          <div class="mascot-stage-row">
+            <button id="ink-mascot-trigger" class="ink-mascot-btn" type="button" aria-label="和小奇点互动：摸头、戳尾巴、或移到身上黏住鼠标">
+              <svg id="ink-mascot" class="ink-mascot-svg anim-frames" data-anim="idle" viewBox="0 0 144 114" role="img" aria-label="手绘尖耳小墨狐小奇点">
+                <g class="horizon">
+                  <path class="horizon-ink" d="M 4 91.6 Q 38 90.0 72 91.4 T 140 90.8" />
+                  <path class="horizon-ink" d="M 22 94.8 Q 28 94.1 35 94.7 M 102 94.2 Q 110 94.9 116 94.0" opacity="0.55" />
+                  <ellipse cx="66" cy="91.8" rx="19" ry="2.2" fill="var(--accent)" opacity="0.20" />
+                </g>
+                <g class="state-group state-idle">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 55.5 77.9 C 37.4 83.3 24.3 71.9 25.4 56.0 C 25.5 44.9 34.4 40.6 41.6 46.8 C 44.8 53.3 40.6 64.6 55.6 71.8 Z" />
+                    <path class="spot" d="M 27.4 55.1 C 27.1 46.1 35.9 41.7 41.6 47.4 Q 36.7 52.7 30.9 55.7 Z" />
+                    <path class="ink" stroke-width="1.93" d="M 55.5 77.9 C 37.4 83.3 24.3 71.9 25.4 56.0 C 25.5 44.9 34.4 40.6 41.6 46.8 C 44.8 53.3 40.6 64.6 55.6 71.8" />
+                    <path class="ink" stroke-width="1.88" d="M 59.6 80.4 Q 59.5 84.7 57.9 90.2 L 55.0 89.8 M 72.1 80.6 Q 73.1 85.3 74.4 90.0 L 77.7 90.3" />
+                    <path class="fox-paper" d="M 56.0 58.8 L 53.0 79.3 Q 66.0 82.8 78.9 79.7 L 75.7 58.7 Z" />
+                    <path class="ink" stroke-width="2.00" d="M 56.0 58.8 L 53.0 79.3 Q 66.0 82.8 78.9 79.7 L 75.7 58.7" />
+                    <path class="ink" stroke-width="1.92" d="M 55.3 64.3 Q 47.5 69.0 45.6 75.0" />
+                    <path class="spot" d="M 55.0 60.0 Q 66.1 63.5 78.5 58.9 L 76.2 65.3 Q 65.8 68.2 55.8 65.0 L 45.8 70.3 L 49.0 62.4 Z" />
+                    <path class="ink" stroke-width="1.86" d="M 53.3 57.8 Q 65.8 62.3 76.6 58.1 L 76.4 63.7 Q 65.8 67.0 55.0 63.5 L 44.3 69.1 L 47.8 62.0" />
+                    <path class="fox-paper" d="M 50.4 41.6 L 44.2 17.5 L 60.5 35.7 Q 65.5 33.9 71.6 35.4 L 85.6 17.5 L 80.8 41.4 L 87.1 48.6 L 82.2 51.7 L 85.1 55.1 Q 75.6 60.6 67.1 60.1 Q 55.7 60.7 46.8 55.4 L 50.1 51.3 L 44.5 48.3 Z" />
+                    <path class="spot" d="M 52.9 39.7 L 47.7 23.7 L 58.9 37.3 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.7 36.9 L 83.0 23.8 L 79.0 39.3 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.95" d="M 62.8 36.0 L 44.6 17.7 L 50.4 41.5 L 44.5 48.8 L 50.4 52.1 L 47.6 54.6 Q 56.2 60.3 66.8 59.8 Q 75.6 59.9 85.7 55.0 L 82.9 51.7 L 88.0 47.9 L 81.3 41.8 L 85.5 17.1 L 70.3 35.4 Q 66.1 34.2 63.8 35.2" />
+                    <ellipse class="ink-dot" cx="59.5" cy="47.0" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.3" cy="45.4" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.1 50.6 L 68.8 50.6 L 66.8 53.8 Z" />
+                    <path class="ink" stroke-width="1.40" d="M 64.1 55.8 Q 66.7 57.7 70.6 54.6" />
+                    <path class="ink" stroke-width="1.93" d="M 76.3 63.8 Q 83.0 68.5 84.4 75.9" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 56.3 76.5 C 38.2 82.5 24.8 68.7 25.4 51.8 C 26.5 41.2 35.2 36.5 40.9 42.6 C 44.9 50.1 41.3 62.9 56.0 70.9 Z" />
+                    <path class="spot" d="M 27.9 50.3 C 28.2 41.2 35.9 37.5 41.9 44.0 Q 37.6 49.2 32.0 51.9 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 56.3 76.5 C 38.2 82.5 24.8 68.7 25.4 51.8 C 26.5 41.2 35.2 36.5 40.9 42.6 C 44.9 50.1 41.3 62.9 56.0 70.9" />
+                    <path class="ink" stroke-width="1.90" d="M 59.5 78.9 Q 59.2 83.8 57.5 89.4 L 54.1 89.5 M 71.4 78.3 Q 72.4 83.4 73.4 89.3 L 78.1 89.1" />
+                    <path class="fox-paper" d="M 56.4 57.4 L 52.8 78.9 Q 65.8 81.9 78.5 78.3 L 74.7 56.9 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 56.4 57.4 L 52.8 78.9 Q 65.8 81.9 78.5 78.3 L 74.7 56.9" />
+                    <path class="ink" stroke-width="1.77" d="M 55.8 63.1 Q 48.3 67.2 46.2 74.7" />
+                    <path class="spot" d="M 55.4 58.4 Q 66.0 61.3 78.3 58.2 L 77.1 63.7 Q 66.7 66.6 56.4 63.9 L 45.7 68.3 L 49.6 61.8 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 53.8 56.1 Q 65.5 61.0 76.2 57.2 L 75.3 62.0 Q 65.0 66.1 55.5 61.8 L 44.1 67.7 L 49.1 59.5" />
+                    <path class="fox-paper" d="M 51.8 40.1 L 45.0 16.1 L 60.8 33.2 Q 66.2 32.6 70.9 33.3 L 85.7 14.9 L 80.9 40.1 L 86.9 46.2 L 81.8 50.0 L 84.7 53.1 Q 74.6 58.8 66.4 58.9 Q 56.4 59.2 47.4 53.4 L 50.6 49.4 L 45.3 46.6 Z" />
+                    <path class="spot" d="M 53.2 37.9 L 47.4 22.3 L 58.8 34.9 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.7 34.9 L 82.6 20.9 L 78.8 37.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.87" d="M 62.5 33.7 L 44.6 15.6 L 51.2 39.9 L 44.6 46.3 L 51.2 50.2 L 47.5 53.4 Q 55.9 59.2 67.1 59.1 Q 74.8 59.6 85.7 53.0 L 82.1 50.5 L 86.8 46.9 L 80.2 40.0 L 85.6 14.6 L 70.7 33.2 Q 66.7 32.8 64.1 33.5" />
+                    <ellipse class="ink-dot" cx="59.6" cy="44.8" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.9" cy="44.7" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.1 48.9 L 68.7 49.4 L 67.6 52.5 Z" />
+                    <path class="ink" stroke-width="1.51" d="M 63.7 53.7 Q 67.7 55.6 71.0 53.9" />
+                    <path class="ink" stroke-width="1.83" d="M 75.8 62.1 Q 81.7 67.1 83.8 74.6" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 55.8 76.5 C 37.4 81.8 25.4 65.9 26.4 49.6 C 26.6 38.3 36.1 33.1 42.2 40.6 C 45.5 47.4 41.3 62.1 56.5 70.3 Z" />
+                    <path class="spot" d="M 28.3 48.0 C 28.3 38.8 36.2 34.5 42.1 41.3 Q 37.1 46.1 32.3 49.6 Z" />
+                    <path class="ink" stroke-width="1.86" d="M 55.8 76.5 C 37.4 81.8 25.4 65.9 26.4 49.6 C 26.6 38.3 36.1 33.1 42.2 40.6 C 45.5 47.4 41.3 62.1 56.5 70.3" />
+                    <path class="ink" stroke-width="1.92" d="M 60.1 78.3 Q 59.7 83.1 57.9 88.8 L 55.0 88.9 M 71.9 78.3 Q 73.0 84.1 74.2 88.9 L 77.6 89.5" />
+                    <path class="fox-paper" d="M 56.2 56.9 L 53.4 78.1 Q 65.9 81.3 78.3 78.1 L 75.4 56.8 Z" />
+                    <path class="ink" stroke-width="2.03" d="M 56.2 56.9 L 53.4 78.1 Q 65.9 81.3 78.3 78.1 L 75.4 56.8" />
+                    <path class="ink" stroke-width="1.82" d="M 55.2 62.5 Q 48.6 66.6 45.6 74.2" />
+                    <path class="spot" d="M 55.6 57.1 Q 66.2 61.3 78.4 56.8 L 76.4 63.4 Q 65.8 66.3 55.4 62.7 L 45.8 67.8 L 49.6 60.4 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 53.7 55.5 Q 65.7 59.6 77.0 55.8 L 75.2 61.3 Q 65.3 65.1 54.7 61.4 L 45.3 67.3 L 48.7 59.9" />
+                    <path class="fox-paper" d="M 51.1 38.7 L 40.6 17.4 L 61.0 33.0 Q 66.6 32.1 70.8 31.9 L 84.6 13.7 L 80.7 39.0 L 87.4 46.2 L 82.6 49.9 L 84.9 53.3 Q 74.4 58.7 66.8 58.5 Q 55.7 57.8 48.3 52.0 L 50.6 49.3 L 45.4 46.6 Z" />
+                    <path class="spot" d="M 53.2 36.2 L 43.4 23.0 L 59.6 34.0 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.5 33.8 L 81.8 20.4 L 78.8 37.2 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.89" d="M 62.9 32.3 L 40.6 17.6 L 51.4 38.9 L 45.0 45.4 L 50.8 48.9 L 47.8 53.0 Q 56.3 58.8 65.9 58.3 Q 75.1 58.9 84.3 52.9 L 82.1 49.9 L 86.8 45.7 L 81.1 39.2 L 85.2 14.6 L 70.4 32.0 Q 66.7 31.1 63.8 32.3" />
+                    <ellipse class="ink-dot" cx="59.4" cy="43.5" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.1" cy="43.6" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.0 48.7 L 69.4 48.1 L 66.7 51.5 Z" />
+                    <path class="ink" stroke-width="1.64" d="M 63.4 52.8 Q 67.8 55.6 71.0 52.7" />
+                    <path class="ink" stroke-width="1.93" d="M 75.1 61.9 Q 82.5 66.9 83.4 73.7" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 56.4 78.5 C 36.7 83.8 22.8 70.2 24.3 54.5 C 25.0 44.6 34.9 38.6 40.0 45.7 C 45.0 51.9 40.1 64.6 55.3 72.6 Z" />
+                    <path class="spot" d="M 26.0 53.4 C 27.0 44.9 35.1 40.7 40.8 47.3 Q 35.6 52.0 30.9 55.3 Z" />
+                    <path class="ink" stroke-width="1.89" d="M 56.4 78.5 C 36.7 83.8 22.8 70.2 24.3 54.5 C 25.0 44.6 34.9 38.6 40.0 45.7 C 45.0 51.9 40.1 64.6 55.3 72.6" />
+                    <path class="ink" stroke-width="1.85" d="M 59.6 80.2 Q 58.5 86.1 58.3 90.9 L 54.3 91.0 M 71.9 80.5 Q 72.7 85.3 73.8 89.9 L 78.8 90.1" />
+                    <path class="fox-paper" d="M 56.2 60.0 L 51.7 80.0 Q 66.6 83.6 78.8 80.1 L 76.0 59.4 Z" />
+                    <path class="ink" stroke-width="1.92" d="M 56.2 60.0 L 51.7 80.0 Q 66.6 83.6 78.8 80.1 L 76.0 59.4" />
+                    <path class="ink" stroke-width="1.84" d="M 54.6 65.1 Q 47.1 69.9 44.5 76.0" />
+                    <path class="spot" d="M 54.0 60.4 Q 67.0 63.9 78.5 60.3 L 76.7 65.7 Q 66.3 69.2 55.2 65.4 L 44.9 70.9 L 49.1 63.4 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 53.8 59.4 Q 65.8 63.3 77.0 59.5 L 75.6 64.3 Q 65.9 66.8 54.7 64.6 L 44.3 69.6 L 47.6 62.1" />
+                    <path class="fox-paper" d="M 50.1 42.3 L 44.6 19.3 L 60.5 36.4 Q 65.7 35.9 70.8 36.7 L 86.2 18.4 L 81.0 42.4 L 87.8 49.4 L 82.6 53.4 L 85.8 55.5 Q 75.5 61.7 66.7 61.0 Q 56.3 61.7 46.2 55.5 L 49.3 52.2 L 44.0 49.4 Z" />
+                    <path class="spot" d="M 52.7 41.0 L 47.1 25.6 L 58.1 37.8 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.7 38.5 L 82.9 25.4 L 79.8 40.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.92" d="M 62.4 36.8 L 43.8 18.5 L 51.3 43.2 L 44.4 48.9 L 49.3 52.9 L 46.9 56.0 Q 56.2 61.4 66.9 60.6 Q 74.8 61.1 86.2 56.3 L 83.2 53.1 L 87.9 48.9 L 81.5 42.6 L 85.9 18.9 L 71.2 37.0 Q 66.0 35.3 63.5 36.3" />
+                    <ellipse class="ink-dot" cx="58.9" cy="46.9" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.4" cy="47.0" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.9 51.9 L 69.5 51.6 L 67.2 54.1 Z" />
+                    <path class="ink" stroke-width="1.46" d="M 64.2 55.4 Q 67.1 57.6 70.8 55.5" />
+                    <path class="ink" stroke-width="1.93" d="M 76.2 64.9 Q 82.9 70.0 84.6 76.2" />
+                  </g>
+                  <g class="f f4">
+                    <path class="fox-paper" d="M 56.6 79.1 C 37.3 83.2 23.8 74.1 25.4 57.2 C 25.6 47.3 34.5 42.0 40.8 49.0 C 45.5 54.5 40.9 65.7 56.2 72.8 Z" />
+                    <path class="spot" d="M 27.1 56.3 C 27.5 47.0 35.4 43.1 40.7 49.7 Q 36.9 55.4 31.2 57.5 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 56.6 79.1 C 37.3 83.2 23.8 74.1 25.4 57.2 C 25.6 47.3 34.5 42.0 40.8 49.0 C 45.5 54.5 40.9 65.7 56.2 72.8" />
+                    <path class="ink" stroke-width="1.82" d="M 60.6 80.2 Q 59.4 85.0 58.2 91.0 L 54.6 91.1 M 72.5 81.2 Q 72.6 85.6 73.4 90.4 L 77.5 90.4" />
+                    <path class="fox-paper" d="M 56.2 59.1 L 52.1 79.5 Q 66.4 82.8 77.9 80.0 L 75.8 59.8 Z" />
+                    <path class="ink" stroke-width="1.92" d="M 56.2 59.1 L 52.1 79.5 Q 66.4 82.8 77.9 80.0 L 75.8 59.8" />
+                    <path class="ink" stroke-width="1.82" d="M 55.3 64.4 Q 47.9 69.9 46.0 76.6" />
+                    <path class="spot" d="M 55.2 60.1 Q 66.5 64.1 78.3 59.4 L 77.3 65.4 Q 66.2 68.9 55.1 65.5 L 45.6 71.2 L 49.3 63.3 Z" />
+                    <path class="ink" stroke-width="1.68" d="M 53.9 59.4 Q 66.0 63.0 76.4 59.0 L 75.4 64.0 Q 65.3 67.0 54.3 63.7 L 43.8 69.1 L 48.6 61.7" />
+                    <path class="fox-paper" d="M 50.9 42.1 L 45.4 18.0 L 61.4 35.6 Q 66.7 34.6 72.2 36.3 L 86.6 18.8 L 82.1 42.6 L 87.7 49.4 L 82.5 53.7 L 85.7 56.1 Q 75.4 60.9 66.2 61.2 Q 56.5 60.6 46.7 54.9 L 50.3 51.1 L 44.9 49.0 Z" />
+                    <path class="spot" d="M 53.4 39.4 L 49.0 24.7 L 59.8 37.7 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.4 37.7 L 83.0 25.4 L 79.5 40.7 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.83" d="M 62.3 35.5 L 45.3 18.3 L 51.3 42.4 L 45.3 47.9 L 50.3 51.2 L 47.7 54.8 Q 55.8 61.1 66.8 60.3 Q 74.4 61.2 85.3 56.3 L 82.6 53.9 L 88.0 50.4 L 81.7 42.2 L 86.9 18.3 L 71.3 35.8 Q 67.8 35.0 64.6 35.3" />
+                    <ellipse class="ink-dot" cx="59.3" cy="47.0" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.8" cy="46.3" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.9 51.5 L 68.8 52.1 L 68.1 54.3 Z" />
+                    <path class="ink" stroke-width="1.39" d="M 64.0 55.9 Q 66.9 57.9 70.9 55.9" />
+                    <path class="ink" stroke-width="1.90" d="M 76.6 64.6 Q 83.1 69.1 84.0 76.3" />
+                  </g>
+                  <g class="f f5">
+                    <path class="fox-paper" d="M 56.4 78.4 C 37.1 84.2 23.3 72.8 24.4 56.2 C 25.4 46.1 34.2 41.0 40.6 47.3 C 44.7 53.6 40.7 66.2 56.4 72.3 Z" />
+                    <path class="spot" d="M 27.4 55.3 C 27.7 46.7 35.5 41.7 41.5 49.2 Q 36.4 53.4 31.6 56.8 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 56.4 78.4 C 37.1 84.2 23.3 72.8 24.4 56.2 C 25.4 46.1 34.2 41.0 40.6 47.3 C 44.7 53.6 40.7 66.2 56.4 72.3" />
+                    <path class="ink" stroke-width="1.98" d="M 60.6 80.9 Q 58.8 85.6 57.9 90.8 L 54.5 91.2 M 72.1 80.7 Q 73.7 85.9 74.6 90.8 L 77.6 90.6" />
+                    <path class="fox-paper" d="M 55.6 59.5 L 51.9 79.6 Q 66.0 83.4 79.1 80.4 L 75.7 59.2 Z" />
+                    <path class="ink" stroke-width="1.83" d="M 55.6 59.5 L 51.9 79.6 Q 66.0 83.4 79.1 80.4 L 75.7 59.2" />
+                    <path class="ink" stroke-width="1.69" d="M 55.4 64.5 Q 47.6 69.6 45.4 76.6" />
+                    <path class="spot" d="M 54.9 59.8 Q 66.7 63.8 78.9 59.9 L 76.6 66.5 Q 66.1 68.6 55.9 66.1 L 45.3 70.5 L 49.5 63.6 Z" />
+                    <path class="ink" stroke-width="1.75" d="M 53.3 58.4 Q 66.3 62.4 76.6 58.8 L 76.2 65.2 Q 65.1 67.7 54.4 64.7 L 44.0 69.8 L 48.5 62.4" />
+                    <path class="fox-paper" d="M 50.2 42.5 L 43.4 21.3 L 61.1 36.0 Q 66.3 36.0 71.5 36.9 L 87.0 20.3 L 81.0 42.1 L 87.9 49.2 L 83.1 52.7 L 85.4 55.5 Q 74.8 61.7 66.9 61.5 Q 55.3 61.4 47.1 55.5 L 50.6 52.7 L 44.3 49.9 Z" />
+                    <path class="spot" d="M 53.3 40.0 L 46.3 27.8 L 58.9 38.5 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.2 38.1 L 84.4 26.4 L 79.5 39.9 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.96" d="M 62.1 36.4 L 43.2 21.0 L 50.2 43.4 L 44.3 49.4 L 49.6 52.6 L 46.5 55.0 Q 55.5 61.7 66.7 61.3 Q 74.6 61.2 86.0 56.4 L 82.6 52.5 L 87.6 50.0 L 81.7 42.6 L 86.6 20.6 L 70.6 36.5 Q 67.0 35.7 62.8 36.5" />
+                    <path class="ink" stroke-width="1.85" d="M 56.7 48.6 Q 58.8 49.5 61.8 47.5 M 71.6 47.1 Q 73.8 50.2 76.6 47.3" />
+                    <path class="ink-dot" d="M 65.1 51.9 L 69.0 52.4 L 66.7 53.9 Z" />
+                    <path class="ink" stroke-width="1.59" d="M 64.3 55.9 Q 67.2 58.2 70.2 55.8" />
+                    <path class="ink" stroke-width="1.77" d="M 76.2 64.5 Q 82.8 69.1 84.8 75.5" />
+                  </g>
+                  <g class="f f6">
+                    <path class="fox-paper" d="M 56.3 78.3 C 36.4 83.4 24.4 70.2 25.4 55.2 C 25.6 44.4 34.8 38.7 41.2 46.0 C 45.3 51.8 41.0 64.0 55.7 71.8 Z" />
+                    <path class="spot" d="M 26.6 53.1 C 27.9 43.9 35.7 39.4 41.5 46.1 Q 36.1 52.3 31.4 54.7 Z" />
+                    <path class="ink" stroke-width="1.89" d="M 56.3 78.3 C 36.4 83.4 24.4 70.2 25.4 55.2 C 25.6 44.4 34.8 38.7 41.2 46.0 C 45.3 51.8 41.0 64.0 55.7 71.8" />
+                    <path class="ink" stroke-width="1.86" d="M 59.9 79.3 Q 58.5 84.4 57.7 89.6 L 55.0 89.7 M 71.5 79.5 Q 72.5 85.2 74.6 90.1 L 78.6 90.1" />
+                    <path class="fox-paper" d="M 55.9 58.7 L 52.7 79.0 Q 66.0 82.2 78.7 79.5 L 75.7 58.3 Z" />
+                    <path class="ink" stroke-width="1.93" d="M 55.9 58.7 L 52.7 79.0 Q 66.0 82.2 78.7 79.5 L 75.7 58.3" />
+                    <path class="ink" stroke-width="1.87" d="M 55.0 63.2 Q 47.0 68.9 45.8 75.3" />
+                    <path class="spot" d="M 55.1 59.4 Q 66.9 62.6 78.6 59.5 L 76.3 64.6 Q 65.9 68.6 55.8 64.0 L 45.8 69.7 L 49.7 62.5 Z" />
+                    <path class="ink" stroke-width="1.77" d="M 53.3 57.8 Q 65.8 61.7 77.0 57.5 L 75.5 63.0 Q 66.1 66.6 54.5 62.9 L 44.3 68.0 L 47.8 61.6" />
+                    <path class="fox-paper" d="M 51.3 42.3 L 44.3 18.1 L 61.4 35.7 Q 66.0 34.6 70.4 34.9 L 85.6 17.4 L 81.1 41.2 L 86.9 48.1 L 82.1 52.2 L 85.2 55.3 Q 75.0 60.2 66.6 60.5 Q 55.8 59.6 47.7 54.3 L 50.7 51.4 L 44.7 48.8 Z" />
+                    <path class="spot" d="M 52.6 39.1 L 47.8 24.5 L 58.2 37.6 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.8 36.5 L 82.4 24.0 L 79.2 38.8 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.98" d="M 61.7 35.7 L 44.2 18.2 L 51.6 42.2 L 44.6 49.0 L 50.2 51.1 L 47.0 54.1 Q 56.2 60.1 66.6 60.5 Q 74.9 59.7 85.6 54.5 L 82.6 52.1 L 87.4 48.5 L 80.5 41.1 L 85.1 16.9 L 70.0 34.9 Q 67.0 35.0 63.6 35.3" />
+                    <ellipse class="ink-dot" cx="59.4" cy="46.7" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.4" cy="45.8" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.8 51.6 L 69.7 51.5 L 66.8 53.0 Z" />
+                    <path class="ink" stroke-width="1.59" d="M 64.0 55.5 Q 67.4 56.6 70.0 55.1" />
+                    <path class="ink" stroke-width="1.75" d="M 75.9 64.0 Q 81.9 68.3 84.0 74.7" />
+                  </g>
+                </g>
+                <g class="state-group state-wave">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 54.6 84.1 C 35.0 88.4 21.1 82.8 21.1 69.0 C 22.4 58.7 32.2 54.9 38.6 61.6 C 43.1 65.5 38.8 73.7 55.1 79.4 Z" />
+                    <path class="spot" d="M 24.1 67.9 C 23.9 59.3 32.9 56.0 39.7 61.7 Q 34.6 66.1 28.4 69.1 Z" />
+                    <path class="ink" stroke-width="1.93" d="M 54.6 84.1 C 35.0 88.4 21.1 82.8 21.1 69.0 C 22.4 58.7 32.2 54.9 38.6 61.6 C 43.1 65.5 38.8 73.7 55.1 79.4" />
+                    <path class="ink" stroke-width="1.99" d="M 56.9 87.1 Q 50.5 90.9 55.3 95.2 L 51.8 95.9 M 74.6 87.7 Q 80.8 91.1 76.3 95.3 L 81.6 95.3" />
+                    <path class="fox-paper" d="M 55.0 68.1 L 51.8 86.0 Q 65.8 88.4 78.9 85.5 L 76.0 67.9 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 55.0 68.1 L 51.8 86.0 Q 65.8 88.4 78.9 85.5 L 76.0 67.9" />
+                    <path class="ink" stroke-width="1.80" d="M 52.5 72.8 Q 46.1 78.6 47.8 83.4" />
+                    <path class="spot" d="M 53.4 67.6 Q 66.6 72.0 79.5 67.7 L 78.3 72.8 Q 65.6 76.0 54.7 72.3 L 44.4 77.3 L 47.7 70.6 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 52.2 67.6 Q 66.4 70.5 77.3 66.6 L 76.1 71.3 Q 65.8 74.5 53.3 71.4 L 42.4 76.4 L 46.8 69.5" />
+                    <path class="fox-paper" d="M 49.3 52.7 L 40.9 34.0 L 60.0 47.7 Q 66.3 45.8 71.6 46.5 L 89.6 33.5 L 81.7 52.0 L 89.4 59.0 L 83.5 62.1 L 86.9 64.3 Q 75.9 68.7 66.8 68.6 Q 54.8 69.1 45.7 63.4 L 49.5 61.6 L 43.0 59.0 Z" />
+                    <path class="spot" d="M 52.2 50.9 L 43.7 39.8 L 58.0 48.1 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.1 48.7 L 85.8 39.7 L 80.7 51.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.87" d="M 62.2 46.3 L 40.1 34.5 L 49.7 53.0 L 42.7 58.1 L 48.8 61.8 L 45.1 64.6 Q 55.3 68.8 66.0 68.7 Q 75.6 68.5 86.9 64.9 L 84.4 62.0 L 89.1 59.0 L 81.6 52.6 L 89.5 33.6 L 70.7 46.9 Q 66.9 46.4 62.9 47.1" />
+                    <ellipse class="ink-dot" cx="58.1" cy="57.2" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="75.0" cy="56.6" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.2 61.5 L 70.0 60.2 L 67.7 63.4 Z" />
+                    <path class="ink" stroke-width="1.45" d="M 64.2 64.9 Q 67.3 66.2 71.0 64.6" />
+                    <path class="ink" stroke-width="1.85" d="M 77.4 72.1 Q 83.6 76.1 85.7 82.3" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 56.0 74.1 C 38.1 79.3 26.8 62.9 27.4 46.0 C 28.3 34.5 37.0 28.2 42.6 36.1 C 46.3 43.7 42.8 58.5 56.3 67.6 Z" />
+                    <path class="spot" d="M 29.2 43.7 C 30.1 34.7 37.0 30.1 42.1 37.2 Q 38.1 42.7 33.9 45.8 Z" />
+                    <path class="ink" stroke-width="1.91" d="M 56.0 74.1 C 38.1 79.3 26.8 62.9 27.4 46.0 C 28.3 34.5 37.0 28.2 42.6 36.1 C 46.3 43.7 42.8 58.5 56.3 67.6" />
+                    <path class="ink" stroke-width="1.81" d="M 59.8 76.5 Q 59.5 82.2 59.0 86.6 L 55.1 87.6 M 71.5 77.0 Q 71.9 81.6 74.0 87.6 L 77.3 86.9" />
+                    <path class="fox-paper" d="M 56.7 53.9 L 53.6 75.7 Q 65.6 79.2 78.1 75.5 L 75.1 54.2 Z" />
+                    <path class="ink" stroke-width="1.92" d="M 56.7 53.9 L 53.6 75.7 Q 65.6 79.2 78.1 75.5 L 75.1 54.2" />
+                    <path class="ink" stroke-width="1.68" d="M 55.5 59.9 Q 48.6 65.1 47.3 71.0" />
+                    <path class="spot" d="M 55.8 54.7 Q 65.8 58.2 77.5 54.5 L 76.6 60.5 Q 66.6 64.0 56.8 60.9 L 46.3 66.4 L 49.7 58.2 Z" />
+                    <path class="ink" stroke-width="1.89" d="M 55.0 53.2 Q 65.2 56.7 77.0 53.8 L 75.8 59.0 Q 65.3 62.6 54.9 59.0 L 45.1 64.1 L 49.6 56.6" />
+                    <path class="fox-paper" d="M 52.1 36.3 L 47.3 11.2 L 61.9 28.6 Q 66.5 28.2 70.8 29.3 L 82.9 10.6 L 79.9 35.8 L 86.0 43.4 L 81.8 46.3 L 83.8 50.6 Q 74.5 55.3 66.5 55.5 Q 56.9 55.6 48.9 49.1 L 51.7 46.6 L 45.9 42.6 Z" />
+                    <path class="spot" d="M 53.8 32.9 L 49.7 17.5 L 59.2 31.1 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.4 30.6 L 80.3 17.9 L 78.3 33.3 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.98" d="M 62.0 29.4 L 47.3 11.6 L 51.4 35.6 L 46.1 42.6 L 50.9 45.7 L 48.0 49.8 Q 57.0 55.0 66.2 55.2 Q 74.1 55.6 83.7 49.7 L 81.2 47.4 L 85.9 43.3 L 80.4 35.8 L 82.9 10.8 L 70.3 29.0 Q 66.2 28.1 63.0 28.9" />
+                    <ellipse class="ink-dot" cx="59.1" cy="40.8" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.9" cy="40.9" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.8 45.2 L 69.2 46.1 L 67.0 48.1 Z" />
+                    <path class="ink" stroke-width="1.66" d="M 63.4 50.0 Q 66.9 54.4 71.3 49.1" />
+                    <path class="ink" stroke-width="1.92" d="M 75.9 58.7 Q 86.4 52.6 93.4 43.9" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 56.3 77.2 C 36.9 81.6 24.2 64.1 24.9 48.0 C 25.4 36.5 34.6 31.5 41.1 39.0 C 45.0 47.2 40.8 61.3 56.0 71.3 Z" />
+                    <path class="spot" d="M 27.5 45.4 C 27.2 36.7 35.8 33.2 40.9 38.7 Q 37.0 45.2 31.9 46.7 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 56.3 77.2 C 36.9 81.6 24.2 64.1 24.9 48.0 C 25.4 36.5 34.6 31.5 41.1 39.0 C 45.0 47.2 40.8 61.3 56.0 71.3" />
+                    <path class="ink" stroke-width="1.78" d="M 60.5 78.5 Q 58.5 83.6 58.4 88.6 L 55.1 89.1 M 72.2 78.6 Q 72.7 84.5 74.6 88.7 L 77.8 88.6" />
+                    <path class="fox-paper" d="M 55.6 57.8 L 52.5 78.6 Q 65.8 81.1 78.6 78.0 L 75.3 58.6 Z" />
+                    <path class="ink" stroke-width="1.93" d="M 55.6 57.8 L 52.5 78.6 Q 65.8 81.1 78.6 78.0 L 75.3 58.6" />
+                    <path class="ink" stroke-width="1.68" d="M 55.6 63.6 Q 47.4 68.6 45.0 75.0" />
+                    <path class="spot" d="M 54.4 59.0 Q 66.7 62.8 77.9 58.6 L 77.4 63.7 Q 65.8 67.5 55.1 63.2 L 44.9 69.0 L 49.4 62.0 Z" />
+                    <path class="ink" stroke-width="1.64" d="M 53.9 56.6 Q 65.3 61.1 76.6 56.6 L 75.2 63.0 Q 66.1 65.8 54.2 62.1 L 44.4 68.2 L 47.8 60.6" />
+                    <path class="fox-paper" d="M 50.1 42.3 L 42.1 18.8 L 59.3 35.1 Q 64.5 33.7 69.1 34.2 L 83.1 15.0 L 80.0 39.0 L 86.8 46.8 L 82.3 50.2 L 85.8 53.3 Q 75.1 58.8 67.1 59.2 Q 56.1 59.8 46.6 54.6 L 50.0 51.6 L 44.6 48.8 Z" />
+                    <path class="spot" d="M 52.5 39.0 L 45.1 25.0 L 57.1 37.3 Z" opacity="0.65" />
+                    <path class="spot" d="M 71.8 35.2 L 80.1 22.1 L 78.1 37.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.85" d="M 60.7 34.7 L 41.8 19.0 L 50.2 41.7 L 44.3 49.4 L 50.4 51.8 L 47.5 55.4 Q 56.0 59.9 66.6 58.6 Q 75.3 59.0 85.7 52.8 L 82.7 50.5 L 87.0 45.9 L 80.5 39.9 L 83.2 15.0 L 68.7 33.9 Q 65.6 33.5 62.3 34.6" />
+                    <ellipse class="ink-dot" cx="57.9" cy="46.0" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="72.9" cy="44.8" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.3 50.0 L 68.8 49.7 L 67.3 52.2 Z" />
+                    <path class="ink" stroke-width="1.68" d="M 63.4 53.7 Q 67.5 57.5 71.7 53.4" />
+                    <path class="ink" stroke-width="1.80" d="M 76.5 61.2 Q 91.5 48.3 97.5 31.1" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 55.5 77.6 C 37.1 81.8 24.4 61.8 25.4 45.8 C 26.3 35.1 34.8 29.2 41.5 36.2 C 45.1 46.2 40.8 61.0 55.8 70.8 Z" />
+                    <path class="spot" d="M 27.5 43.9 C 26.9 35.3 35.5 30.5 40.6 37.9 Q 36.3 43.0 31.5 46.0 Z" />
+                    <path class="ink" stroke-width="1.75" d="M 55.5 77.6 C 37.1 81.8 24.4 61.8 25.4 45.8 C 26.3 35.1 34.8 29.2 41.5 36.2 C 45.1 46.2 40.8 61.0 55.8 70.8" />
+                    <path class="ink" stroke-width="1.89" d="M 60.4 78.9 Q 58.9 84.0 57.8 89.8 L 54.1 89.8 M 71.4 79.6 Q 72.5 84.6 73.4 88.8 L 77.7 89.1" />
+                    <path class="fox-paper" d="M 56.4 58.2 L 51.9 78.3 Q 65.9 82.0 78.7 78.4 L 75.9 58.8 Z" />
+                    <path class="ink" stroke-width="2.03" d="M 56.4 58.2 L 51.9 78.3 Q 65.9 82.0 78.7 78.4 L 75.9 58.8" />
+                    <path class="ink" stroke-width="1.94" d="M 55.5 63.8 Q 47.8 68.5 45.6 74.6" />
+                    <path class="spot" d="M 55.2 58.5 Q 67.0 62.3 77.6 59.1 L 76.8 63.8 Q 66.6 68.0 56.1 64.0 L 45.1 69.0 L 49.2 62.4 Z" />
+                    <path class="ink" stroke-width="1.83" d="M 53.9 57.1 Q 65.3 61.8 77.6 58.0 L 75.8 62.5 Q 65.1 66.1 55.3 63.0 L 43.7 68.5 L 48.4 60.7" />
+                    <path class="fox-paper" d="M 50.3 41.8 L 42.5 17.4 L 60.8 34.8 Q 65.6 33.5 70.1 34.0 L 84.6 15.7 L 80.8 39.8 L 86.9 46.4 L 82.5 51.4 L 85.6 53.9 Q 74.8 60.0 66.1 59.1 Q 56.2 60.1 46.8 54.8 L 49.5 50.8 L 44.4 48.6 Z" />
+                    <path class="spot" d="M 52.5 39.1 L 46.6 24.4 L 58.0 37.2 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.2 35.9 L 81.1 21.7 L 78.7 38.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.90" d="M 61.9 34.7 L 43.7 18.3 L 51.1 42.0 L 44.4 48.7 L 50.2 51.0 L 46.7 54.4 Q 56.1 59.4 66.4 58.9 Q 75.6 59.3 85.5 53.3 L 82.2 51.4 L 87.6 47.5 L 80.0 40.7 L 84.5 15.9 L 69.5 35.1 Q 65.4 33.5 62.8 34.4" />
+                    <ellipse class="ink-dot" cx="58.7" cy="45.9" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.5" cy="45.0" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.8 50.3 L 69.4 49.6 L 67.7 52.3 Z" />
+                    <path class="ink" stroke-width="1.52" d="M 63.2 54.5 Q 66.9 57.4 71.6 53.4" />
+                    <path class="ink" stroke-width="1.81" d="M 76.5 60.3 Q 94.2 47.7 105.1 32.6" />
+                    <path class="spark-accent" d="M 97 26 Q 105 24 111 29 M 109 39 Q 114 36 115 32" />
+                  </g>
+                  <g class="f f4">
+                    <path class="fox-paper" d="M 55.9 77.3 C 37.1 82.3 24.0 65.1 25.3 48.9 C 26.6 37.7 34.4 33.5 41.6 40.8 C 45.4 47.8 40.6 62.6 55.7 71.4 Z" />
+                    <path class="spot" d="M 26.9 47.6 C 27.3 39.2 36.2 34.0 41.2 41.4 Q 35.9 47.1 31.6 49.0 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 55.9 77.3 C 37.1 82.3 24.0 65.1 25.3 48.9 C 26.6 37.7 34.4 33.5 41.6 40.8 C 45.4 47.8 40.6 62.6 55.7 71.4" />
+                    <path class="ink" stroke-width="1.96" d="M 60.0 79.7 Q 59.6 84.4 58.0 90.4 L 54.9 90.5 M 72.5 79.3 Q 73.2 84.8 74.6 90.4 L 77.9 90.4" />
+                    <path class="fox-paper" d="M 55.8 58.7 L 52.8 79.8 Q 66.4 81.9 77.9 79.6 L 75.5 58.9 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 55.8 58.7 L 52.8 79.8 Q 66.4 81.9 77.9 79.6 L 75.5 58.9" />
+                    <path class="ink" stroke-width="1.93" d="M 55.3 64.0 Q 47.4 69.0 45.8 75.4" />
+                    <path class="spot" d="M 55.4 59.1 Q 67.0 63.6 78.5 59.1 L 76.8 64.8 Q 66.6 68.5 55.2 64.4 L 45.8 69.6 L 49.5 62.9 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 53.4 57.8 Q 66.3 61.3 77.0 58.6 L 75.5 64.0 Q 65.4 67.2 55.4 63.6 L 43.8 69.2 L 48.0 61.8" />
+                    <path class="fox-paper" d="M 51.9 41.0 L 46.6 17.5 L 62.5 35.5 Q 66.7 34.0 72.3 35.5 L 87.8 18.2 L 82.3 41.3 L 88.5 49.0 L 83.1 52.8 L 85.8 55.8 Q 75.2 61.2 66.2 60.3 Q 56.0 60.0 47.4 54.0 L 50.1 50.6 L 45.7 47.1 Z" />
+                    <path class="spot" d="M 54.6 39.4 L 49.2 23.8 L 60.0 36.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.7 36.8 L 84.1 23.9 L 80.4 39.9 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.98" d="M 63.5 35.0 L 46.2 16.6 L 52.0 40.7 L 45.0 47.0 L 50.4 50.2 L 47.4 53.8 Q 55.4 59.2 66.3 60.6 Q 74.9 60.8 85.2 56.2 L 82.2 53.3 L 88.0 49.1 L 82.2 41.6 L 87.1 18.6 L 72.0 35.3 Q 67.1 34.7 64.4 35.3" />
+                    <ellipse class="ink-dot" cx="60.1" cy="45.9" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.3" cy="46.7" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.3 50.6 L 69.5 51.0 L 67.5 53.5 Z" />
+                    <path class="ink" stroke-width="1.57" d="M 63.4 54.8 Q 67.3 59.1 71.0 54.6" />
+                    <path class="ink" stroke-width="1.76" d="M 75.6 61.0 Q 89.3 47.0 88.9 28.4" />
+                    <path class="spark-accent" d="M 96 31 Q 100 26 101 21" />
+                  </g>
+                  <g class="f f5">
+                    <path class="fox-paper" d="M 55.9 76.8 C 37.0 81.5 24.4 59.1 25.6 43.5 C 25.5 32.8 34.6 28.1 41.2 34.1 C 45.6 43.6 41.6 59.6 55.7 70.7 Z" />
+                    <path class="spot" d="M 26.9 41.8 C 27.0 33.1 36.3 28.4 41.4 35.3 Q 36.8 41.3 31.5 43.1 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 55.9 76.8 C 37.0 81.5 24.4 59.1 25.6 43.5 C 25.5 32.8 34.6 28.1 41.2 34.1 C 45.6 43.6 41.6 59.6 55.7 70.7" />
+                    <path class="ink" stroke-width="1.92" d="M 60.6 79.1 Q 58.7 83.0 58.6 88.1 L 54.7 88.3 M 72.0 78.8 Q 73.6 83.3 73.9 88.9 L 78.0 88.2" />
+                    <path class="fox-paper" d="M 55.8 57.2 L 52.8 78.2 Q 65.5 81.0 78.9 78.1 L 75.8 57.6 Z" />
+                    <path class="ink" stroke-width="1.91" d="M 55.8 57.2 L 52.8 78.2 Q 65.5 81.0 78.9 78.1 L 75.8 57.6" />
+                    <path class="ink" stroke-width="1.93" d="M 55.0 62.2 Q 47.2 67.3 45.4 73.7" />
+                    <path class="spot" d="M 54.6 58.5 Q 66.0 61.2 77.8 57.5 L 77.4 64.1 Q 66.6 66.3 55.8 63.6 L 45.1 68.4 L 49.2 61.4 Z" />
+                    <path class="ink" stroke-width="1.78" d="M 53.7 56.7 Q 66.2 60.9 77.5 57.1 L 75.4 62.5 Q 65.2 65.4 54.6 62.5 L 44.2 67.3 L 47.9 60.1" />
+                    <path class="fox-paper" d="M 49.8 41.8 L 40.7 18.4 L 60.5 33.7 Q 65.2 32.9 70.6 33.2 L 84.2 15.4 L 80.5 39.3 L 86.8 46.2 L 82.0 50.5 L 85.4 53.2 Q 75.4 58.2 66.6 58.1 Q 55.6 58.8 47.7 54.1 L 49.8 51.1 L 44.0 47.5 Z" />
+                    <path class="spot" d="M 51.8 38.7 L 44.0 24.9 L 57.9 36.5 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.6 35.7 L 80.4 21.4 L 78.2 37.9 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.98" d="M 60.7 33.6 L 40.5 18.4 L 50.3 41.0 L 44.9 48.1 L 50.4 50.9 L 47.2 54.8 Q 55.5 59.9 67.1 58.1 Q 74.5 58.4 85.1 53.1 L 82.0 50.3 L 87.1 45.9 L 79.9 39.6 L 83.3 15.2 L 69.1 34.0 Q 65.7 33.1 62.8 34.0" />
+                    <path class="ink" stroke-width="1.75" d="M 56.3 45.7 Q 58.6 42.4 61.3 46.1 M 71.1 45.0 Q 72.8 42.4 76.7 45.3" />
+                    <path class="ink-dot" d="M 65.3 49.3 L 68.3 49.0 L 67.2 51.4 Z" />
+                    <path class="ink" stroke-width="1.66" d="M 62.7 53.8 Q 67.5 57.5 71.1 53.0" />
+                    <path class="ink" stroke-width="2.01" d="M 76.2 59.4 Q 94.1 47.9 104.4 32.7" />
+                    <path class="spark-accent" d="M 98 24 Q 107 22 113 27" /><circle cx="109" cy="19" r="2.0" fill="var(--accent)" />
+                  </g>
+                  <g class="f f6">
+                    <path class="fox-paper" d="M 55.4 77.3 C 37.3 83.0 24.5 64.7 24.6 47.8 C 26.0 37.3 34.6 32.4 40.7 39.3 C 45.2 47.1 40.9 62.6 56.1 71.3 Z" />
+                    <path class="spot" d="M 27.8 46.4 C 27.3 37.1 36.4 33.6 41.4 39.9 Q 36.1 44.7 31.6 48.3 Z" />
+                    <path class="ink" stroke-width="1.99" d="M 55.4 77.3 C 37.3 83.0 24.5 64.7 24.6 47.8 C 26.0 37.3 34.6 32.4 40.7 39.3 C 45.2 47.1 40.9 62.6 56.1 71.3" />
+                    <path class="ink" stroke-width="1.75" d="M 59.4 79.0 Q 58.6 84.9 58.2 90.0 L 54.4 89.5 M 72.5 80.2 Q 72.5 84.0 73.5 89.4 L 78.2 90.1" />
+                    <path class="fox-paper" d="M 55.6 58.2 L 52.5 79.7 Q 66.6 81.5 78.0 78.2 L 75.6 58.5 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 55.6 58.2 L 52.5 79.7 Q 66.6 81.5 78.0 78.2 L 75.6 58.5" />
+                    <path class="ink" stroke-width="1.77" d="M 55.4 64.0 Q 47.2 69.2 45.6 74.5" />
+                    <path class="spot" d="M 55.1 59.3 Q 66.8 62.9 78.1 59.3 L 77.0 64.2 Q 66.1 67.9 55.3 64.6 L 45.2 70.4 L 49.4 62.2 Z" />
+                    <path class="ink" stroke-width="1.63" d="M 53.6 57.4 Q 65.8 61.5 76.7 57.5 L 75.6 64.0 Q 65.0 67.0 54.5 62.9 L 43.7 68.5 L 48.7 61.4" />
+                    <path class="fox-paper" d="M 51.8 40.4 L 46.0 16.2 L 62.3 34.5 Q 67.6 34.1 71.7 34.8 L 87.9 18.1 L 82.2 41.5 L 88.2 49.6 L 82.8 53.3 L 85.8 55.6 Q 75.4 60.7 66.6 60.4 Q 56.4 59.5 47.5 54.1 L 51.0 50.1 L 45.9 47.5 Z" />
+                    <path class="spot" d="M 53.5 39.0 L 48.8 23.5 L 59.9 36.7 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.5 37.6 L 83.5 23.6 L 80.4 39.3 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.99" d="M 63.3 34.4 L 46.9 16.8 L 51.9 40.9 L 45.8 47.2 L 50.8 50.2 L 46.8 53.1 Q 55.3 59.8 66.0 59.3 Q 75.4 60.7 85.0 55.2 L 83.1 53.2 L 88.3 49.5 L 81.9 41.5 L 88.1 18.7 L 71.8 34.8 Q 68.2 34.4 64.9 34.4" />
+                    <path class="ink" stroke-width="1.95" d="M 57.2 46.2 Q 60.4 43.8 62.6 46.3 M 71.6 46.6 Q 74.4 43.5 76.6 47.2" />
+                    <path class="ink-dot" d="M 65.4 50.9 L 69.5 50.8 L 67.9 52.9 Z" />
+                    <path class="ink" stroke-width="1.61" d="M 63.0 54.3 Q 66.9 58.6 71.4 54.2" />
+                    <path class="ink" stroke-width="1.90" d="M 75.4 60.9 Q 89.6 47.0 89.3 29.1" />
+                    <path class="spark-accent" d="M 97 30 Q 101 25 102 20" />
+                  </g>
+                  <g class="f f7">
+                    <path class="fox-paper" d="M 56.0 77.6 C 37.5 82.0 23.6 66.1 24.8 50.2 C 26.5 38.3 34.8 33.5 40.8 41.5 C 44.6 48.4 40.6 62.3 55.5 70.8 Z" />
+                    <path class="spot" d="M 27.6 48.6 C 27.3 39.7 36.4 34.8 41.4 41.2 Q 36.2 46.9 31.4 49.9 Z" />
+                    <path class="ink" stroke-width="1.83" d="M 56.0 77.6 C 37.5 82.0 23.6 66.1 24.8 50.2 C 26.5 38.3 34.8 33.5 40.8 41.5 C 44.6 48.4 40.6 62.3 55.5 70.8" />
+                    <path class="ink" stroke-width="1.82" d="M 60.4 79.2 Q 59.2 84.7 58.5 89.0 L 54.2 90.0 M 71.7 79.4 Q 72.8 84.9 74.0 89.0 L 78.5 89.0" />
+                    <path class="fox-paper" d="M 55.7 58.6 L 52.3 79.3 Q 66.6 82.0 78.5 79.2 L 75.7 58.6 Z" />
+                    <path class="ink" stroke-width="1.92" d="M 55.7 58.6 L 52.3 79.3 Q 66.6 82.0 78.5 79.2 L 75.7 58.6" />
+                    <path class="ink" stroke-width="1.89" d="M 55.5 62.8 Q 47.1 67.8 45.2 74.6" />
+                    <path class="spot" d="M 54.6 58.8 Q 66.6 62.8 77.6 58.4 L 77.2 65.2 Q 65.6 67.5 55.7 64.2 L 45.0 70.1 L 49.3 62.3 Z" />
+                    <path class="ink" stroke-width="1.63" d="M 53.6 57.1 Q 65.4 62.0 77.6 57.4 L 75.9 62.6 Q 66.0 65.8 55.0 63.4 L 44.2 68.8 L 47.8 60.4" />
+                    <path class="fox-paper" d="M 50.1 41.3 L 43.7 17.3 L 60.0 34.5 Q 66.1 34.4 71.3 35.3 L 85.2 16.4 L 81.1 40.8 L 87.0 48.2 L 82.7 51.3 L 84.9 54.5 Q 75.5 59.8 66.5 60.2 Q 56.0 60.5 47.2 53.9 L 49.8 51.8 L 44.3 47.7 Z" />
+                    <path class="spot" d="M 53.2 39.4 L 47.3 24.1 L 58.0 36.8 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.8 37.0 L 81.8 22.6 L 78.8 38.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.04" d="M 61.9 34.7 L 43.6 17.4 L 50.1 41.4 L 44.1 47.9 L 49.4 50.8 L 46.6 54.8 Q 56.1 59.3 66.7 59.8 Q 75.5 59.2 85.0 53.9 L 82.7 51.5 L 87.8 47.2 L 80.1 40.9 L 84.7 16.8 L 70.5 34.7 Q 66.5 34.6 63.2 34.5" />
+                    <ellipse class="ink-dot" cx="59.3" cy="46.2" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.8" cy="44.6" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.9 50.7 L 69.1 50.4 L 66.9 52.9 Z" />
+                    <path class="ink" stroke-width="1.60" d="M 62.9 54.1 Q 67.3 58.7 71.1 54.0" />
+                    <path class="ink" stroke-width="1.97" d="M 75.5 61.9 Q 90.4 47.8 97.0 31.2" />
+                  </g>
+                  <g class="f f8">
+                    <path class="fox-paper" d="M 55.7 78.6 C 36.4 83.6 23.7 69.8 25.4 53.4 C 26.2 43.3 35.2 37.5 40.6 45.3 C 44.7 51.9 41.1 64.0 55.9 72.0 Z" />
+                    <path class="spot" d="M 27.3 51.8 C 27.5 43.3 35.5 39.3 41.2 45.9 Q 37.0 51.2 31.7 53.7 Z" />
+                    <path class="ink" stroke-width="1.77" d="M 55.7 78.6 C 36.4 83.6 23.7 69.8 25.4 53.4 C 26.2 43.3 35.2 37.5 40.6 45.3 C 44.7 51.9 41.1 64.0 55.9 72.0" />
+                    <path class="ink" stroke-width="1.92" d="M 60.6 80.4 Q 59.2 85.6 58.1 90.8 L 55.0 89.9 M 72.3 80.2 Q 73.2 85.0 74.6 89.9 L 78.1 90.6" />
+                    <path class="fox-paper" d="M 55.9 58.6 L 51.9 79.7 Q 66.4 82.2 78.8 78.9 L 75.5 59.0 Z" />
+                    <path class="ink" stroke-width="1.82" d="M 55.9 58.6 L 51.9 79.7 Q 66.4 82.2 78.8 78.9 L 75.5 59.0" />
+                    <path class="ink" stroke-width="1.93" d="M 55.0 63.6 Q 47.4 68.8 45.8 76.1" />
+                    <path class="spot" d="M 54.7 59.5 Q 66.0 64.0 77.9 59.6 L 77.2 64.9 Q 66.1 69.1 56.0 65.3 L 45.0 70.2 L 48.8 63.2 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 54.2 58.4 Q 66.3 62.8 76.9 58.4 L 76.4 63.6 Q 65.1 66.6 55.0 64.1 L 44.0 68.4 L 48.0 61.2" />
+                    <path class="fox-paper" d="M 50.5 41.7 L 44.4 18.2 L 61.0 36.0 Q 65.7 35.0 71.4 36.0 L 85.5 18.1 L 80.4 41.6 L 87.7 48.8 L 82.2 52.7 L 85.8 55.6 Q 75.3 60.9 66.3 59.9 Q 56.6 60.2 46.7 55.6 L 50.1 51.2 L 44.4 48.5 Z" />
+                    <path class="spot" d="M 52.6 39.2 L 47.8 24.2 L 59.0 37.2 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.9 37.1 L 82.4 24.1 L 79.8 39.8 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.07" d="M 61.7 35.7 L 44.7 18.2 L 51.0 41.6 L 45.4 48.4 L 50.7 51.7 L 47.5 55.1 Q 56.3 60.9 66.4 60.0 Q 74.4 61.3 85.6 55.3 L 82.7 52.3 L 87.3 49.1 L 80.8 41.4 L 86.1 18.2 L 70.6 36.2 Q 66.6 34.6 63.3 35.9" />
+                    <ellipse class="ink-dot" cx="59.3" cy="46.8" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="73.2" cy="46.2" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.7 51.0 L 68.8 51.7 L 67.1 53.5 Z" />
+                    <path class="ink" stroke-width="1.41" d="M 64.4 54.8 Q 66.9 57.4 70.1 55.7" />
+                    <path class="ink" stroke-width="1.90" d="M 75.9 63.7 Q 88.2 58.2 95.1 49.8" />
+                  </g>
+                  <g class="f f9">
+                    <path class="fox-paper" d="M 55.7 80.7 C 36.4 85.7 22.5 77.1 23.2 62.8 C 25.0 51.9 33.4 46.9 40.0 53.8 C 43.5 58.7 40.1 69.9 55.8 76.0 Z" />
+                    <path class="spot" d="M 25.4 60.6 C 26.2 52.8 34.7 48.0 39.7 55.2 Q 34.8 59.7 30.4 62.4 Z" />
+                    <path class="ink" stroke-width="1.92" d="M 55.7 80.7 C 36.4 85.7 22.5 77.1 23.2 62.8 C 25.0 51.9 33.4 46.9 40.0 53.8 C 43.5 58.7 40.1 69.9 55.8 76.0" />
+                    <path class="ink" stroke-width="1.78" d="M 57.7 83.8 Q 51.7 87.6 56.1 92.4 L 51.6 93.0 M 73.8 84.5 Q 80.0 88.0 76.7 92.4 L 80.3 93.2" />
+                    <path class="fox-paper" d="M 55.7 63.1 L 52.5 82.6 Q 65.9 85.4 79.4 82.4 L 76.2 63.1 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 55.7 63.1 L 52.5 82.6 Q 65.9 85.4 79.4 82.4 L 76.2 63.1" />
+                    <path class="ink" stroke-width="1.91" d="M 54.3 67.7 Q 46.5 72.6 44.6 79.5" />
+                    <path class="spot" d="M 54.5 63.5 Q 66.0 68.0 78.2 63.8 L 76.9 68.8 Q 66.0 72.2 55.7 68.6 L 44.7 73.6 L 49.0 67.4 Z" />
+                    <path class="ink" stroke-width="1.69" d="M 53.6 63.2 Q 65.6 66.3 77.3 63.0 L 76.8 67.4 Q 65.2 70.5 54.3 67.2 L 42.8 72.4 L 47.6 66.0" />
+                    <path class="fox-paper" d="M 49.9 47.8 L 43.2 25.2 L 60.9 42.0 Q 65.4 39.9 70.6 41.8 L 86.2 24.0 L 81.1 47.0 L 88.5 53.1 L 83.2 56.7 L 86.6 60.1 Q 75.1 65.0 66.9 64.2 Q 55.0 64.9 46.7 59.4 L 49.6 56.0 L 43.8 53.4 Z" />
+                    <path class="spot" d="M 52.9 44.6 L 46.3 30.6 L 58.4 42.9 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.9 42.9 L 82.7 29.9 L 80.1 44.7 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.91" d="M 62.1 41.9 L 43.3 24.9 L 50.7 47.8 L 43.5 54.2 L 49.4 56.9 L 46.0 59.3 Q 56.1 65.1 67.1 64.9 Q 75.7 65.2 85.8 60.2 L 83.7 57.5 L 88.8 54.1 L 81.0 47.5 L 85.8 24.3 L 70.4 41.9 Q 66.3 40.8 63.4 41.6" />
+                    <ellipse class="ink-dot" cx="59.3" cy="51.1" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.0" cy="51.6" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.8 55.9 L 69.8 55.4 L 67.1 58.7 Z" />
+                    <path class="ink" stroke-width="1.62" d="M 64.3 60.5 Q 67.4 62.3 70.8 59.8" />
+                    <path class="ink" stroke-width="1.73" d="M 76.1 67.7 Q 82.5 72.3 84.2 78.7" />
+                  </g>
+                  <g class="f f10">
+                    <path class="fox-paper" d="M 55.9 78.2 C 37.3 82.9 23.6 71.0 24.7 55.0 C 25.5 44.7 35.0 40.1 40.5 46.0 C 44.5 52.6 40.5 65.2 56.1 72.6 Z" />
+                    <path class="spot" d="M 26.9 54.7 C 27.3 45.5 36.2 40.5 41.0 46.8 Q 36.7 52.8 31.7 54.8 Z" />
+                    <path class="ink" stroke-width="1.74" d="M 55.9 78.2 C 37.3 82.9 23.6 71.0 24.7 55.0 C 25.5 44.7 35.0 40.1 40.5 46.0 C 44.5 52.6 40.5 65.2 56.1 72.6" />
+                    <path class="ink" stroke-width="1.92" d="M 59.7 80.6 Q 59.2 84.6 58.4 90.4 L 54.6 90.9 M 72.5 80.4 Q 73.4 85.3 74.1 89.8 L 78.0 90.1" />
+                    <path class="fox-paper" d="M 55.8 59.3 L 52.9 79.0 Q 65.5 82.6 78.6 78.7 L 75.9 58.6 Z" />
+                    <path class="ink" stroke-width="2.04" d="M 55.8 59.3 L 52.9 79.0 Q 65.5 82.6 78.6 78.7 L 75.9 58.6" />
+                    <path class="ink" stroke-width="1.87" d="M 55.6 64.1 Q 47.7 69.0 46.0 75.9" />
+                    <path class="spot" d="M 54.2 59.4 Q 66.7 63.7 78.2 59.1 L 77.1 64.7 Q 65.6 68.8 55.2 64.4 L 45.1 70.4 L 49.1 63.2 Z" />
+                    <path class="ink" stroke-width="1.66" d="M 54.2 57.6 Q 65.2 62.3 77.3 58.8 L 75.2 64.1 Q 66.0 67.4 54.6 62.9 L 44.3 69.2 L 47.7 62.1" />
+                    <path class="fox-paper" d="M 51.6 42.3 L 45.0 17.9 L 60.5 35.9 Q 65.7 34.7 71.4 35.0 L 86.1 17.4 L 80.9 42.1 L 87.3 48.6 L 82.4 52.1 L 85.4 54.6 Q 74.4 60.1 66.7 60.5 Q 56.5 60.6 47.1 55.1 L 49.8 51.5 L 44.4 48.8 Z" />
+                    <path class="spot" d="M 53.1 39.7 L 47.7 24.2 L 59.3 37.0 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.5 37.7 L 82.0 23.6 L 79.6 38.9 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.89" d="M 62.7 35.6 L 44.5 18.6 L 50.4 42.2 L 45.3 48.8 L 49.9 51.7 L 47.0 55.4 Q 55.4 59.9 66.3 59.7 Q 74.9 60.9 85.1 55.6 L 81.9 52.0 L 87.7 48.8 L 80.9 41.4 L 85.6 18.1 L 70.5 35.3 Q 66.4 34.3 63.9 34.6" />
+                    <ellipse class="ink-dot" cx="59.2" cy="47.0" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.3" cy="45.4" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 64.7 51.2 L 68.7 50.6 L 67.5 53.6 Z" />
+                    <path class="ink" stroke-width="1.59" d="M 63.4 55.8 Q 67.8 57.4 70.5 54.5" />
+                    <path class="ink" stroke-width="1.79" d="M 76.3 63.7 Q 81.9 68.8 83.6 75.1" />
+                  </g>
+                </g>
+                <g class="state-group state-coding">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 48.1 79.3 C 28.4 84.3 16.4 69.4 17.1 53.1 C 17.9 42.3 26.5 37.2 32.5 45.0 C 37.0 51.7 33.4 65.5 47.7 74.0 Z" />
+                    <path class="spot" d="M 19.3 52.6 C 19.2 42.8 27.2 39.1 33.4 45.7 Q 28.3 51.2 23.8 53.7 Z" />
+                    <path class="ink" stroke-width="1.74" d="M 48.1 79.3 C 28.4 84.3 16.4 69.4 17.1 53.1 C 17.9 42.3 26.5 37.2 32.5 45.0 C 37.0 51.7 33.4 65.5 47.7 74.0" />
+                    <path class="ink" stroke-width="1.94" d="M 50.6 81.8 Q 47.9 87.7 46.7 91.1 L 51.5 91.9 M 62.5 81.2 Q 63.9 87.9 65.5 91.5 L 69.9 91.4" />
+                    <path class="fox-paper" d="M 48.3 60.7 L 44.4 81.3 Q 58.6 83.5 71.1 80.4 L 67.4 60.1 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 48.3 60.7 L 44.4 81.3 Q 58.6 83.5 71.1 80.4 L 67.4 60.1" />
+                    <path class="spot" d="M 46.9 60.5 Q 58.6 65.3 70.6 60.5 L 68.4 67.2 Q 58.2 70.5 47.4 66.4 L 37.4 71.2 L 41.2 64.5 Z" />
+                    <path class="ink" stroke-width="1.78" d="M 45.6 60.3 Q 58.1 63.1 68.4 59.2 L 67.3 64.8 Q 56.9 68.7 46.6 64.8 L 36.1 70.2 L 40.0 63.1" />
+                    <path class="fox-paper" d="M 49.4 44.4 L 47.8 20.3 L 60.4 39.3 Q 65.4 39.3 70.7 41.2 L 85.2 25.6 L 79.0 48.1 L 85.1 56.9 L 78.8 59.7 L 82.2 63.0 Q 70.6 66.2 62.3 64.4 Q 51.6 63.5 43.6 56.9 L 47.2 53.2 L 42.7 49.6 Z" />
+                    <path class="spot" d="M 52.0 42.8 L 50.6 27.8 L 57.7 40.3 Z" opacity="0.65" />
+                    <path class="spot" d="M 71.9 43.3 L 82.3 31.4 L 77.6 46.2 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.90" d="M 61.7 39.7 L 47.9 20.2 L 49.9 44.9 L 42.0 49.4 L 46.9 53.2 L 43.3 56.6 Q 51.8 63.0 62.0 64.6 Q 70.3 66.7 81.2 62.6 L 79.2 58.9 L 84.6 56.1 L 79.6 48.0 L 85.3 25.8 L 69.4 41.1 Q 65.8 39.9 63.0 38.8" />
+                    <ellipse class="ink-dot" cx="59.0" cy="51.8" rx="1.9" ry="2.0" />
+                    <ellipse class="ink-dot" cx="73.5" cy="54.0" rx="1.9" ry="2.0" />
+                    <path class="ink-dot" d="M 62.6 55.3 L 66.3 56.2 L 63.4 58.9 Z" />
+                    <path class="ink" stroke-width="1.56" d="M 61.3 60.5 Q 63.9 60.1 66.2 59.9" />
+                    <path class="ink" stroke-width="1.99" d="M 60.5 70.8 Q 72.4 74.5 80.4 86.1" />
+                    <path class="ink" stroke-width="1.94" d="M 68.5 67.8 Q 79.9 66.6 87.5 76.1" />
+                    <path class="spot" d="M 107.6 82.7 L 118.1 68.0 L 115.0 83.6 Z" opacity="0.55" />
+                    <path class="fox-paper" d="M 84.3 89.4 L 118.1 89.3 L 112.9 84.6 L 87.8 84.6 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 84.3 89.4 L 118.1 89.3 L 112.9 84.6 L 87.8 84.6 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 112.3 84.9 L 122.3 66.9 L 125.3 67.6 L 116.1 89.4" />
+                    <path class="spark-accent" d="M 98.2 63.8 Q 95.4 67.1 98.4 69.8 M 105.4 64.0 Q 108.5 67.3 104.6 70.0" />
+                    <path class="spark-accent" d="M 87.9 79.8 L 85.8 76.6" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 47.9 79.4 C 29.0 83.9 15.7 65.7 16.7 50.1 C 17.7 39.1 26.5 33.4 33.1 41.1 C 37.4 48.5 33.2 64.2 47.6 73.4 Z" />
+                    <path class="spot" d="M 19.6 48.6 C 19.1 39.3 27.7 35.3 33.6 40.7 Q 29.1 47.1 23.2 49.9 Z" />
+                    <path class="ink" stroke-width="1.77" d="M 47.9 79.4 C 29.0 83.9 15.7 65.7 16.7 50.1 C 17.7 39.1 26.5 33.4 33.1 41.1 C 37.4 48.5 33.2 64.2 47.6 73.4" />
+                    <path class="ink" stroke-width="1.97" d="M 50.1 80.4 Q 48.4 86.8 46.4 90.6 L 50.5 91.1 M 61.7 81.5 Q 63.8 86.5 65.4 91.3 L 69.5 91.8" />
+                    <path class="fox-paper" d="M 48.3 60.1 L 44.6 80.2 Q 58.5 83.3 70.0 80.3 L 68.0 60.6 Z" />
+                    <path class="ink" stroke-width="1.88" d="M 48.3 60.1 L 44.6 80.2 Q 58.5 83.3 70.0 80.3 L 68.0 60.6" />
+                    <path class="spot" d="M 46.5 60.5 Q 58.0 64.3 69.8 60.1 L 69.2 66.8 Q 58.4 69.1 48.2 65.9 L 37.6 71.1 L 41.6 63.8 Z" />
+                    <path class="ink" stroke-width="1.77" d="M 45.4 59.0 Q 57.6 62.6 68.5 59.5 L 67.5 65.3 Q 57.7 68.2 47.0 63.9 L 36.6 69.2 L 40.1 63.0" />
+                    <path class="fox-paper" d="M 51.2 42.9 L 47.9 18.4 L 61.5 38.5 Q 66.8 38.1 71.9 40.1 L 88.5 25.5 L 80.1 48.5 L 85.4 55.8 L 79.9 58.7 L 81.6 61.9 Q 70.6 65.6 62.5 63.5 Q 52.0 62.3 44.4 54.4 L 47.7 52.6 L 43.1 48.1 Z" />
+                    <path class="spot" d="M 53.7 40.6 L 49.1 25.3 L 59.3 39.2 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.6 42.7 L 83.6 31.6 L 79.5 46.0 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.97" d="M 62.4 37.9 L 48.1 17.9 L 50.3 42.6 L 43.1 48.8 L 47.6 52.8 L 44.6 54.8 Q 52.3 62.4 62.2 63.6 Q 70.5 65.8 81.8 62.7 L 79.9 59.3 L 85.9 56.2 L 79.6 47.7 L 88.1 25.6 L 71.2 39.6 Q 66.8 38.5 64.4 37.8" />
+                    <ellipse class="ink-dot" cx="60.0" cy="50.1" rx="1.9" ry="2.0" />
+                    <ellipse class="ink-dot" cx="73.6" cy="54.1" rx="1.9" ry="2.0" />
+                    <path class="ink-dot" d="M 63.6 54.0 L 67.5 54.8 L 64.5 56.9 Z" />
+                    <path class="ink" stroke-width="1.43" d="M 61.9 59.3 Q 64.1 59.9 67.0 58.9" />
+                    <path class="ink" stroke-width="1.76" d="M 60.4 69.9 Q 71.6 69.7 79.5 77.5" />
+                    <path class="ink" stroke-width="1.93" d="M 68.6 66.8 Q 81.5 69.6 90.5 84.2" />
+                    <path class="spot" d="M 107.6 82.7 L 117.7 68.2 L 115.3 83.1 Z" opacity="0.55" />
+                    <path class="fox-paper" d="M 83.8 89.3 L 118.0 89.6 L 113.0 84.8 L 87.8 84.5 Z" />
+                    <path class="ink" stroke-width="1.71" d="M 83.8 89.3 L 118.0 89.6 L 113.0 84.8 L 87.8 84.5 Z" />
+                    <path class="ink" stroke-width="1.76" d="M 111.6 84.3 L 122.3 66.8 L 125.7 67.4 L 116.0 88.7" />
+                    <path class="spark-accent" d="M 100.7 57.4 L 97.2 60.1 L 100.9 63.1 M 106.0 55.7 L 102.7 63.7 M 108.8 57.0 L 113.1 59.7 L 108.8 63.2" />
+                    <path class="spark-accent" d="M 96.1 78.7 L 98.0 76.1" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 49.1 79.9 C 29.6 84.8 16.1 64.2 17.4 48.8 C 18.9 37.6 28.1 32.3 33.7 39.2 C 37.1 48.0 34.1 64.3 48.6 74.3 Z" />
+                    <path class="spot" d="M 20.3 47.1 C 20.5 38.0 28.6 34.4 33.5 40.8 Q 29.3 45.5 24.3 48.2 Z" />
+                    <path class="ink" stroke-width="1.81" d="M 49.1 79.9 C 29.6 84.8 16.1 64.2 17.4 48.8 C 18.9 37.6 28.1 32.3 33.7 39.2 C 37.1 48.0 34.1 64.3 48.6 74.3" />
+                    <path class="ink" stroke-width="1.79" d="M 50.2 82.4 Q 48.4 88.3 47.0 91.5 L 50.9 92.0 M 63.1 81.8 Q 64.8 87.4 65.9 91.4 L 71.1 92.3" />
+                    <path class="fox-paper" d="M 49.1 61.2 L 44.7 80.9 Q 58.6 83.8 71.0 81.0 L 67.7 61.4 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 49.1 61.2 L 44.7 80.9 Q 58.6 83.8 71.0 81.0 L 67.7 61.4" />
+                    <path class="spot" d="M 47.9 60.7 Q 59.6 64.9 70.2 61.4 L 69.6 66.9 Q 58.7 70.4 47.8 66.4 L 38.3 71.9 L 42.1 64.7 Z" />
+                    <path class="ink" stroke-width="1.65" d="M 46.6 60.1 Q 58.0 63.6 69.6 60.0 L 68.6 65.8 Q 58.3 68.3 47.8 65.8 L 36.5 71.1 L 40.7 63.1" />
+                    <path class="fox-paper" d="M 50.5 45.4 L 48.2 20.9 L 60.6 39.6 Q 66.3 40.2 71.6 42.1 L 89.3 27.6 L 79.3 49.7 L 85.4 56.9 L 80.0 59.7 L 82.4 63.8 Q 71.5 67.5 62.9 65.0 Q 52.4 64.4 44.3 57.4 L 48.2 54.4 L 42.5 51.0 Z" />
+                    <path class="spot" d="M 53.0 43.1 L 49.5 27.2 L 58.3 41.0 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.1 43.9 L 85.2 33.3 L 78.6 46.4 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.94" d="M 62.0 40.9 L 47.3 21.2 L 50.3 45.7 L 43.6 51.3 L 48.3 54.7 L 44.9 57.6 Q 52.4 63.9 62.4 65.3 Q 71.3 67.5 82.1 63.8 L 80.2 59.7 L 85.6 57.6 L 80.5 49.4 L 89.0 26.9 L 70.3 41.3 Q 66.6 40.6 63.8 39.9" />
+                    <ellipse class="ink-dot" cx="59.6" cy="52.2" rx="1.9" ry="2.0" />
+                    <ellipse class="ink-dot" cx="73.4" cy="55.2" rx="1.9" ry="2.0" />
+                    <path class="ink-dot" d="M 63.1 55.8 L 67.1 57.0 L 64.1 58.8 Z" />
+                    <path class="ink" stroke-width="1.57" d="M 62.2 61.0 Q 64.2 61.8 67.1 61.1" />
+                    <path class="ink" stroke-width="1.81" d="M 60.3 70.3 Q 72.0 75.1 81.0 86.0" />
+                    <path class="ink" stroke-width="1.84" d="M 68.3 67.7 Q 81.0 66.9 88.4 75.9" />
+                    <path class="spot" d="M 107.7 82.4 L 118.2 68.2 L 115.0 83.6 Z" opacity="0.55" />
+                    <path class="fox-paper" d="M 84.1 89.2 L 117.8 89.8 L 113.2 84.7 L 88.4 84.8 Z" />
+                    <path class="ink" stroke-width="1.73" d="M 84.1 89.2 L 117.8 89.8 L 113.2 84.7 L 88.4 84.8 Z" />
+                    <path class="ink" stroke-width="1.82" d="M 112.1 84.9 L 121.7 66.4 L 125.8 67.2 L 116.1 88.7" />
+                    <path class="spark-accent" d="M 94.7 60.9 L 102.4 61.1 M 96.9 65.1 L 108.1 65.2 M 93.0 78.0 L 90.8 75.2" />
+                    <circle cx="111.5" cy="56.1" r="1.7" fill="var(--accent)" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 47.2 79.8 C 28.4 84.8 16.4 67.9 16.8 52.1 C 17.7 41.6 27.2 35.9 32.9 43.4 C 36.9 50.2 32.7 64.7 48.4 73.6 Z" />
+                    <path class="spot" d="M 19.2 50.4 C 19.9 41.3 27.4 37.0 33.1 44.4 Q 28.6 49.8 23.6 52.2 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 47.2 79.8 C 28.4 84.8 16.4 67.9 16.8 52.1 C 17.7 41.6 27.2 35.9 32.9 43.4 C 36.9 50.2 32.7 64.7 48.4 73.6" />
+                    <path class="ink" stroke-width="1.98" d="M 50.4 81.5 Q 48.4 87.7 47.3 91.5 L 51.2 91.6 M 61.3 81.6 Q 63.6 87.4 66.3 91.2 L 69.5 91.5" />
+                    <path class="fox-paper" d="M 48.3 60.6 L 44.9 81.2 Q 58.2 83.7 69.9 81.0 L 66.7 60.8 Z" />
+                    <path class="ink" stroke-width="1.95" d="M 48.3 60.6 L 44.9 81.2 Q 58.2 83.7 69.9 81.0 L 66.7 60.8" />
+                    <path class="spot" d="M 46.3 60.3 Q 58.6 63.8 69.9 60.1 L 68.1 66.1 Q 58.2 69.0 47.9 66.2 L 37.0 71.7 L 40.4 63.9 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 45.6 59.9 Q 57.8 62.6 69.4 59.0 L 67.2 65.1 Q 56.7 67.9 46.2 64.6 L 35.8 69.9 L 39.8 62.8" />
+                    <path class="fox-paper" d="M 50.6 43.5 L 47.9 18.8 L 61.2 38.9 Q 66.9 38.5 71.4 40.9 L 87.7 26.7 L 80.0 49.1 L 84.9 57.3 L 79.5 59.2 L 81.9 63.6 Q 71.0 66.7 63.1 64.2 Q 52.5 61.9 45.0 55.0 L 47.9 52.9 L 43.4 48.8 Z" />
+                    <path class="spot" d="M 53.9 41.2 L 49.8 25.6 L 59.4 40.1 Z" opacity="0.65" />
+                    <path class="spot" d="M 73.9 42.9 L 84.0 31.5 L 79.4 46.3 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.96" d="M 62.7 39.0 L 48.7 18.3 L 50.1 43.6 L 42.8 48.4 L 47.8 52.1 L 44.4 55.9 Q 52.6 61.9 63.1 64.8 Q 71.2 65.8 81.8 62.5 L 80.0 59.7 L 85.0 57.4 L 80.6 48.9 L 87.6 26.9 L 71.2 41.1 Q 67.9 38.6 63.6 38.7" />
+                    <ellipse class="ink-dot" cx="59.4" cy="51.8" rx="1.9" ry="2.0" />
+                    <ellipse class="ink-dot" cx="73.1" cy="54.5" rx="1.9" ry="2.0" />
+                    <path class="ink-dot" d="M 62.9 54.5 L 67.5 56.2 L 64.0 57.5 Z" />
+                    <path class="ink" stroke-width="1.62" d="M 60.9 59.0 Q 63.6 61.0 66.8 59.6" />
+                    <path class="ink" stroke-width="1.76" d="M 59.7 70.1 Q 71.1 69.6 80.0 76.9" />
+                    <path class="ink" stroke-width="1.89" d="M 67.6 66.6 Q 81.1 69.6 90.2 84.0" />
+                    <path class="spot" d="M 108.2 82.6 L 117.7 67.9 L 115.1 83.3 Z" opacity="0.55" />
+                    <path class="fox-paper" d="M 83.7 89.7 L 118.1 89.9 L 112.8 84.2 L 88.3 84.4 Z" />
+                    <path class="ink" stroke-width="1.71" d="M 83.7 89.7 L 118.1 89.9 L 112.8 84.2 L 88.3 84.4 Z" />
+                    <path class="ink" stroke-width="1.81" d="M 112.1 84.7 L 122.5 66.6 L 125.8 67.2 L 116.2 89.0" />
+                    <path class="spark-accent" d="M 102.0 61.4 L 105.4 64.1 L 111.2 56.4 M 95.3 79.1 L 96.6 75.9" />
+                  </g>
+                </g>
+                <g class="state-group state-peek">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 58.7 77.7 C 40.4 83.1 27.4 69.9 28.6 54.5 C 29.1 43.6 37.7 37.6 44.5 45.6 C 48.4 51.9 43.4 64.1 59.4 71.4 Z" />
+                    <path class="spot" d="M 29.9 52.1 C 31.1 43.1 38.3 39.0 44.8 45.9 Q 40.0 51.6 35.0 54.4 Z" />
+                    <path class="ink" stroke-width="1.90" d="M 58.7 77.7 C 40.4 83.1 27.4 69.9 28.6 54.5 C 29.1 43.6 37.7 37.6 44.5 45.6 C 48.4 51.9 43.4 64.1 59.4 71.4" />
+                    <path class="ink" stroke-width="1.75" d="M 62.5 80.5 Q 62.1 85.6 61.2 90.6 L 57.4 90.8 M 75.5 80.5 Q 75.9 84.7 77.2 90.2 L 80.7 90.5" />
+                    <path class="fox-paper" d="M 59.5 59.4 L 55.1 79.5 Q 69.3 82.6 81.2 78.7 L 78.6 59.5 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 59.5 59.4 L 55.1 79.5 Q 69.3 82.6 81.2 78.7 L 78.6 59.5" />
+                    <path class="ink" stroke-width="1.89" d="M 57.7 63.9 Q 53.6 61.3 60.5 55.9" />
+                    <path class="spot" d="M 57.7 59.7 Q 69.8 63.6 81.0 59.6 L 79.9 65.0 Q 69.1 68.4 59.1 65.3 L 48.3 70.2 L 52.5 62.9 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 56.2 58.5 Q 68.2 62.3 79.5 57.6 L 78.6 63.6 Q 68.2 67.1 58.2 63.1 L 47.6 69.0 L 51.3 61.9" />
+                    <path class="fox-paper" d="M 61.9 40.3 L 60.3 15.8 L 73.7 37.0 Q 78.3 37.4 82.8 39.5 L 101.0 25.1 L 90.9 47.8 L 95.5 56.0 L 90.4 58.3 L 91.6 61.7 Q 80.7 65.1 73.1 61.7 Q 62.6 60.3 55.2 52.8 L 58.2 50.2 L 54.3 45.2 Z" />
+                    <path class="spot" d="M 64.0 39.3 L 61.4 22.5 L 69.9 37.7 Z" opacity="0.65" />
+                    <path class="spot" d="M 83.9 41.1 L 96.6 31.3 L 90.3 45.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.88" d="M 74.7 36.7 L 60.2 16.0 L 61.8 41.4 L 53.9 46.1 L 59.3 50.3 L 54.8 52.3 Q 61.9 59.4 73.0 62.5 Q 81.0 64.3 92.3 61.9 L 90.1 59.0 L 96.2 56.4 L 90.5 47.5 L 100.9 25.0 L 82.8 39.4 Q 79.0 37.9 75.1 37.5" />
+                    <ellipse class="ink-dot" cx="71.0" cy="49.1" rx="1.75" ry="1.9" />
+                    <ellipse class="ink-dot" cx="84.2" cy="52.0" rx="1.75" ry="1.9" />
+                    <path class="ink" stroke-width="1.44" d="M 64.7 46.2 A 4.4 4.1 0 1 0 74.3 48.8 A 4.4 4.1 0 1 0 65.0 46.0 M 73.8 48.1 L 79.2 50.0 M 78.6 49.7 A 4.4 4.1 0 1 0 87.5 52.8 A 4.4 4.1 0 1 0 78.4 50.7" />
+                    <path class="ink-dot" d="M 73.2 53.3 L 76.6 53.9 L 74.8 55.7 Z" />
+                    <path class="ink" stroke-width="1.51" d="M 71.3 57.8 Q 74.2 58.3 77.2 58.2" />
+                    <path class="ink" stroke-width="1.80" d="M 79.6 64.8 Q 86.6 68.4 81.6 76.3" />
+                    <path class="spark-accent" d="M 93 66 L 97 71 M 101 75 L 105 80" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 59.6 77.9 C 41.0 83.4 28.0 68.3 29.2 52.0 C 30.0 41.6 38.2 37.0 44.8 42.8 C 48.9 50.7 44.6 63.3 59.8 72.6 Z" />
+                    <path class="spot" d="M 31.3 50.6 C 31.3 41.5 39.4 37.2 44.8 43.8 Q 40.1 49.5 34.8 52.7 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 59.6 77.9 C 41.0 83.4 28.0 68.3 29.2 52.0 C 30.0 41.6 38.2 37.0 44.8 42.8 C 48.9 50.7 44.6 63.3 59.8 72.6" />
+                    <path class="ink" stroke-width="1.88" d="M 64.0 80.2 Q 62.9 84.7 61.3 89.8 L 58.1 90.3 M 76.1 80.4 Q 76.4 84.8 77.9 90.3 L 81.0 90.1" />
+                    <path class="fox-paper" d="M 59.0 59.3 L 56.7 79.1 Q 69.7 83.1 81.9 78.6 L 79.2 59.1 Z" />
+                    <path class="ink" stroke-width="1.95" d="M 59.0 59.3 L 56.7 79.1 Q 69.7 83.1 81.9 78.6 L 79.2 59.1" />
+                    <path class="ink" stroke-width="1.91" d="M 58.4 64.1 Q 54.2 60.6 61.0 56.1" />
+                    <path class="spot" d="M 58.0 59.9 Q 70.6 63.4 82.0 59.6 L 79.8 64.6 Q 69.2 68.7 59.7 64.5 L 48.7 70.2 L 53.2 63.2 Z" />
+                    <path class="ink" stroke-width="1.75" d="M 56.8 57.7 Q 68.9 62.6 81.2 57.6 L 79.8 64.4 Q 69.7 66.5 58.9 63.1 L 47.2 68.2 L 51.2 62.2" />
+                    <path class="fox-paper" d="M 63.7 40.0 L 60.9 16.4 L 74.5 37.2 Q 79.2 37.4 83.9 39.4 L 102.9 26.2 L 92.1 47.6 L 97.1 56.4 L 90.8 58.0 L 93.6 62.3 Q 81.0 64.2 73.3 62.5 Q 62.8 59.6 56.0 51.3 L 59.7 49.7 L 56.2 44.7 Z" />
+                    <path class="spot" d="M 66.7 38.6 L 61.6 22.7 L 72.3 37.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 86.4 41.5 L 99.3 31.2 L 91.0 45.8 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.96" d="M 75.7 36.7 L 61.4 15.5 L 63.0 39.7 L 56.2 44.4 L 60.1 49.6 L 56.9 51.4 Q 64.0 59.9 74.1 61.6 Q 81.2 64.7 93.0 62.7 L 90.8 58.8 L 97.2 56.7 L 93.0 47.9 L 103.3 26.1 L 83.9 39.4 Q 80.9 37.2 77.5 36.7" />
+                    <ellipse class="ink-dot" cx="71.9" cy="48.5" rx="1.75" ry="1.9" />
+                    <ellipse class="ink-dot" cx="84.9" cy="51.8" rx="1.75" ry="1.9" />
+                    <path class="ink" stroke-width="1.58" d="M 66.3 46.3 A 4.4 4.1 0 1 0 75.2 48.3 A 4.4 4.1 0 1 0 66.0 45.1 M 75.1 48.3 L 80.3 49.7 M 80.5 49.4 A 4.4 4.1 0 1 0 89.2 52.1 A 4.4 4.1 0 1 0 79.8 50.2" />
+                    <path class="ink-dot" d="M 74.3 52.6 L 78.5 53.9 L 75.7 55.2 Z" />
+                    <path class="ink" stroke-width="1.44" d="M 73.3 57.2 Q 75.6 57.6 78.4 58.2" />
+                    <path class="ink" stroke-width="1.72" d="M 79.4 65.6 Q 87.9 68.7 82.3 76.2" />
+                    <path class="spark-accent" d="M 94 67 L 99 72 M 103 77 L 107 82" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 59.0 77.5 C 39.8 82.9 26.7 70.7 27.5 55.0 C 29.0 43.4 37.9 39.0 43.6 46.1 C 47.9 52.4 43.6 65.1 59.0 72.0 Z" />
+                    <path class="spot" d="M 29.3 53.0 C 29.8 44.1 38.9 39.5 44.1 46.7 Q 38.8 52.2 33.9 54.2 Z" />
+                    <path class="ink" stroke-width="1.90" d="M 59.0 77.5 C 39.8 82.9 26.7 70.7 27.5 55.0 C 29.0 43.4 37.9 39.0 43.6 46.1 C 47.9 52.4 43.6 65.1 59.0 72.0" />
+                    <path class="ink" stroke-width="1.90" d="M 63.0 79.9 Q 61.7 85.4 61.0 89.7 L 57.0 89.9 M 74.0 79.5 Q 75.9 84.9 76.4 90.4 L 81.0 90.8" />
+                    <path class="fox-paper" d="M 58.2 58.5 L 54.6 79.4 Q 69.0 83.0 81.3 79.6 L 78.2 58.5 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 58.2 58.5 L 54.6 79.4 Q 69.0 83.0 81.3 79.6 L 78.2 58.5" />
+                    <path class="ink" stroke-width="1.71" d="M 57.1 64.2 Q 52.7 61.1 60.5 56.3" />
+                    <path class="spot" d="M 57.5 59.8 Q 68.9 63.2 80.2 60.0 L 79.3 64.8 Q 69.1 68.0 57.9 64.4 L 47.5 70.1 L 51.7 63.0 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 56.6 58.6 Q 68.2 61.5 80.1 58.2 L 78.8 63.9 Q 68.6 66.2 57.0 64.0 L 46.2 68.9 L 50.7 62.0" />
+                    <path class="fox-paper" d="M 60.9 41.6 L 59.2 16.6 L 71.8 37.5 Q 76.7 37.1 81.5 40.2 L 101.4 26.3 L 90.5 48.3 L 94.8 55.7 L 88.8 58.1 L 91.7 61.9 Q 80.6 65.1 71.4 62.8 Q 61.3 60.0 54.1 53.2 L 58.5 50.6 L 53.6 47.1 Z" />
+                    <path class="spot" d="M 63.9 39.6 L 61.1 23.9 L 69.8 38.6 Z" opacity="0.65" />
+                    <path class="spot" d="M 83.2 41.5 L 96.9 31.6 L 89.0 45.4 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.98" d="M 73.1 37.3 L 60.1 17.0 L 60.3 41.6 L 52.9 46.4 L 58.1 50.4 L 54.5 53.1 Q 61.5 60.5 72.3 62.3 Q 79.5 64.6 91.4 62.2 L 88.9 58.6 L 95.4 56.3 L 90.1 47.4 L 101.3 27.2 L 81.1 39.5 Q 77.7 37.4 74.3 37.5" />
+                    <ellipse class="ink-dot" cx="69.5" cy="49.6" rx="1.75" ry="1.9" />
+                    <ellipse class="ink-dot" cx="82.6" cy="52.1" rx="1.75" ry="1.9" />
+                    <path class="ink" stroke-width="1.35" d="M 64.5 46.5 A 4.4 4.1 0 1 0 72.6 48.9 A 4.4 4.1 0 1 0 64.5 46.7 M 73.5 48.4 L 78.2 50.7 M 78.0 50.6 A 4.4 4.1 0 1 0 87.3 52.6 A 4.4 4.1 0 1 0 77.7 50.8" />
+                    <path class="ink-dot" d="M 72.3 53.6 L 76.9 54.4 L 74.2 56.3 Z" />
+                    <path class="ink" stroke-width="1.61" d="M 71.4 57.3 Q 74.1 58.4 76.9 58.7" />
+                    <path class="ink" stroke-width="1.92" d="M 78.9 65.5 Q 86.3 69.4 81.9 76.3" />
+                    <path class="spark-accent" d="M 92 65 L 96 70 M 100 74 L 104 79" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 59.0 77.8 C 40.7 83.5 27.9 69.5 28.3 53.8 C 29.8 42.6 38.6 37.7 44.2 44.5 C 48.9 51.2 44.8 64.7 58.8 71.6 Z" />
+                    <path class="spot" d="M 30.8 52.3 C 30.9 43.1 39.4 38.4 44.9 45.3 Q 40.4 50.7 34.2 53.2 Z" />
+                    <path class="ink" stroke-width="1.94" d="M 59.0 77.8 C 40.7 83.5 27.9 69.5 28.3 53.8 C 29.8 42.6 38.6 37.7 44.2 44.5 C 48.9 51.2 44.8 64.7 58.8 71.6" />
+                    <path class="ink" stroke-width="1.92" d="M 63.0 79.8 Q 62.1 85.5 61.5 90.6 L 57.3 90.3 M 75.8 79.9 Q 76.9 85.1 77.4 90.3 L 81.3 90.5" />
+                    <path class="fox-paper" d="M 59.4 59.3 L 55.3 79.1 Q 68.7 82.8 82.3 79.5 L 79.1 59.0 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 59.4 59.3 L 55.3 79.1 Q 68.7 82.8 82.3 79.5 L 79.1 59.0" />
+                    <path class="ink" stroke-width="1.78" d="M 58.2 64.6 Q 53.5 60.8 61.1 55.8" />
+                    <path class="spot" d="M 58.1 59.0 Q 69.8 62.6 81.0 59.2 L 80.4 65.0 Q 69.6 68.6 58.4 64.3 L 48.6 70.7 L 52.2 63.6 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 56.8 58.5 Q 68.8 62.1 79.9 58.0 L 79.4 64.4 Q 68.7 66.4 58.7 62.9 L 47.2 69.3 L 51.7 62.1" />
+                    <path class="fox-paper" d="M 62.5 41.1 L 62.3 15.5 L 74.3 37.4 Q 79.0 37.0 83.8 39.3 L 102.3 26.1 L 91.6 48.3 L 96.3 56.8 L 90.8 58.4 L 92.3 61.7 Q 80.6 64.7 73.0 62.2 Q 62.7 60.3 56.0 52.1 L 59.9 49.2 L 55.6 45.5 Z" />
+                    <path class="spot" d="M 65.0 38.5 L 64.0 22.5 L 71.9 37.9 Z" opacity="0.65" />
+                    <path class="spot" d="M 85.4 41.4 L 97.9 31.6 L 91.3 45.9 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.94" d="M 75.2 36.6 L 63.0 16.2 L 62.1 40.0 L 55.4 45.6 L 59.1 49.6 L 55.9 52.5 Q 63.1 59.3 72.7 62.2 Q 80.5 64.7 93.3 61.7 L 90.9 58.6 L 96.8 56.3 L 92.1 47.8 L 101.8 26.1 L 83.4 39.5 Q 79.5 37.4 76.0 36.4" />
+                    <ellipse class="ink-dot" cx="71.5" cy="48.5" rx="1.75" ry="1.9" />
+                    <ellipse class="ink-dot" cx="84.1" cy="51.8" rx="1.75" ry="1.9" />
+                    <path class="ink" stroke-width="1.46" d="M 66.2 46.2 A 4.4 4.1 0 1 0 74.1 48.9 A 4.4 4.1 0 1 0 65.9 46.6 M 75.2 48.0 L 79.0 49.9 M 79.0 50.7 A 4.4 4.1 0 1 0 88.8 52.5 A 4.4 4.1 0 1 0 79.8 49.9" />
+                    <path class="ink-dot" d="M 73.7 53.2 L 77.6 54.4 L 75.7 56.0 Z" />
+                    <path class="ink" stroke-width="1.59" d="M 71.8 56.3 Q 74.5 60.3 78.4 58.1" />
+                    <path class="ink" stroke-width="1.80" d="M 79.2 64.6 Q 87.8 69.3 82.3 76.6" />
+                    <path class="spark-accent" d="M 93.5 66.5 L 98 71.5 M 102 76 L 106 81" />
+                  </g>
+                </g>
+                <g class="state-group state-pet">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 56.0 80.9 C 35.9 84.8 22.7 68.6 23.8 53.2 C 24.5 43.2 33.1 37.8 39.9 44.5 C 44.7 51.7 39.9 65.8 55.1 74.0 Z" />
+                    <path class="spot" d="M 26.2 51.8 C 26.5 43.2 34.4 38.8 39.7 44.9 Q 35.7 51.2 30.7 53.5 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 56.0 80.9 C 35.9 84.8 22.7 68.6 23.8 53.2 C 24.5 43.2 33.1 37.8 39.9 44.5 C 44.7 51.7 39.9 65.8 55.1 74.0" />
+                    <path class="ink" stroke-width="1.89" d="M 59.7 82.8 Q 58.8 86.6 57.8 92.3 L 54.4 92.1 M 72.5 81.9 Q 73.5 87.1 73.7 92.4 L 78.9 92.4" />
+                    <path class="fox-paper" d="M 55.3 62.4 L 51.8 81.1 Q 66.5 84.9 78.7 81.4 L 75.5 62.5 Z" />
+                    <path class="ink" stroke-width="1.87" d="M 55.3 62.4 L 51.8 81.1 Q 66.5 84.9 78.7 81.4 L 75.5 62.5" />
+                    <path class="ink" stroke-width="1.90" d="M 54.5 66.9 Q 46.5 71.0 44.1 77.5" />
+                    <path class="spot" d="M 54.2 62.0 Q 66.5 65.7 78.4 62.3 L 77.0 67.9 Q 66.3 71.1 54.5 67.1 L 44.1 72.8 L 48.5 65.7 Z" />
+                    <path class="ink" stroke-width="1.82" d="M 53.2 60.8 Q 65.6 65.0 77.9 61.2 L 76.4 66.1 Q 65.8 69.5 54.4 66.7 L 43.6 71.3 L 47.3 65.1" />
+                    <path class="fox-paper" d="M 49.9 46.8 L 35.7 34.7 L 59.4 40.1 Q 64.6 38.4 69.4 39.6 L 90.8 30.0 L 80.4 44.8 L 88.0 51.0 L 83.3 54.0 L 86.1 57.5 Q 76.1 63.5 66.4 62.9 Q 56.0 63.8 45.8 59.4 L 49.5 56.1 L 43.4 53.5 Z" />
+                    <path class="spot" d="M 51.5 44.2 L 38.5 40.8 L 57.2 41.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 71.5 41.0 L 88.3 35.8 L 78.2 42.5 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.89" d="M 60.0 40.0 L 35.9 35.0 L 49.3 46.7 L 43.8 53.2 L 48.6 56.6 L 46.1 59.2 Q 55.6 63.7 67.3 63.2 Q 76.1 62.7 86.2 57.1 L 82.1 54.6 L 87.2 50.9 L 80.6 44.5 L 91.0 29.8 L 68.6 39.3 Q 65.3 38.0 62.0 39.0" />
+                    <path class="ink" stroke-width="1.94" d="M 55.8 51.8 Q 57.5 48.5 61.1 51.0 M 70.1 50.0 Q 72.5 46.7 76.0 50.2" />
+                    <path class="ink-dot" d="M 64.7 55.0 L 69.2 54.0 L 66.4 56.6 Z" />
+                    <path class="ink" stroke-width="1.60" d="M 63.3 58.7 Q 64.9 60.3 66.7 58.2 Q 69.4 60.2 70.8 58.3" />
+                    <path class="ink" stroke-width="1.72" d="M 76.1 66.3 Q 83.3 72.0 85.2 77.4" />
+                    <path class="spark-accent" d="M 96 20 C 94 16 89 17 91 21 C 92 23 96 26 96 26 C 96 26 100 23 101 21 C 103 17 98 16 96 20" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 55.7 81.0 C 35.2 85.9 21.7 65.9 23.2 50.7 C 24.6 40.4 33.3 35.1 40.1 42.0 C 43.9 51.0 39.7 66.3 55.4 74.9 Z" />
+                    <path class="spot" d="M 24.7 48.8 C 25.1 41.0 33.8 36.8 39.5 43.5 Q 34.4 48.6 30.3 51.3 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 55.7 81.0 C 35.2 85.9 21.7 65.9 23.2 50.7 C 24.6 40.4 33.3 35.1 40.1 42.0 C 43.9 51.0 39.7 66.3 55.4 74.9" />
+                    <path class="ink" stroke-width="1.94" d="M 59.3 83.3 Q 59.3 87.7 58.2 92.4 L 54.5 92.3 M 71.8 82.3 Q 73.8 87.9 74.2 92.5 L 79.1 92.2" />
+                    <path class="fox-paper" d="M 55.2 63.4 L 51.7 82.8 Q 65.7 85.7 78.5 81.7 L 75.9 62.2 Z" />
+                    <path class="ink" stroke-width="1.99" d="M 55.2 63.4 L 51.7 82.8 Q 65.7 85.7 78.5 81.7 L 75.9 62.2" />
+                    <path class="ink" stroke-width="1.92" d="M 54.3 67.8 Q 46.3 72.0 44.7 78.4" />
+                    <path class="spot" d="M 53.7 63.9 Q 67.2 66.9 79.4 62.9 L 77.2 68.8 Q 65.7 71.1 55.1 67.9 L 44.8 73.6 L 48.2 66.5 Z" />
+                    <path class="ink" stroke-width="1.80" d="M 53.4 61.5 Q 66.1 66.0 77.2 61.5 L 76.6 67.5 Q 65.9 70.8 54.5 67.6 L 42.7 71.9 L 47.8 65.5" />
+                    <path class="fox-paper" d="M 51.2 45.2 L 38.9 31.8 L 62.8 40.5 Q 68.1 38.9 72.8 41.1 L 95.2 36.4 L 83.0 47.7 L 88.6 55.0 L 83.2 57.3 L 86.5 60.9 Q 74.7 64.7 66.8 64.0 Q 55.1 63.4 46.1 56.8 L 49.8 54.2 L 44.5 50.8 Z" />
+                    <path class="spot" d="M 53.4 43.9 L 40.9 38.9 L 59.3 42.0 Z" opacity="0.65" />
+                    <path class="spot" d="M 75.2 42.8 L 91.7 41.2 L 80.7 45.3 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.07" d="M 63.1 40.4 L 38.8 31.9 L 51.8 45.9 L 44.7 51.4 L 49.4 54.3 L 45.9 57.9 Q 55.8 62.8 66.9 63.6 Q 75.9 65.1 86.4 60.6 L 83.8 57.5 L 89.2 54.8 L 82.2 47.1 L 95.9 36.1 L 72.1 40.2 Q 68.5 39.5 64.8 39.6" />
+                    <path class="ink" stroke-width="1.86" d="M 57.0 50.8 Q 60.0 48.5 63.3 51.3 M 72.2 52.1 Q 75.3 48.4 77.2 52.3" />
+                    <path class="ink-dot" d="M 65.1 55.6 L 69.6 55.7 L 67.4 57.2 Z" />
+                    <path class="ink" stroke-width="1.58" d="M 63.9 59.1 Q 65.5 61.3 67.4 58.6 Q 68.8 60.6 70.7 58.7" />
+                    <path class="ink" stroke-width="1.83" d="M 75.9 67.1 Q 82.9 72.0 84.7 78.9" />
+                    <path class="spark-accent" d="M 98 17 C 96 13 91 14 93 18 C 94 20 98 23 98 23 C 98 23 102 20 103 18 C 105 14 100 13 98 17" /><path class="spark-accent" d="M 38 25 L 38 17 L 44 15" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 55.7 79.5 C 35.9 85.2 23.0 66.7 24.3 52.1 C 24.2 41.2 33.9 35.6 40.0 43.1 C 43.9 50.6 40.5 64.9 56.2 74.2 Z" />
+                    <path class="spot" d="M 26.2 49.6 C 25.8 41.6 34.5 37.3 41.0 43.8 Q 35.5 48.4 30.0 51.1 Z" />
+                    <path class="ink" stroke-width="1.98" d="M 55.7 79.5 C 35.9 85.2 23.0 66.7 24.3 52.1 C 24.2 41.2 33.9 35.6 40.0 43.1 C 43.9 50.6 40.5 64.9 56.2 74.2" />
+                    <path class="ink" stroke-width="1.93" d="M 59.4 81.3 Q 59.4 87.4 57.8 91.3 L 54.2 92.4 M 71.9 82.3 Q 73.2 86.8 74.8 91.0 L 78.1 91.3" />
+                    <path class="fox-paper" d="M 55.3 62.0 L 51.5 82.0 Q 65.8 84.5 78.9 80.6 L 75.5 61.1 Z" />
+                    <path class="ink" stroke-width="1.87" d="M 55.3 62.0 L 51.5 82.0 Q 65.8 84.5 78.9 80.6 L 75.5 61.1" />
+                    <path class="ink" stroke-width="1.68" d="M 54.8 66.0 Q 47.2 71.3 45.3 78.1" />
+                    <path class="spot" d="M 54.2 62.2 Q 66.9 65.3 78.7 62.2 L 77.6 67.9 Q 66.2 70.6 55.1 67.3 L 45.5 71.8 L 48.9 65.7 Z" />
+                    <path class="ink" stroke-width="1.74" d="M 53.3 60.1 Q 65.5 65.0 77.7 61.0 L 76.7 66.7 Q 64.9 69.0 54.7 66.3 L 43.5 70.5 L 47.8 64.3" />
+                    <path class="fox-paper" d="M 49.1 45.5 L 35.9 32.7 L 60.1 38.6 Q 64.6 37.4 69.5 38.1 L 90.6 29.8 L 81.2 44.3 L 88.2 50.2 L 83.0 53.8 L 86.1 57.2 Q 75.1 62.1 66.3 62.8 Q 56.1 63.3 46.1 58.5 L 49.0 55.6 L 44.2 52.1 Z" />
+                    <path class="spot" d="M 52.3 42.7 L 40.1 38.5 L 58.0 40.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.5 40.7 L 87.5 35.0 L 79.3 42.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.83" d="M 60.8 39.4 L 36.0 33.2 L 50.3 46.1 L 44.0 52.5 L 49.1 55.1 L 46.0 58.0 Q 56.0 63.1 66.3 63.3 Q 75.6 62.5 86.0 56.2 L 83.2 53.9 L 87.3 49.8 L 80.9 43.8 L 90.5 29.4 L 70.1 39.2 Q 65.2 37.3 62.8 38.2" />
+                    <path class="ink" stroke-width="1.82" d="M 55.2 50.7 Q 58.8 47.4 61.4 50.3 M 70.9 49.1 Q 73.3 46.4 76.5 49.1" />
+                    <path class="ink-dot" d="M 65.4 53.8 L 68.4 54.2 L 67.6 56.4 Z" />
+                    <path class="ink" stroke-width="1.67" d="M 63.4 57.8 Q 65.4 59.5 67.0 57.7 Q 68.5 59.3 70.2 56.7" />
+                    <path class="ink" stroke-width="1.85" d="M 76.3 66.8 Q 83.1 70.7 84.6 77.8" />
+                    <path class="spark-accent" d="M 95 19 C 93 15 88 16 90 20 C 91 22 95 25 95 25 C 95 25 99 22 100 20 C 102 16 97 15 95 19" /><circle cx="37" cy="24" r="1.8" fill="var(--accent)" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 55.2 80.3 C 35.4 85.0 22.8 64.0 23.7 49.5 C 23.8 38.1 33.8 34.4 39.9 40.9 C 44.6 50.1 40.2 64.8 55.9 74.8 Z" />
+                    <path class="spot" d="M 25.6 48.3 C 25.9 39.4 34.9 35.6 39.7 41.8 Q 35.9 46.0 29.8 49.1 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 55.2 80.3 C 35.4 85.0 22.8 64.0 23.7 49.5 C 23.8 38.1 33.8 34.4 39.9 40.9 C 44.6 50.1 40.2 64.8 55.9 74.8" />
+                    <path class="ink" stroke-width="1.96" d="M 59.2 81.8 Q 59.2 87.5 57.7 91.7 L 54.1 92.8 M 72.6 82.4 Q 72.8 87.0 74.3 92.3 L 79.0 92.5" />
+                    <path class="fox-paper" d="M 56.0 62.7 L 52.0 81.5 Q 66.6 84.8 79.5 81.8 L 76.0 62.2 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 56.0 62.7 L 52.0 81.5 Q 66.6 84.8 79.5 81.8 L 76.0 62.2" />
+                    <path class="ink" stroke-width="1.88" d="M 54.1 67.1 Q 46.3 71.4 44.9 78.7" />
+                    <path class="spot" d="M 54.6 62.6 Q 66.3 66.7 79.0 62.9 L 77.8 67.9 Q 66.8 71.1 55.3 67.2 L 44.8 73.5 L 48.3 65.5 Z" />
+                    <path class="ink" stroke-width="1.78" d="M 53.3 61.8 Q 65.5 64.8 77.0 61.5 L 76.4 66.7 Q 66.0 69.8 54.9 66.8 L 42.9 72.0 L 47.0 65.2" />
+                    <path class="fox-paper" d="M 50.7 44.9 L 38.2 31.6 L 61.6 38.9 Q 66.9 39.2 72.3 39.8 L 94.1 34.8 L 81.8 45.8 L 88.2 53.6 L 82.9 56.1 L 87.0 59.2 Q 75.1 63.8 67.0 63.6 Q 55.2 62.4 46.2 57.4 L 49.7 54.5 L 44.4 51.1 Z" />
+                    <path class="spot" d="M 53.3 42.5 L 41.4 37.7 L 59.3 40.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.1 42.0 L 91.2 40.0 L 80.8 43.6 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.09" d="M 63.1 39.2 L 38.2 31.3 L 51.0 45.5 L 44.0 50.7 L 50.1 54.5 L 46.1 57.5 Q 55.5 63.6 65.8 63.0 Q 75.7 64.4 86.9 59.4 L 84.0 56.5 L 89.3 52.7 L 82.5 46.1 L 94.5 34.8 L 71.2 40.1 Q 67.9 39.2 64.9 39.0" />
+                    <path class="ink" stroke-width="1.73" d="M 56.3 50.3 Q 59.7 48.0 62.1 50.5 M 71.7 50.4 Q 75.2 47.6 78.1 51.7" />
+                    <path class="ink-dot" d="M 66.0 54.7 L 69.3 54.3 L 67.0 57.6 Z" />
+                    <path class="ink" stroke-width="1.63" d="M 63.9 57.9 Q 65.2 60.9 67.7 58.9 Q 69.5 60.3 71.4 58.4" />
+                    <path class="ink" stroke-width="1.87" d="M 76.4 67.2 Q 83.7 71.7 84.4 78.6" />
+                    <path class="spark-accent" d="M 99 15 C 97 11 92 12 94 16 C 95 18 99 21 99 21 C 99 21 103 18 104 16 C 106 12 101 11 99 15" />
+                  </g>
+                </g>
+                <g class="state-group state-tickle">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 52.5 80.0 C 34.0 85.5 16.8 66.9 15.1 51.6 L 10.2 47.4 L 16.7 43.9 L 14.3 36.8 L 23.2 38.2 C 31.6 33.7 40.3 41.0 39.8 50.6 C 38.9 63.6 43.8 72.8 53.4 75.2 Z" />
+                    <path class="spot" d="M 19.0 46.8 L 13.3 43.4 L 18.6 39.0 L 26.9 38.4 Q 32.6 42.3 26.3 50.8 Z" />
+                    <path class="ink" stroke-width="1.86" d="M 52.5 80.0 C 34.0 85.5 16.8 66.9 15.1 51.6 L 10.2 47.4 L 16.7 43.9 L 14.3 36.8 L 23.2 38.2 C 31.6 33.7 40.3 41.0 39.8 50.6 C 38.9 63.6 43.8 72.8 53.4 75.2" />
+                    <path class="ink" stroke-width="1.98" d="M 54.9 83.2 Q 49.3 86.2 52.6 91.7 L 49.4 92.2 M 72.0 82.8 Q 78.0 87.1 73.6 91.6 L 78.1 91.3" />
+                    <path class="fox-paper" d="M 53.2 61.9 L 49.8 82.3 Q 63.6 84.5 76.2 81.4 L 73.1 62.6 Z" />
+                    <path class="ink" stroke-width="1.86" d="M 53.2 61.9 L 49.8 82.3 Q 63.6 84.5 76.2 81.4 L 73.1 62.6" />
+                    <path class="ink" stroke-width="1.69" d="M 51.3 68.2 Q 43.6 74.2 46.1 78.8" />
+                    <path class="spot" d="M 51.3 63.2 Q 64.3 66.9 76.6 62.4 L 75.3 68.1 Q 63.2 70.6 52.8 67.8 L 42.3 73.1 L 45.4 66.7 Z" />
+                    <path class="ink" stroke-width="1.76" d="M 50.8 61.5 Q 63.0 65.4 74.8 61.4 L 73.9 66.8 Q 62.4 69.7 51.8 66.6 L 40.5 72.0 L 44.4 65.1" />
+                    <path class="fox-paper" d="M 46.2 48.5 L 32.4 30.5 L 54.6 41.3 Q 60.6 39.9 65.3 39.8 L 81.9 22.2 L 76.7 44.0 L 85.0 49.4 L 79.4 53.9 L 82.9 55.5 Q 72.6 62.7 64.5 63.4 Q 54.1 65.8 43.5 62.1 L 45.6 58.1 L 39.8 56.0 Z" />
+                    <path class="spot" d="M 47.2 46.8 L 35.6 35.2 L 53.0 43.1 Z" opacity="0.65" />
+                    <path class="spot" d="M 67.8 40.9 L 79.9 28.5 L 74.8 41.3 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.91" d="M 56.0 41.6 L 31.4 30.0 L 46.1 49.4 L 39.5 56.1 L 46.3 58.7 L 43.8 62.0 Q 53.9 65.6 63.9 63.5 Q 73.5 61.8 83.7 55.0 L 79.4 53.2 L 84.8 49.4 L 76.8 44.1 L 81.2 22.3 L 65.1 39.5 Q 60.5 39.3 57.3 40.8" />
+                    <path class="ink" stroke-width="1.83" d="M 51.2 50.1 L 57.2 52.2 L 52.0 54.2 M 72.9 46.9 L 67.9 50.0 L 72.8 51.3" />
+                    <path class="ink-dot" d="M 62.1 55.8 L 65.9 54.4 L 64.5 57.6 Z" />
+                    <path class="ink" stroke-width="1.49" d="M 60.7 58.6 Q 64.7 61.5 68.6 57.6" />
+                    <path class="ink" stroke-width="1.91" d="M 74.4 65.9 Q 87.0 62.0 93.9 52.9" />
+                    <path class="spark-accent" d="M 97 38 Q 103 34 101 42 M 34 26 L 30 22 M 39 23 L 38 18" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 57.7 76.7 C 41.9 81.3 25.4 59.1 24.7 42.0 L 19.1 37.7 L 26.2 33.4 L 23.4 26.4 L 31.6 28.0 C 39.8 22.9 47.7 29.9 46.2 41.5 C 44.9 57.6 50.0 67.8 59.3 71.3 Z" />
+                    <path class="spot" d="M 27.6 37.1 L 22.4 33.4 L 26.5 28.5 L 34.3 27.4 Q 39.8 32.3 34.5 41.1 Z" />
+                    <path class="ink" stroke-width="1.99" d="M 57.7 76.7 C 41.9 81.3 25.4 59.1 24.7 42.0 L 19.1 37.7 L 26.2 33.4 L 23.4 26.4 L 31.6 28.0 C 39.8 22.9 47.7 29.9 46.2 41.5 C 44.9 57.6 50.0 67.8 59.3 71.3" />
+                    <path class="ink" stroke-width="1.90" d="M 63.4 78.5 Q 62.6 83.8 61.2 88.8 L 57.9 89.0 M 75.2 79.3 Q 75.2 83.6 76.9 89.1 L 80.9 89.6" />
+                    <path class="fox-paper" d="M 59.1 56.6 L 55.4 78.0 Q 68.8 81.2 80.9 77.2 L 78.1 56.7 Z" />
+                    <path class="ink" stroke-width="1.83" d="M 59.1 56.6 L 55.4 78.0 Q 68.8 81.2 80.9 77.2 L 78.1 56.7" />
+                    <path class="ink" stroke-width="1.82" d="M 58.1 62.6 Q 51.1 68.0 49.0 73.8" />
+                    <path class="spot" d="M 58.2 57.2 Q 68.9 61.2 80.7 58.0 L 79.6 63.6 Q 68.5 66.9 58.8 62.7 L 48.3 68.8 L 53.0 61.5 Z" />
+                    <path class="ink" stroke-width="1.77" d="M 56.8 55.9 Q 68.0 60.5 79.9 56.1 L 78.6 62.2 Q 69.0 65.1 58.2 62.2 L 48.2 66.8 L 51.7 60.2" />
+                    <path class="fox-paper" d="M 56.8 37.1 L 50.1 13.8 L 67.3 32.9 Q 72.0 32.2 76.9 34.1 L 96.0 20.3 L 85.5 41.9 L 90.7 49.9 L 85.4 53.0 L 88.5 55.8 Q 76.7 60.5 68.4 58.2 Q 59.3 57.3 51.5 50.1 L 54.4 47.7 L 49.5 43.0 Z" />
+                    <path class="spot" d="M 59.2 35.1 L 52.7 20.0 L 65.7 34.1 Z" opacity="0.65" />
+                    <path class="spot" d="M 78.8 36.5 L 92.6 26.1 L 84.8 39.5 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.05" d="M 68.8 32.2 L 49.9 13.8 L 56.7 37.5 L 49.4 43.0 L 55.2 47.0 L 51.7 50.2 Q 59.0 57.0 68.9 58.2 Q 77.3 60.0 87.5 56.4 L 85.5 52.6 L 91.1 49.9 L 85.3 42.1 L 96.3 19.3 L 76.1 33.4 Q 72.6 32.6 70.1 32.5" />
+                    <path class="ink" stroke-width="1.79" d="M 61.9 41.2 L 66.3 44.6 L 60.6 45.6 M 81.3 43.4 L 76.2 45.8 L 80.4 47.9" />
+                    <path class="ink-dot" d="M 68.6 49.2 L 72.4 49.9 L 70.8 52.0 Z" />
+                    <path class="ink" stroke-width="1.70" d="M 66.9 52.0 Q 69.5 56.6 75.2 53.5" />
+                    <path class="ink" stroke-width="1.79" d="M 78.0 60.5 Q 92.6 46.8 98.7 28.8" />
+                    <path class="spark-accent" d="M 99 34 Q 106 31 103 39 M 27 32 L 22 30 M 33 24 L 30 19" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 52.2 79.6 C 35.0 84.5 17.1 64.9 16.3 49.0 L 11.4 44.9 L 18.0 41.2 L 15.2 34.4 L 23.9 36.1 C 32.1 31.3 40.6 38.0 40.1 48.4 C 39.2 62.0 43.9 71.7 53.9 74.4 Z" />
+                    <path class="spot" d="M 19.9 45.3 L 13.3 40.9 L 19.7 36.8 L 27.2 36.0 Q 33.2 40.3 26.9 48.3 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 52.2 79.6 C 35.0 84.5 17.1 64.9 16.3 49.0 L 11.4 44.9 L 18.0 41.2 L 15.2 34.4 L 23.9 36.1 C 32.1 31.3 40.6 38.0 40.1 48.4 C 39.2 62.0 43.9 71.7 53.9 74.4" />
+                    <path class="ink" stroke-width="2.00" d="M 54.8 82.6 Q 49.4 86.7 53.0 91.5 L 49.8 92.1 M 72.4 82.4 Q 78.3 87.0 74.4 91.4 L 78.8 91.7" />
+                    <path class="fox-paper" d="M 53.2 61.1 L 49.4 81.6 Q 63.8 84.5 77.0 80.9 L 73.8 61.6 Z" />
+                    <path class="ink" stroke-width="1.88" d="M 53.2 61.1 L 49.4 81.6 Q 63.8 84.5 77.0 80.9 L 73.8 61.6" />
+                    <path class="ink" stroke-width="1.90" d="M 51.3 67.7 Q 43.7 73.3 45.8 79.3" />
+                    <path class="spot" d="M 52.7 62.5 Q 63.8 65.6 76.7 62.5 L 75.1 67.0 Q 63.5 71.1 52.5 67.5 L 42.6 71.9 L 45.9 65.6 Z" />
+                    <path class="ink" stroke-width="1.88" d="M 50.9 60.4 Q 63.8 65.2 75.3 60.4 L 74.6 66.2 Q 63.9 69.5 51.8 66.5 L 40.7 70.5 L 44.8 64.7" />
+                    <path class="fox-paper" d="M 46.4 47.7 L 34.6 28.0 L 56.4 40.3 Q 61.3 38.4 65.8 39.3 L 84.0 22.4 L 77.1 43.8 L 85.5 48.9 L 80.0 53.1 L 83.0 56.3 Q 72.8 61.5 64.6 63.0 Q 54.1 64.3 44.4 59.5 L 47.2 56.5 L 41.3 55.1 Z" />
+                    <path class="spot" d="M 48.8 44.6 L 38.6 33.4 L 53.4 42.1 Z" opacity="0.65" />
+                    <path class="spot" d="M 69.3 40.2 L 81.0 28.3 L 75.6 42.0 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.03" d="M 56.9 40.4 L 34.3 28.0 L 46.3 47.7 L 41.0 54.4 L 46.5 56.9 L 43.4 60.6 Q 53.9 64.9 64.7 63.1 Q 73.3 61.7 83.5 55.5 L 79.9 53.2 L 84.7 49.4 L 77.3 43.4 L 84.0 21.3 L 66.3 38.5 Q 61.3 38.5 59.0 39.9" />
+                    <path class="ink" stroke-width="1.88" d="M 52.3 49.6 L 57.8 51.4 L 53.0 53.1 M 73.6 47.0 L 68.7 48.9 L 74.2 50.8" />
+                    <path class="ink-dot" d="M 62.4 54.5 L 66.6 53.6 L 64.0 56.8 Z" />
+                    <path class="ink" stroke-width="1.66" d="M 60.8 58.2 Q 64.9 60.8 69.3 57.4" />
+                    <path class="ink" stroke-width="1.88" d="M 74.2 63.2 Q 93.1 51.9 104.3 37.5" />
+                    <path class="spark-accent" d="M 95 40 Q 101 37 100 44 M 36 27 L 33 22" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 56.9 77.5 C 40.4 82.5 23.7 63.2 22.1 46.0 L 17.9 42.5 L 25.2 38.4 L 22.0 31.9 L 30.3 33.9 C 38.5 28.6 46.9 34.8 44.9 47.1 C 44.0 60.4 49.7 69.1 58.9 73.0 Z" />
+                    <path class="spot" d="M 25.5 42.9 L 21.0 38.2 L 25.6 33.1 L 34.0 32.1 Q 38.2 37.2 33.5 45.0 Z" />
+                    <path class="ink" stroke-width="1.98" d="M 56.9 77.5 C 40.4 82.5 23.7 63.2 22.1 46.0 L 17.9 42.5 L 25.2 38.4 L 22.0 31.9 L 30.3 33.9 C 38.5 28.6 46.9 34.8 44.9 47.1 C 44.0 60.4 49.7 69.1 58.9 73.0" />
+                    <path class="ink" stroke-width="1.83" d="M 62.5 80.0 Q 61.2 83.9 59.8 89.6 L 56.9 90.4 M 74.3 79.7 Q 74.8 84.3 75.9 89.9 L 80.7 90.3" />
+                    <path class="fox-paper" d="M 58.5 58.2 L 54.2 78.4 Q 68.7 81.8 80.2 78.2 L 77.7 58.5 Z" />
+                    <path class="ink" stroke-width="2.00" d="M 58.5 58.2 L 54.2 78.4 Q 68.7 81.8 80.2 78.2 L 77.7 58.5" />
+                    <path class="ink" stroke-width="1.79" d="M 57.2 63.5 Q 49.7 68.9 48.4 74.3" />
+                    <path class="spot" d="M 57.4 59.0 Q 68.3 62.6 79.7 58.4 L 79.3 64.9 Q 68.3 68.2 57.3 63.9 L 47.5 69.9 L 52.0 62.5 Z" />
+                    <path class="ink" stroke-width="1.81" d="M 55.7 57.9 Q 68.1 61.6 78.7 57.4 L 77.5 63.7 Q 68.3 66.6 56.7 62.2 L 47.0 67.9 L 50.1 61.1" />
+                    <path class="fox-paper" d="M 54.9 39.0 L 47.6 16.0 L 65.9 33.5 Q 71.2 33.4 75.7 35.2 L 95.0 21.5 L 85.5 42.2 L 90.8 50.6 L 85.2 53.3 L 87.3 57.4 Q 76.8 60.7 68.0 59.2 Q 58.5 58.4 50.1 52.1 L 53.5 49.2 L 48.9 45.4 Z" />
+                    <path class="spot" d="M 58.0 37.2 L 50.0 22.9 L 63.6 34.8 Z" opacity="0.65" />
+                    <path class="spot" d="M 77.8 37.0 L 91.6 26.7 L 83.8 40.2 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.00" d="M 66.6 34.6 L 47.7 16.6 L 55.2 38.7 L 48.6 45.3 L 53.5 48.5 L 50.4 52.3 Q 58.6 57.9 68.3 60.1 Q 76.5 60.4 88.2 57.3 L 85.1 53.7 L 90.2 50.3 L 84.9 42.2 L 94.9 21.6 L 75.1 35.0 Q 71.8 34.1 68.4 33.9" />
+                    <path class="ink" stroke-width="1.88" d="M 60.5 42.2 L 65.0 46.2 L 59.7 47.5 M 80.6 45.4 L 75.7 46.3 L 80.4 49.1" />
+                    <path class="ink-dot" d="M 68.6 49.8 L 71.7 51.2 L 69.9 52.7 Z" />
+                    <path class="ink" stroke-width="1.74" d="M 65.5 53.6 Q 68.8 57.6 73.9 54.4" />
+                    <path class="ink" stroke-width="1.75" d="M 78.4 62.9 Q 89.5 56.6 96.6 48.4" />
+                    <path class="spark-accent" d="M 98 36 Q 104 33 102 41 M 31 29 L 26 26" />
+                  </g>
+                </g>
+                <g class="state-group state-cling">
+                  <g class="f f0">
+                    <path class="fox-paper" d="M 56.1 79.1 C 38.7 85.2 26.2 67.9 26.4 51.9 C 27.5 39.6 36.2 34.6 42.7 41.8 C 46.2 50.0 42.0 64.2 56.4 72.7 Z" />
+                    <path class="spot" d="M 29.2 49.3 C 29.5 41.0 37.8 36.1 42.4 42.9 Q 38.1 48.9 32.8 51.7 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 56.1 79.1 C 38.7 85.2 26.2 67.9 26.4 51.9 C 27.5 39.6 36.2 34.6 42.7 41.8 C 46.2 50.0 42.0 64.2 56.4 72.7" />
+                    <path class="ink" stroke-width="1.83" d="M 59.6 80.5 Q 55.8 89.3 51.5 96.0 M 70.8 80.7 Q 73.8 87.8 76.0 95.2" />
+                    <path class="fox-paper" d="M 56.7 59.3 L 52.7 81.7 Q 66.4 84.1 77.2 80.2 L 75.4 60.3 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 56.7 59.3 L 52.7 81.7 Q 66.4 84.1 77.2 80.2 L 75.4 60.3" />
+                    <path class="spot" d="M 55.6 60.4 Q 66.5 64.7 77.8 60.4 L 76.6 66.5 Q 65.8 69.4 55.7 66.4 L 46.9 71.6 L 49.4 64.3 Z" />
+                    <path class="ink" stroke-width="1.72" d="M 54.3 59.1 Q 66.0 62.3 77.0 58.8 L 74.9 64.6 Q 65.4 67.4 54.7 64.3 L 45.5 70.4 L 48.5 62.9" />
+                    <path class="fox-paper" d="M 51.1 43.4 L 40.7 24.3 L 60.3 37.1 Q 64.5 35.8 69.6 36.2 L 85.3 22.0 L 80.0 41.5 L 86.2 49.3 L 81.8 52.6 L 84.4 55.5 Q 74.3 61.3 66.6 61.4 Q 56.6 62.4 47.8 56.9 L 50.6 54.3 L 45.5 51.3 Z" />
+                    <path class="spot" d="M 52.5 40.7 L 44.6 30.8 L 58.3 38.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 71.3 38.3 L 82.3 27.9 L 77.3 39.7 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.06" d="M 61.5 36.7 L 40.3 24.5 L 51.1 44.2 L 44.8 51.3 L 50.7 54.1 L 48.0 57.9 Q 56.8 62.6 66.1 62.5 Q 74.6 61.9 84.8 56.4 L 81.5 52.3 L 86.1 49.0 L 78.7 42.1 L 85.1 22.1 L 69.0 35.5 Q 65.8 35.2 62.1 36.5" />
+                    <path class="ink" stroke-width="1.90" d="M 56.4 49.8 Q 58.4 45.9 61.3 48.6 M 69.8 47.6 Q 72.6 44.5 76.0 47.2" />
+                    <path class="ink-dot" d="M 64.6 53.2 L 68.9 52.6 L 67.6 55.5 Z" />
+                    <path class="ink" stroke-width="1.73" d="M 63.8 56.1 Q 66.6 60.3 71.4 55.6" />
+                    <path class="ink" stroke-width="1.83" d="M 54.0 65.1 C 38.7 55.2 37.6 23.9 58.4 11.6 Q 61.5 10.1 61.6 13.1" />
+                    <path class="ink" stroke-width="1.87" d="M 76.6 65.3 C 92.9 55.7 93.9 23.6 73.6 11.7 Q 70.9 9.5 69.9 12.9" />
+                    <path class="spark-accent" d="M 62 7 L 64 11 M 70 7 L 68 11" />
+                  </g>
+                  <g class="f f1">
+                    <path class="fox-paper" d="M 56.9 78.2 C 38.2 83.5 26.2 62.0 28.1 45.2 C 27.8 33.2 37.4 27.9 42.3 35.1 C 46.0 44.8 43.1 62.1 56.1 72.3 Z" />
+                    <path class="spot" d="M 29.2 43.6 C 29.8 34.2 37.7 29.5 42.6 36.4 Q 37.9 41.8 32.9 45.1 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 56.9 78.2 C 38.2 83.5 26.2 62.0 28.1 45.2 C 27.8 33.2 37.4 27.9 42.3 35.1 C 46.0 44.8 43.1 62.1 56.1 72.3" />
+                    <path class="ink" stroke-width="1.99" d="M 59.7 79.5 Q 56.0 88.0 51.6 95.0 M 70.6 78.7 Q 74.1 86.8 76.6 94.1" />
+                    <path class="fox-paper" d="M 56.1 58.9 L 52.8 80.3 Q 65.7 82.9 78.3 79.3 L 75.4 58.9 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 56.1 58.9 L 52.8 80.3 Q 65.7 82.9 78.3 79.3 L 75.4 58.9" />
+                    <path class="spot" d="M 56.1 59.4 Q 67.1 62.6 77.3 59.0 L 75.6 64.4 Q 65.8 68.7 55.7 63.9 L 46.8 69.7 L 50.7 63.0 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 54.2 57.5 Q 66.3 60.8 76.4 56.9 L 75.6 63.8 Q 65.3 65.9 55.5 63.5 L 44.9 68.7 L 49.5 60.5" />
+                    <path class="fox-paper" d="M 53.4 39.6 L 44.3 21.1 L 62.5 34.1 Q 67.7 33.0 71.4 34.0 L 90.0 22.8 L 81.4 40.8 L 86.4 49.1 L 82.4 52.8 L 85.1 55.6 Q 74.6 60.5 65.8 60.6 Q 55.9 59.4 49.0 53.8 L 52.0 50.5 L 46.3 46.9 Z" />
+                    <path class="spot" d="M 55.3 38.2 L 47.4 27.1 L 60.4 35.2 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.5 36.9 L 86.7 28.4 L 79.3 39.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.83" d="M 63.4 34.3 L 44.3 20.3 L 52.8 40.3 L 46.1 47.3 L 52.1 49.7 L 48.8 53.5 Q 55.9 59.7 66.9 60.0 Q 74.7 61.0 84.8 56.3 L 81.2 52.5 L 86.3 49.4 L 81.2 40.7 L 90.0 22.3 L 70.9 34.3 Q 67.7 33.3 64.9 33.6" />
+                    <ellipse class="ink-dot" cx="60.7" cy="45.3" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.6" cy="45.2" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.6 50.5 L 69.7 51.2 L 68.1 53.2 Z" />
+                    <path class="ink" stroke-width="1.72" d="M 63.2 53.8 Q 67.1 58.0 70.6 54.7" />
+                    <path class="ink" stroke-width="1.92" d="M 55.2 63.6 C 38.4 53.9 37.7 22.0 58.3 10.0 Q 61.3 7.7 62.2 10.5" />
+                    <path class="ink" stroke-width="1.80" d="M 76.0 63.2 C 93.4 54.3 92.9 21.4 73.3 9.8 Q 70.6 7.3 70.2 11.5" />
+                    <path class="spark-accent" d="M 60 9 L 63 12 M 72 9 L 69 12" />
+                  </g>
+                  <g class="f f2">
+                    <path class="fox-paper" d="M 56.7 80.4 C 37.7 85.7 26.1 71.2 26.9 54.9 C 28.0 43.5 36.1 37.3 42.6 45.3 C 46.5 52.5 42.6 66.0 55.9 74.2 Z" />
+                    <path class="spot" d="M 28.7 53.2 C 28.5 43.6 36.7 38.5 42.4 46.3 Q 37.2 51.3 32.9 54.2 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 56.7 80.4 C 37.7 85.7 26.1 71.2 26.9 54.9 C 28.0 43.5 36.1 37.3 42.6 45.3 C 46.5 52.5 42.6 66.0 55.9 74.2" />
+                    <path class="ink" stroke-width="1.76" d="M 59.2 80.6 Q 55.8 89.6 51.8 96.1 M 70.7 81.2 Q 73.5 88.2 76.1 95.7" />
+                    <path class="fox-paper" d="M 56.4 60.9 L 53.0 81.8 Q 65.8 84.4 78.4 81.0 L 75.0 60.6 Z" />
+                    <path class="ink" stroke-width="2.01" d="M 56.4 60.9 L 53.0 81.8 Q 65.8 84.4 78.4 81.0 L 75.0 60.6" />
+                    <path class="spot" d="M 55.6 61.4 Q 67.0 64.7 77.3 60.9 L 76.4 67.4 Q 66.6 70.1 56.3 66.7 L 46.6 72.3 L 49.4 64.0 Z" />
+                    <path class="ink" stroke-width="1.65" d="M 54.2 59.9 Q 65.8 64.2 76.2 59.3 L 75.6 65.0 Q 65.9 68.4 55.3 65.4 L 45.2 70.2 L 48.3 63.5" />
+                    <path class="fox-paper" d="M 50.0 44.9 L 41.0 25.3 L 59.9 37.5 Q 64.9 36.3 68.6 37.3 L 84.0 22.0 L 79.5 42.3 L 85.6 49.3 L 81.0 53.5 L 85.0 57.2 Q 74.4 62.8 66.5 63.0 Q 56.0 64.4 47.5 58.5 L 50.9 55.1 L 44.8 52.9 Z" />
+                    <path class="spot" d="M 52.6 43.0 L 44.0 31.5 L 58.0 40.6 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.0 39.5 L 82.2 28.7 L 77.7 41.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.05" d="M 60.5 38.3 L 39.8 25.0 L 50.9 45.8 L 45.6 52.5 L 50.6 55.8 L 47.9 58.8 Q 56.0 63.9 67.3 62.8 Q 75.1 63.2 84.0 57.0 L 81.2 54.4 L 86.4 50.3 L 79.7 43.5 L 84.1 22.4 L 68.9 37.1 Q 64.4 37.0 62.1 36.9" />
+                    <path class="ink" stroke-width="1.83" d="M 55.6 50.5 Q 58.3 46.6 61.9 49.9 M 69.5 49.3 Q 73.0 45.4 76.0 48.9" />
+                    <path class="ink-dot" d="M 64.7 53.5 L 68.6 53.2 L 67.0 56.4 Z" />
+                    <path class="ink" stroke-width="1.38" d="M 63.6 58.0 Q 67.2 59.7 69.6 57.0" />
+                    <path class="ink" stroke-width="1.82" d="M 54.7 66.2 C 38.4 55.9 36.6 23.9 58.6 13.2 Q 61.2 11.6 62.4 13.9" />
+                    <path class="ink" stroke-width="1.94" d="M 77.0 65.3 C 94.4 56.4 93.5 24.3 73.2 13.7 Q 70.3 11.1 70.0 13.9" />
+                    <path class="spark-accent" d="M 63 6 L 65 10 M 69 6 L 67 10" />
+                  </g>
+                  <g class="f f3">
+                    <path class="fox-paper" d="M 56.0 78.2 C 39.4 83.5 26.0 63.4 27.5 47.0 C 28.7 35.3 36.4 30.7 42.0 37.7 C 46.6 46.1 42.1 62.3 56.1 72.5 Z" />
+                    <path class="spot" d="M 29.6 46.0 C 29.2 36.1 37.1 32.1 42.8 38.3 Q 38.5 44.2 33.4 46.7 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 56.0 78.2 C 39.4 83.5 26.0 63.4 27.5 47.0 C 28.7 35.3 36.4 30.7 42.0 37.7 C 46.6 46.1 42.1 62.3 56.1 72.5" />
+                    <path class="ink" stroke-width="1.98" d="M 59.4 79.0 Q 55.9 87.6 52.2 95.7 M 70.5 80.0 Q 73.1 86.9 76.2 94.2" />
+                    <path class="fox-paper" d="M 56.8 58.5 L 52.9 80.2 Q 66.0 83.2 77.6 79.6 L 75.4 59.2 Z" />
+                    <path class="ink" stroke-width="1.91" d="M 56.8 58.5 L 52.9 80.2 Q 66.0 83.2 77.6 79.6 L 75.4 59.2" />
+                    <path class="spot" d="M 55.6 59.5 Q 66.0 63.0 76.9 59.2 L 75.9 65.7 Q 66.1 69.0 56.5 64.9 L 47.2 70.9 L 50.3 62.3 Z" />
+                    <path class="ink" stroke-width="1.82" d="M 54.1 58.3 Q 66.0 62.2 75.7 57.4 L 75.8 64.3 Q 65.4 66.7 55.1 63.2 L 46.1 69.0 L 49.5 61.3" />
+                    <path class="fox-paper" d="M 52.7 40.6 L 46.0 20.4 L 63.3 34.1 Q 67.3 33.4 72.8 35.7 L 89.6 22.5 L 81.5 42.5 L 86.9 50.4 L 81.4 52.8 L 83.9 57.3 Q 74.4 62.0 66.9 60.6 Q 56.7 60.6 48.7 53.4 L 52.1 51.1 L 47.2 47.0 Z" />
+                    <path class="spot" d="M 54.8 38.1 L 48.4 26.8 L 61.3 35.6 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.8 37.1 L 86.4 29.8 L 80.4 40.0 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.94" d="M 63.5 34.2 L 45.6 20.6 L 53.6 40.7 L 47.4 47.3 L 51.7 50.0 L 48.0 54.2 Q 56.0 60.0 65.7 61.0 Q 74.0 61.2 84.3 57.2 L 82.5 53.2 L 86.6 50.1 L 81.5 42.3 L 90.0 22.6 L 71.9 35.2 Q 68.6 34.3 65.7 34.4" />
+                    <ellipse class="ink-dot" cx="60.6" cy="46.2" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.2" cy="45.8" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.7 50.8 L 69.4 50.8 L 67.7 53.6 Z" />
+                    <path class="ink" stroke-width="1.54" d="M 64.3 54.3 Q 66.7 59.4 71.3 55.3" />
+                    <path class="ink" stroke-width="1.79" d="M 54.2 63.8 C 38.8 55.0 38.4 22.0 58.0 10.1 Q 60.9 8.5 61.8 11.2" />
+                    <path class="ink" stroke-width="1.85" d="M 76.6 63.6 C 93.4 54.0 93.9 21.4 73.9 10.0 Q 70.1 8.7 69.4 12.0" />
+                    <path class="spark-accent" d="M 61 8 L 63 11 M 71 8 L 69 11" />
+                  </g>
+                </g>
+              </svg>
+            </button>
+
+            <!-- 手绘地平线向右自然延伸 -->
+            <svg class="horizon-tail" viewBox="0 0 260 14" preserveAspectRatio="none" aria-hidden="true">
+              <path fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" d="M 0 7.5 Q 72 6.2 146 7.8 T 258 6.8" />
+              <path fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.45" d="M 48 11.2 Q 62 10.6 76 11.1 M 176 10.4 Q 190 11.0 202 10.3" />
+            </svg>
+
+            <!-- 地平线右侧小笔电涂鸦：点一下看小墨狐敲代码；Agent 干活时自动触发 -->
+            <button id="btn-fox-code" class="desk-laptop-btn" type="button" title="点一下看小奇点敲代码（Agent 工作时会自动触发）" aria-label="演示小奇点敲代码">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <path class="spot" d="M 13.6 15.2 L 18.2 7.8 L 16.8 15.4 Z" />
+                  <path class="ink" d="M 4.0 18.0 L 18.4 17.8 L 16.4 15.6 L 5.8 15.7 Z M 15.8 15.6 L 19.6 7.2 L 21.0 7.8 L 17.6 17.6" stroke-width="1.7" />
+                </g>
+                <g class="f f1">
+                  <path class="spot" d="M 14.0 14.8 L 18.6 7.4 L 17.2 15.0 Z" />
+                  <path class="ink" d="M 4.4 17.6 L 18.8 17.4 L 16.8 15.2 L 6.2 15.3 Z M 16.2 15.2 L 20.0 6.8 L 21.4 7.4 L 18.0 17.2" stroke-width="1.8" />
+                </g>
+                <g class="f f2">
+                  <path class="spot" d="M 13.2 15.6 L 17.8 8.2 L 16.4 15.8 Z" />
+                  <path class="ink" d="M 3.6 18.4 L 18.0 18.2 L 16.0 16.0 L 5.4 16.1 Z M 15.4 16.0 L 19.2 7.6 L 20.6 8.2 L 17.2 18.0" stroke-width="1.65" />
+                </g>
+              </svg>
+            </button>
+
+            <button id="btn-fox-drop" class="btn-tertiary muted-link fox-drop-link" type="button" hidden>正黏着你的鼠标 · 点此或按 Esc 放回</button>
+          </div>
+
+          <div class="stardust-track" aria-hidden="true"><div id="stardust-bar" class="stardust-fill"></div></div>
+        </div>
+
+        <!-- Windows Spotlight 风格壁纸故事卡（默认收起，悬停或点击右上角“壁纸故事”展开） -->
         <div id="story-popover" class="story-card" hidden>
           <div class="story-top">
-            <img id="story-thumb" class="story-thumb" alt="当前壁纸" />
+            <img id="story-thumb" class="story-thumb" alt="当前壁纸缩略图" />
             <div class="story-meta">
               <div id="story-title" class="story-title">—</div>
               <div id="story-loc" class="story-loc">—</div>
@@ -58,57 +1025,268 @@
           <div class="story-foot">
             <span id="story-credit" class="muted-mini"></span>
             <div class="mini-actions">
-              <button id="btn-story-next" class="btn btn-ghost btn-xs" type="button">🎲 换一张 4K</button>
-              <button id="btn-story-apply" class="btn btn-primary btn-xs" type="button">⚡ 设为当前主页</button>
-              <button id="btn-story-close" class="btn btn-ghost btn-xs" type="button">✕</button>
+              <button id="btn-story-next" class="btn-tertiary" type="button">换一张</button>
+              <button id="btn-story-apply" class="btn btn-secondary btn-xs" type="button">设为主页</button>
+              <button id="btn-story-close" class="btn-tertiary muted-link" type="button">收起</button>
             </div>
           </div>
         </div>
 
-        <div class="preset-chips">
-          <button id="chip-wave" class="preset-chip" type="button">👋 戳一下</button>
-          <button id="chip-story" class="preset-chip" type="button">📍 壁纸故事</button>
-          <button id="chip-sound" class="preset-chip" type="button">🔊 纸笔音效</button>
-          <button id="chip-particles" class="preset-chip" type="button">✨ 手绘火花</button>
+        <!-- 伙伴操作行：次按钮 + 纯文本图标开关，不套胶囊 -->
+        <div class="mascot-actions">
+          <!-- 打个招呼 = 挥动的手 (4 帧重绘) -->
+          <button id="chip-wave" class="btn btn-secondary btn-xs" type="button">
+            <svg class="hand-ico anim-frames ico-4" viewBox="0 0 24 24" aria-hidden="true">
+              <g class="f f0">
+                <path class="spot" d="M 9.6 15.2 Q 8.8 11.6 12.2 11.2 Q 16.0 11.0 16.2 15.0 Q 16.0 18.6 12.8 18.6 Q 9.8 18.4 9.6 15.2 Z" />
+                <path class="ink" d="M 8.6 14.4 L 7.4 9.2 Q 7.3 8.1 8.4 8.2 Q 9.4 8.3 9.8 10.6 L 9.8 6.4 Q 10.0 5.3 11.1 5.4 Q 12.0 5.6 12.0 9.6 L 12.7 5.8 Q 13.0 4.8 14.0 5.0 Q 14.9 5.3 14.4 10.2 L 15.8 7.5 Q 16.4 6.6 17.2 7.2 Q 17.8 7.9 16.4 13.4 Q 15.8 18.4 12.0 18.6 Q 8.8 18.6 8.3 15.2" stroke-width="1.75" />
+                <path class="ink" d="M 5.1 7.6 Q 4.3 9.4 4.8 11.2" stroke-width="1.5" />
+              </g>
+              <g class="f f1">
+                <path class="spot" d="M 10.5 14.9 Q 10.1 11.2 13.5 11.0 Q 17.2 11.2 17.0 15.2 Q 16.5 18.6 13.4 18.5 Q 10.4 18.2 10.5 14.9 Z" />
+                <path class="ink" d="M 9.6 14.2 L 9.2 8.9 Q 9.3 7.8 10.3 8.0 Q 11.2 8.2 11.3 10.5 L 12.0 6.3 Q 12.4 5.2 13.4 5.5 Q 14.3 5.8 13.7 9.8 L 15.0 6.2 Q 15.4 5.2 16.4 5.6 Q 17.2 6.0 16.0 10.8 L 17.7 8.4 Q 18.4 7.6 19.1 8.3 Q 19.6 9.1 17.4 14.2 Q 16.2 18.8 12.5 18.7 Q 9.4 18.4 9.2 15.0" stroke-width="1.85" />
+                <path class="ink" d="M 6.0 6.4 Q 4.8 8.6 5.2 11.0 M 19.8 6.4 Q 21.1 7.8 21.0 9.6" stroke-width="1.5" />
+              </g>
+              <g class="f f2">
+                <path class="spot" d="M 8.8 15.4 Q 7.8 11.8 11.1 11.2 Q 14.9 10.8 15.3 14.8 Q 15.3 18.5 12.1 18.7 Q 9.1 18.6 8.8 15.4 Z" />
+                <path class="ink" d="M 7.8 14.8 L 6.0 9.9 Q 5.7 8.8 6.8 8.7 Q 7.8 8.7 8.4 11.0 L 8.0 6.8 Q 8.1 5.7 9.2 5.7 Q 10.1 5.8 10.5 9.8 L 10.9 5.9 Q 11.1 4.9 12.1 5.0 Q 13.1 5.2 13.0 10.2 L 14.2 7.3 Q 14.7 6.4 15.6 6.9 Q 16.3 7.5 15.4 13.2 Q 15.1 18.2 11.4 18.7 Q 8.2 18.9 7.6 15.6" stroke-width="1.75" />
+                <path class="ink" d="M 3.9 8.6 Q 3.3 10.5 4.0 12.4 M 17.4 5.8 Q 18.7 6.8 18.9 8.4" stroke-width="1.5" />
+              </g>
+              <g class="f f3">
+                <path class="spot" d="M 10.1 15.1 Q 9.5 11.4 12.8 11.1 Q 16.5 11.1 16.5 15.1 Q 16.2 18.5 13.0 18.6 Q 10.0 18.3 10.1 15.1 Z" />
+                <path class="ink" d="M 9.1 14.3 L 8.3 9.0 Q 8.3 7.9 9.4 8.0 Q 10.3 8.2 10.6 10.6 L 11.0 6.3 Q 11.3 5.2 12.3 5.4 Q 13.2 5.6 12.9 9.7 L 13.9 6.0 Q 14.3 5.0 15.3 5.3 Q 16.1 5.6 15.3 10.5 L 16.8 7.9 Q 17.4 7.1 18.2 7.7 Q 18.7 8.4 16.9 13.8 Q 16.0 18.6 12.3 18.7 Q 9.1 18.5 8.8 15.1" stroke-width="1.8" />
+                <path class="ink" d="M 5.4 7.0 Q 4.4 9.0 4.9 11.0" stroke-width="1.55" />
+              </g>
+            </svg>
+            <span>打个招呼</span>
+          </button>
+
+          <div class="mascot-toggles">
+            <!-- 音效 = 小喇叭 (3 帧重绘) -->
+            <button id="chip-sound" class="toggle-link active" type="button">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <path class="spot" d="M 10.2 10.4 L 15.4 6.8 L 15.2 17.6 L 10.1 14.2 Z" />
+                  <path class="ink" d="M 4.2 10.2 Q 4.0 12.2 4.3 14.1 L 8.4 14.0 Q 11.4 16.1 14.3 18.2 L 14.5 6.0 Q 11.3 8.1 8.5 10.1 L 4.5 10.1" stroke-width="1.8" />
+                  <path class="ink" d="M 17.4 9.6 Q 19.0 12.0 17.3 14.6 M 19.6 7.5 Q 22.0 12.0 19.5 16.7" stroke-width="1.65" />
+                </g>
+                <g class="f f1">
+                  <path class="spot" d="M 10.7 9.9 L 15.9 6.4 L 15.6 17.1 L 10.6 13.8 Z" />
+                  <path class="ink" d="M 4.6 9.8 Q 4.4 11.8 4.7 13.7 L 8.8 13.6 Q 11.8 15.7 14.7 17.8 L 14.9 5.6 Q 11.7 7.8 8.9 9.7 L 4.9 9.7" stroke-width="1.9" />
+                  <path class="ink" d="M 18.0 9.1 Q 19.8 11.8 17.9 14.9 M 20.3 6.9 Q 22.8 11.8 20.1 17.0" stroke-width="1.7" />
+                </g>
+                <g class="f f2">
+                  <path class="spot" d="M 9.8 10.8 L 14.9 7.3 L 14.8 18.0 L 9.7 14.6 Z" />
+                  <path class="ink" d="M 3.8 10.6 Q 3.6 12.6 3.9 14.5 L 8.0 14.4 Q 11.0 16.5 13.9 18.6 L 14.1 6.4 Q 10.9 8.6 8.1 10.5 L 4.1 10.5" stroke-width="1.75" />
+                  <path class="ink" d="M 16.9 10.0 Q 18.5 12.3 16.8 14.4 M 19.1 8.0 Q 21.4 12.3 19.0 16.3" stroke-width="1.6" />
+                </g>
+              </svg>
+              <span class="toggle-text">音效开</span>
+            </button>
+
+            <!-- 粒子 = 撒出的纸屑 (3 帧重绘) -->
+            <button id="chip-particles" class="toggle-link active" type="button">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <path class="spot" d="M 6.0 7.6 L 9.8 6.4 L 9.2 10.1 L 5.6 10.6 Z M 15.2 14.2 L 19.2 13.4 L 18.6 17.2 L 14.8 17.4 Z" />
+                  <path class="ink" d="M 5.1 7.0 L 8.9 5.8 L 8.3 9.4 L 4.8 9.9 Z" stroke-width="1.7" />
+                  <path class="ink" d="M 13.4 6.2 Q 16.0 7.2 18.4 5.4 M 10.4 13.6 Q 12.2 11.8 13.2 14.2" stroke-width="1.75" />
+                  <path class="ink" d="M 14.4 13.8 L 18.4 12.9 L 17.8 16.6 L 14.0 16.9 Z" stroke-width="1.75" />
+                  <path class="ink" d="M 5.4 16.4 Q 7.4 15.1 9.0 17.2 M 11.4 19.2 L 12.1 19.0" stroke-width="1.8" />
+                </g>
+                <g class="f f1">
+                  <path class="spot" d="M 6.6 6.8 L 10.4 5.8 L 9.7 9.5 L 6.1 9.9 Z M 15.8 13.4 L 19.8 12.8 L 19.1 16.5 L 15.3 16.6 Z" />
+                  <path class="ink" d="M 5.7 6.3 L 9.5 5.2 L 8.8 8.8 L 5.3 9.2 Z" stroke-width="1.8" />
+                  <path class="ink" d="M 14.0 5.5 Q 16.7 6.8 19.0 4.9 M 11.0 12.9 Q 12.9 11.0 13.8 13.5" stroke-width="1.7" />
+                  <path class="ink" d="M 15.0 13.0 L 19.0 12.2 L 18.3 15.9 L 14.5 16.1 Z" stroke-width="1.85" />
+                  <path class="ink" d="M 6.0 15.7 Q 8.0 14.3 9.7 16.5 M 12.0 18.5 L 12.8 18.3" stroke-width="1.75" />
+                </g>
+                <g class="f f2">
+                  <path class="spot" d="M 5.4 8.3 L 9.2 7.2 L 8.6 10.8 L 5.0 11.3 Z M 14.6 14.9 L 18.5 14.2 L 17.9 17.9 L 14.2 18.1 Z" />
+                  <path class="ink" d="M 4.6 7.7 L 8.4 6.6 L 7.8 10.1 L 4.3 10.6 Z" stroke-width="1.75" />
+                  <path class="ink" d="M 12.8 6.9 Q 15.4 8.0 17.7 6.2 M 9.8 14.3 Q 11.6 12.5 12.6 14.9" stroke-width="1.8" />
+                  <path class="ink" d="M 13.8 14.4 L 17.8 13.6 L 17.2 17.2 L 13.4 17.5 Z" stroke-width="1.7" />
+                  <path class="ink" d="M 4.8 17.1 Q 6.8 15.8 8.4 17.9 M 10.8 19.8 L 11.6 19.6" stroke-width="1.8" />
+                </g>
+              </svg>
+              <span class="toggle-text">纸屑开</span>
+            </button>
+
+            <!-- 跟我走 = 简约手绘小爪印 (点击才跟随鼠标，路过绝不乱粘) -->
+            <button id="chip-cling" class="toggle-link" type="button" title="点一下让小奇点黏住鼠标跟着你，再点放回">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <path class="spot" d="M 9.6 14.8 Q 9.0 11.4 12.6 11.2 Q 16.4 11.4 16.0 15.0 Q 15.4 18.4 12.6 18.2 Q 9.8 18.0 9.6 14.8 Z" />
+                  <path class="ink" d="M 8.6 14.6 Q 8.2 11.2 11.8 11.0 Q 15.4 11.2 15.2 14.8 Q 14.6 18.0 11.8 17.8 Q 8.8 17.8 8.6 14.4" stroke-width="1.75" />
+                  <path class="ink" d="M 6.8 9.2 L 6.4 7.4 M 10.6 7.8 L 10.4 5.8 M 14.6 7.9 L 15.0 6.0 M 17.8 10.0 L 18.8 8.6" stroke-width="1.8" />
+                </g>
+                <g class="f f1">
+                  <path class="spot" d="M 10.0 14.3 Q 9.4 10.9 13.0 10.7 Q 16.8 10.9 16.4 14.5 Q 15.8 17.9 13.0 17.7 Q 10.2 17.5 10.0 14.3 Z" />
+                  <path class="ink" d="M 9.0 14.1 Q 8.6 10.7 12.2 10.5 Q 15.8 10.7 15.6 14.3 Q 15.0 17.5 12.2 17.3 Q 9.2 17.3 9.0 13.9" stroke-width="1.85" />
+                  <path class="ink" d="M 7.2 8.7 L 6.7 6.8 M 11.0 7.3 L 10.8 5.2 M 15.0 7.4 L 15.5 5.4 M 18.2 9.5 L 19.3 8.0" stroke-width="1.85" />
+                </g>
+                <g class="f f2">
+                  <path class="spot" d="M 9.2 15.3 Q 8.6 11.9 12.2 11.7 Q 16.0 11.9 15.6 15.5 Q 15.0 18.9 12.2 18.7 Q 9.4 18.5 9.2 15.3 Z" />
+                  <path class="ink" d="M 8.2 15.1 Q 7.8 11.7 11.4 11.5 Q 15.0 11.7 14.8 15.3 Q 14.2 18.5 11.4 18.3 Q 8.4 18.3 8.2 14.9" stroke-width="1.7" />
+                  <path class="ink" d="M 6.4 9.7 L 6.0 7.9 M 10.2 8.3 L 10.0 6.3 M 14.2 8.4 L 14.6 6.5 M 17.4 10.5 L 18.4 9.1" stroke-width="1.75" />
+                </g>
+              </svg>
+              <span class="toggle-text">跟我走</span>
+            </button>
+
+            <button id="chip-story" class="btn-tertiary muted-link" type="button">看故事</button>
+          </div>
         </div>
       </section>
 
-      <!-- Dual-Mode Chat Hub: Account Web Login + Direct API Micro-Chat -->
-      <section class="card gemini-card">
+      <hr class="ink-rule" />
+
+      <!-- Section 2: 用量（直接排在暖纸上，不套框） -->
+      <section class="usage-section">
         <div class="section-head">
-          <h2>💬 双模副驾驶</h2>
-          <div class="sub-tabs">
-            <button id="chat-tab-web" class="sub-tab active" type="button">🌐 账号网页版</button>
-            <button id="chat-tab-api" class="sub-tab" type="button">🔑 API 微聊天</button>
+          <h2>
+            <!-- 用量 = 带指针的旧仪表 (3 帧重绘，指针轻颤) -->
+            <svg class="hand-ico hand-ico-lg anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+              <g class="f f0">
+                <path class="spot" d="M 14.8 9.2 A 7.6 7.6 0 0 1 20.0 15.8 L 14.0 15.8 Z" />
+                <path class="ink" d="M 3.6 16.8 A 8.6 8.6 0 0 1 20.5 16.5" stroke-width="1.85" />
+                <path class="ink" d="M 3.1 17.2 Q 11.8 16.8 20.9 17.1" stroke-width="1.7" />
+                <path class="ink" d="M 12.0 16.8 L 16.6 10.5 M 6.4 11.6 L 7.5 12.6 M 12.0 8.5 L 12.0 10.0" stroke-width="1.75" />
+              </g>
+              <g class="f f1">
+                <path class="spot" d="M 15.3 8.8 A 7.6 7.6 0 0 1 20.4 15.4 L 14.5 15.4 Z" />
+                <path class="ink" d="M 4.0 16.4 A 8.6 8.6 0 0 1 20.9 16.1" stroke-width="1.9" />
+                <path class="ink" d="M 3.5 16.8 Q 12.2 16.5 21.3 16.7" stroke-width="1.75" />
+                <path class="ink" d="M 12.3 16.4 L 17.9 11.2 M 6.8 11.2 L 7.9 12.2 M 12.3 8.1 L 12.3 9.7" stroke-width="1.8" />
+              </g>
+              <g class="f f2">
+                <path class="spot" d="M 14.3 9.6 A 7.6 7.6 0 0 1 19.6 16.2 L 13.6 16.2 Z" />
+                <path class="ink" d="M 3.2 17.2 A 8.6 8.6 0 0 1 20.1 16.9" stroke-width="1.75" />
+                <path class="ink" d="M 2.8 17.6 Q 11.5 17.2 20.5 17.5" stroke-width="1.65" />
+                <path class="ink" d="M 11.7 17.2 L 15.4 10.0 M 6.0 12.0 L 7.1 13.0 M 11.7 8.9 L 11.7 10.4" stroke-width="1.75" />
+              </g>
+            </svg>
+            <span>用量</span>
+          </h2>
+          <div class="mini-actions">
+            <span id="usage-status" class="muted-mini">读取中…</span>
+            <button id="btn-usage-refresh" class="btn-tertiary" type="button">刷新</button>
+          </div>
+        </div>
+        <div id="usage-body" class="usage-body"><div class="usage-empty">正在读取当前额度…</div></div>
+      </section>
+
+      <hr class="ink-rule" />
+
+      <!-- Section 3: 整页唯一一处次级色块承托 —— 网页版与 API 微聊天 -->
+      <section class="workspace-surface">
+        <div class="section-head">
+          <h2>并排聊天</h2>
+          <div class="sub-tabs" role="tablist">
+            <button id="chat-tab-web" class="sub-tab active" type="button">网页版</button>
+            <button id="chat-tab-api" class="sub-tab" type="button">API 直连</button>
           </div>
         </div>
 
-        <!-- Mode A: Account Direct Login Web Launcher -->
+        <!-- Mode A: 账号网页版（本区仅一个主按钮） -->
         <div id="chat-panel-web" class="sub-controls">
-          <button id="btn-gemini-pane" class="btn btn-primary btn-full" type="button">🔐 登录 / 打开 Gemini 网页版（右侧并排）</button>
-          <div class="preset-chips" id="web-shortcuts">
-            <button class="preset-chip" type="button" data-url="https://gemini.google.com/app">✨ Gemini</button>
-            <button class="preset-chip" type="button" data-url="https://claude.ai">🟠 Claude</button>
-            <button class="preset-chip" type="button" data-url="https://chatgpt.com">🟢 ChatGPT</button>
-            <button id="btn-gemini-ext" class="preset-chip" type="button">↗ 系统浏览器</button>
+          <div class="launch-block">
+            <!-- 登录 = 钥匙 (3 帧重绘) -->
+            <button id="btn-gemini-pane" class="btn btn-primary btn-full" type="button">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <circle class="spot" cx="9.2" cy="12.7" r="3.4" />
+                  <path class="ink" d="M 11.4 11.9 C 11.4 9.5 9.6 7.8 7.4 7.9 C 5.1 8.0 3.6 9.9 3.7 12.1 C 3.8 14.3 5.7 15.9 7.8 15.8 C 9.9 15.6 11.4 14.0 11.4 11.9" stroke-width="1.85" />
+                  <path class="ink" d="M 11.4 11.8 Q 15.8 11.4 20.4 11.7 M 16.5 11.7 L 16.4 15.1 M 19.6 11.7 L 19.5 14.5" stroke-width="1.8" />
+                </g>
+                <g class="f f1">
+                  <circle class="spot" cx="9.6" cy="12.1" r="3.4" />
+                  <path class="ink" d="M 11.8 11.4 C 11.8 9.0 10.0 7.3 7.8 7.4 C 5.5 7.5 4.0 9.4 4.1 11.6 C 4.2 13.8 6.1 15.4 8.2 15.3 C 10.3 15.1 11.8 13.5 11.8 11.4" stroke-width="1.9" />
+                  <path class="ink" d="M 11.8 11.3 Q 16.3 10.8 20.8 11.1 M 16.9 11.1 L 16.8 14.6 M 20.0 11.1 L 19.9 14.0" stroke-width="1.85" />
+                </g>
+                <g class="f f2">
+                  <circle class="spot" cx="8.8" cy="13.2" r="3.4" />
+                  <path class="ink" d="M 11.0 12.4 C 11.0 10.0 9.2 8.3 7.0 8.4 C 4.7 8.5 3.2 10.4 3.3 12.6 C 3.4 14.8 5.3 16.4 7.4 16.3 C 9.5 16.1 11.0 14.5 11.0 12.4" stroke-width="1.75" />
+                  <path class="ink" d="M 11.0 12.3 Q 15.4 12.0 20.0 12.2 M 16.1 12.2 L 16.0 15.6 M 19.2 12.2 L 19.1 15.0" stroke-width="1.75" />
+                </g>
+              </svg>
+              <span>打开 Gemini</span>
+            </button>
+            <p class="launch-note">在右侧另开内置标签页，用自己的账号登录并与反重力并排使用。</p>
           </div>
+
+          <div class="shortcut-row" id="web-shortcuts">
+            <span class="shortcut-label">也可打开：</span>
+            <button class="btn-tertiary" type="button" data-url="https://gemini.google.com/app">Gemini</button>
+            <button class="btn-tertiary" type="button" data-url="https://claude.ai">Claude</button>
+            <button class="btn-tertiary" type="button" data-url="https://chatgpt.com">ChatGPT</button>
+            <button id="btn-gemini-ext" class="btn-tertiary muted-link" type="button">系统浏览器打开</button>
+          </div>
+
           <label class="field">
-            <span>传话筒：一句话复制去网页版，或直接丢给反重力</span>
-            <textarea id="bridge-input" rows="2" placeholder="输入问题或把网页版回答粘贴到这里转交给反重力…"></textarea>
+            <span>传话框</span>
+            <textarea id="bridge-input" rows="2" placeholder="输入问题复制去网页版，或粘贴回答转给反重力…"></textarea>
           </label>
+
           <div class="dock-buttons">
-            <button id="btn-bridge-gemini" class="btn btn-action" type="button">📋 复制并打开 Gemini</button>
-            <button id="btn-bridge-agy" class="btn btn-action" type="button">📤 发给当前反重力对话</button>
+            <!-- 复制 = 两张纸 (3 帧重绘) -->
+            <button id="btn-bridge-gemini" class="btn btn-secondary" type="button">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <path class="spot" d="M 10.2 9.4 L 18.8 9.2 L 18.5 19.4 L 10.0 19.5 Z" />
+                  <path class="ink" d="M 6.0 15.6 L 5.6 5.2 Q 10.2 4.8 14.8 5.1 L 14.9 7.8" stroke-width="1.75" />
+                  <path class="ink" d="M 9.1 8.4 Q 13.8 8.0 18.4 8.4 L 18.0 18.8 Q 13.4 19.2 8.9 18.7 L 9.2 8.1" stroke-width="1.85" />
+                  <path class="ink" d="M 11.4 12.1 L 15.8 11.9 M 11.3 15.1 L 14.9 15.0" stroke-width="1.5" />
+                </g>
+                <g class="f f1">
+                  <path class="spot" d="M 10.7 8.8 L 19.3 8.6 L 19.0 18.9 L 10.5 19.0 Z" />
+                  <path class="ink" d="M 5.6 16.0 L 5.2 5.7 Q 9.8 5.2 14.4 5.5 L 14.5 8.2" stroke-width="1.8" />
+                  <path class="ink" d="M 9.6 7.9 Q 14.3 7.5 18.9 7.9 L 18.5 18.3 Q 13.9 18.7 9.4 18.2 L 9.7 7.6" stroke-width="1.9" />
+                  <path class="ink" d="M 11.9 11.6 L 16.3 11.4 M 11.8 14.6 L 15.4 14.5" stroke-width="1.55" />
+                </g>
+                <g class="f f2">
+                  <path class="spot" d="M 9.8 9.9 L 18.3 9.7 L 18.0 19.9 L 9.6 20.0 Z" />
+                  <path class="ink" d="M 6.4 15.2 L 6.0 4.8 Q 10.6 4.4 15.2 4.7 L 15.3 7.4" stroke-width="1.7" />
+                  <path class="ink" d="M 8.7 8.9 Q 13.3 8.5 17.9 8.9 L 17.6 19.3 Q 13.0 19.7 8.5 19.2 L 8.8 8.6" stroke-width="1.75" />
+                  <path class="ink" d="M 11.0 12.6 L 15.4 12.4 M 10.9 15.6 L 14.5 15.5" stroke-width="1.5" />
+                </g>
+              </svg>
+              <span>复制去问</span>
+            </button>
+
+            <!-- 发送 = 折好的信 (3 帧重绘) -->
+            <button id="btn-bridge-agy" class="btn btn-secondary" type="button">
+              <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                <g class="f f0">
+                  <circle class="spot" cx="12.9" cy="13.8" r="2.3" />
+                  <path class="ink" d="M 3.6 7.4 Q 11.8 6.8 20.2 7.3 L 19.8 17.4 Q 11.9 17.9 3.8 17.2 L 3.7 7.0" stroke-width="1.8" />
+                  <path class="ink" d="M 4.1 7.8 Q 8.6 11.4 12.0 13.4 Q 15.8 11.1 19.9 7.7" stroke-width="1.75" />
+                </g>
+                <g class="f f1">
+                  <circle class="spot" cx="13.4" cy="13.2" r="2.3" />
+                  <path class="ink" d="M 4.1 6.9 Q 12.2 6.3 20.6 6.8 L 20.2 16.9 Q 12.3 17.4 4.2 16.7 L 4.1 6.5" stroke-width="1.9" />
+                  <path class="ink" d="M 4.5 7.3 Q 9.0 10.9 12.4 12.9 Q 16.2 10.6 20.3 7.2" stroke-width="1.8" />
+                </g>
+                <g class="f f2">
+                  <circle class="spot" cx="12.5" cy="14.3" r="2.2" />
+                  <path class="ink" d="M 3.2 7.9 Q 11.4 7.3 19.8 7.8 L 19.4 17.9 Q 11.5 18.4 3.4 17.7 L 3.3 7.5" stroke-width="1.75" />
+                  <path class="ink" d="M 3.7 8.3 Q 8.2 11.9 11.6 13.9 Q 15.4 11.6 19.5 8.2" stroke-width="1.7" />
+                </g>
+              </svg>
+              <span>发给反重力</span>
+            </button>
           </div>
+
+          <p class="host-tip">Google 限制网页嵌入面板，点击会在右侧另开内置标签页与对话并排；如内置页无法登录，请点<strong>系统浏览器打开</strong>。</p>
         </div>
 
-        <!-- Mode B: Direct API Micro-Chat (Gemini Official or OpenAI-compatible) -->
+        <!-- Mode B: API 微聊天（本区仅一个主按钮） -->
         <div id="chat-panel-api" class="sub-controls" hidden>
           <div class="section-head">
             <span id="api-status-text" class="muted-mini">未配置 API Key</span>
             <div class="mini-actions">
-              <button id="btn-api-settings" class="btn btn-ghost btn-xs" type="button">⚙ API 设置</button>
-              <button id="btn-api-clear" class="btn btn-ghost btn-xs" type="button">清空记录</button>
+              <button id="btn-api-settings" class="btn-tertiary" type="button">API 设置</button>
+              <button id="btn-api-clear" class="btn-tertiary muted-link" type="button">清空</button>
             </div>
           </div>
 
@@ -118,11 +1296,11 @@
                 <span>接口类型</span>
                 <select id="api-provider">
                   <option value="gemini">Gemini 官方 API</option>
-                  <option value="openai">OpenAI 兼容 (DeepSeek/中转)</option>
+                  <option value="openai">OpenAI 兼容（DeepSeek / 中转）</option>
                 </select>
               </label>
               <label class="field">
-                <span>模型 ID（可手填）</span>
+                <span>模型 ID</span>
                 <input id="api-model" type="text" list="api-model-list" placeholder="gemini-4-hydrogen" />
                 <datalist id="api-model-list">
                   <option value="gemini-4-hydrogen"></option>
@@ -136,54 +1314,61 @@
               </label>
             </div>
             <label class="field">
-              <span>API Key（仅存本机 .runtime/，绝不上传 GitHub）</span>
-              <input id="api-key-input" type="password" placeholder="粘贴新的 API Key，留空则沿用已保存 Key" />
+              <span>API Key（仅存本机 .runtime/，不会上传仓库）</span>
+              <input id="api-key-input" type="password" placeholder="粘贴 API Key，留空则沿用已保存密钥" />
             </label>
             <label class="field">
-              <span>自定义 Base URL（可选，中转站/代理地址）</span>
+              <span>自定义 Base URL（可选）</span>
               <input id="api-base-url" type="text" placeholder="留空使用官方默认地址" />
             </label>
             <div class="dock-buttons">
-              <button id="btn-api-save" class="btn btn-primary btn-xs" type="button">💾 保存 API 配置</button>
+              <button id="btn-api-save" class="btn btn-secondary btn-xs" type="button">保存配置</button>
               <button id="btn-api-wipe" class="btn btn-danger btn-xs" type="button">清除 Key</button>
             </div>
           </div>
 
           <div id="api-chat-log" class="chat-log">
-            <div class="chat-empty">配置好 API Key 后，即可在这里直接多轮小窗聊天，每条回复都支持一键转交给反重力执行。</div>
+            <div class="chat-empty">配置 API Key 后可直接在此多轮对话，回复支持一键转给反重力执行。</div>
           </div>
           <div class="chat-composer">
-            <textarea id="api-chat-input" rows="2" placeholder="直接问 API 模型…（Ctrl+Enter 发送）"></textarea>
+            <textarea id="api-chat-input" rows="2" placeholder="直接向模型提问…（Ctrl+Enter 发送）"></textarea>
             <div class="dock-buttons">
-              <button id="btn-api-send" class="btn btn-primary" type="button">🚀 发送</button>
-              <button id="btn-api-to-agy" class="btn btn-ghost" type="button">📤 把最新回复发给反重力</button>
+              <button id="btn-api-send" class="btn btn-primary" type="button">
+                <svg class="hand-ico anim-frames ico-3" viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="f f0">
+                    <circle class="spot" cx="12.9" cy="13.8" r="2.3" />
+                    <path class="ink" d="M 3.6 7.4 Q 11.8 6.8 20.2 7.3 L 19.8 17.4 Q 11.9 17.9 3.8 17.2 L 3.7 7.0" stroke-width="1.8" />
+                    <path class="ink" d="M 4.1 7.8 Q 8.6 11.4 12.0 13.4 Q 15.8 11.1 19.9 7.7" stroke-width="1.75" />
+                  </g>
+                  <g class="f f1">
+                    <circle class="spot" cx="13.4" cy="13.2" r="2.3" />
+                    <path class="ink" d="M 4.1 6.9 Q 12.2 6.3 20.6 6.8 L 20.2 16.9 Q 12.3 17.4 4.2 16.7 L 4.1 6.5" stroke-width="1.9" />
+                    <path class="ink" d="M 4.5 7.3 Q 9.0 10.9 12.4 12.9 Q 16.2 10.6 20.3 7.2" stroke-width="1.8" />
+                  </g>
+                  <g class="f f2">
+                    <circle class="spot" cx="12.5" cy="14.3" r="2.2" />
+                    <path class="ink" d="M 3.2 7.9 Q 11.4 7.3 19.8 7.8 L 19.4 17.9 Q 11.5 18.4 3.4 17.7 L 3.3 7.5" stroke-width="1.75" />
+                    <path class="ink" d="M 3.7 8.3 Q 8.2 11.9 11.6 13.9 Q 15.4 11.6 19.5 8.2" stroke-width="1.7" />
+                  </g>
+                </svg>
+                <span>发送</span>
+              </button>
+              <button id="btn-api-to-agy" class="btn btn-secondary" type="button">转给反重力</button>
             </div>
           </div>
         </div>
       </section>
-
-      <!-- Usage Radar -->
-      <section class="card">
-        <div class="section-head">
-          <h2>📡 用量雷达</h2>
-          <div class="mini-actions">
-            <span id="usage-status" class="muted-mini">读取中…</span>
-            <button id="btn-usage-refresh" class="btn btn-ghost btn-xs" type="button">↻ 刷新</button>
-          </div>
-        </div>
-        <div id="usage-body" class="usage-body"><div class="usage-empty">正在通过官方 agy CLI 读取额度…</div></div>
-      </section>
     </div>
 
-    <!-- ==================== TAB 1: 4K WALLPAPER GALLERY ==================== -->
+    <!-- ==================== TAB 1: 4K WALLPAPER GALLERY (暖纸手绘版) ==================== -->
     <div id="panel-gallery" class="panel-stack" hidden>
-      <section class="card">
+      <section class="editorial-section">
         <div class="section-head">
-          <h2>快捷换壁纸目标主题</h2>
-          <span id="live-sync-pill" class="tag-pill">已同步预览</span>
+          <h2>目标主题</h2>
+          <span id="live-sync-pill" class="muted-mini">已同步预览</span>
         </div>
         <label class="field">
-          <span>选择要修改的目标主题（点下方壁纸即时写入）</span>
+          <span>选择要替换壁纸的主题，点下方图片即时写入</span>
           <select id="gallery-target-theme"></select>
         </label>
 
@@ -201,20 +1386,23 @@
 
         <label class="check-row">
           <input id="gallery-sync-palette" type="checkbox" checked />
-          <span>换壁纸时自动同步该壁纸的推荐配色（WCAG AA）</span>
+          <span>换壁纸时同步推荐配色（WCAG AA）</span>
         </label>
-        <p class="host-tip">💡 写入后在左侧 <strong>Settings &gt; Appearance &gt; Preset</strong> 重新点选该主题（或点 <strong>Plugins → Apply</strong>）即可让主窗口刷新新壁纸。</p>
+        <p class="host-tip">写入后在 <strong>Settings &gt; Appearance &gt; Preset</strong> 重选一次该主题，主窗口即刷新。</p>
       </section>
 
-      <section class="card">
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
         <div class="section-head">
-          <h2>4K 超清壁纸库（含风景 / 人像 / 人文 / 手绘 / 赛博）</h2>
+          <h2>4K 壁纸库</h2>
           <span id="gallery-count" class="muted-mini">0 张</span>
         </div>
-        <div id="gallery-filters" class="preset-chips"></div>
+        <div id="gallery-filters" class="filter-strip"></div>
         <div id="gallery-grid" class="gallery-grid"></div>
 
-        <div id="gallery-actions" class="action-dock" hidden>
+        <!-- 本页唯一一处次级色块承托：已选壁纸的操作栏 -->
+        <div id="gallery-actions" class="workspace-surface action-dock" hidden>
           <div class="dock-head">
             <div class="dock-title-wrap">
               <span id="dock-color-dot" class="pill-dot"></span>
@@ -222,15 +1410,55 @@
             </div>
             <span id="dock-meta" class="muted-mini"></span>
           </div>
-          <p id="dock-story-preview" class="muted-mini" style="margin:0"></p>
-          <div class="dock-buttons">
-            <button id="btn-apply-4k" class="btn btn-action" type="button">⚡ 设为 4K 超清主页</button>
-            <button id="btn-apply-svg" class="btn btn-action" type="button">✨ 设为手绘动态主页</button>
-            <button id="btn-apply-chat" class="btn btn-action" type="button">💬 设为聊天底图</button>
-            <button id="btn-reset-chat" class="btn btn-ghost" type="button">🖍️ 聊天改回手绘简底</button>
-            <button id="btn-edit-story" class="btn btn-ghost" type="button">📍 编辑故事</button>
-            <button id="btn-create-from-wp" class="btn btn-ghost" type="button">➕ 生成独立主题</button>
-            <button id="btn-delete-wp" class="btn btn-danger" type="button" hidden>🗑️ 删除</button>
+          <p id="dock-story-preview" class="dock-story"></p>
+
+          <!-- 主按钮 + 两个次按钮（简约手绘线条图标，零 emoji，不换行错位） -->
+          <div class="dock-primary-row">
+            <button id="btn-apply-4k" class="btn btn-primary" type="button">
+              <svg class="hand-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="ink" d="M 3.6 6.2 Q 12.0 5.6 20.4 6.1 L 20.1 17.8 Q 11.8 18.3 3.8 17.7 L 3.7 5.9" stroke-width="1.75" />
+                <path class="ink" d="M 4.4 15.2 Q 8.6 10.6 11.8 13.4 Q 14.8 10.8 19.6 15.0" stroke-width="1.6" />
+                <circle class="spot" cx="15.8" cy="9.6" r="1.6" />
+              </svg>
+              <span class="btn-label">设为 4K 主页</span>
+            </button>
+            <button id="btn-apply-svg" class="btn btn-secondary" type="button">
+              <svg class="hand-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="spot" cx="12.8" cy="12.6" r="2.2" />
+                <path class="ink" d="M 12.0 4.2 Q 12.4 9.2 12.0 19.6 M 4.4 12.0 Q 10.0 12.4 19.6 11.8 M 7.2 7.4 L 16.8 16.6" stroke-width="1.7" />
+              </svg>
+              <span class="btn-label">动态主页</span>
+            </button>
+            <button id="btn-apply-chat" class="btn btn-secondary" type="button">
+              <svg class="hand-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="ink" d="M 4.2 6.0 Q 12.0 5.5 19.8 6.1 L 19.5 15.2 Q 14.0 15.6 9.8 15.4 L 6.0 18.6 L 6.4 15.2 L 4.3 15.1 L 4.2 5.8" stroke-width="1.7" />
+                <path class="ink" d="M 8.0 9.8 L 15.6 9.6 M 8.0 12.4 L 13.2 12.3" stroke-width="1.5" />
+              </svg>
+              <span class="btn-label">聊天底图</span>
+            </button>
+          </div>
+
+          <!-- 第三级纯文字下划线操作行 -->
+          <div class="dock-links-row">
+            <button id="btn-reset-chat" class="btn-tertiary" type="button">
+              <svg class="hand-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="ink" d="M 6.2 10.4 Q 11.0 6.2 17.2 9.4 Q 19.8 12.4 16.6 16.2 Q 12.8 18.4 7.8 16.4 M 6.4 6.8 L 5.8 10.8 L 9.8 10.6" stroke-width="1.65" />
+              </svg>
+              <span>改回手绘简底</span>
+            </button>
+            <button id="btn-edit-story" class="btn-tertiary" type="button">
+              <svg class="hand-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="ink" d="M 16.8 4.4 L 7.4 13.8 L 6.2 18.0 L 10.4 16.8 L 19.6 7.4 Z" stroke-width="1.65" />
+              </svg>
+              <span>编辑故事</span>
+            </button>
+            <button id="btn-create-from-wp" class="btn-tertiary" type="button">
+              <svg class="hand-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path class="ink" d="M 12.0 5.4 L 11.8 18.6 M 5.4 12.0 L 18.6 11.8" stroke-width="1.75" />
+              </svg>
+              <span>存为独立主题</span>
+            </button>
+            <button id="btn-delete-wp" class="btn-tertiary danger-link" type="button" hidden>删除</button>
           </div>
 
           <div id="story-editor" class="api-drawer" hidden>
@@ -238,44 +1466,85 @@
               <label class="field"><span>地点 / 灵感来源</span><input id="se-loc" type="text" /></label>
               <label class="field"><span>氛围标签</span><input id="se-mood" type="text" /></label>
             </div>
-            <label class="field"><span>壁纸聚焦故事简介</span><textarea id="se-blurb" class="sketch-area" rows="2"></textarea></label>
+            <label class="field"><span>壁纸故事简介</span><textarea id="se-blurb" rows="2"></textarea></label>
             <div class="dock-buttons">
-              <button id="btn-save-story" class="btn btn-primary btn-xs" type="button">💾 保存壁纸故事</button>
-              <button id="btn-cancel-story" class="btn btn-ghost btn-xs" type="button">收起</button>
+              <button id="btn-save-story" class="btn btn-secondary btn-xs" type="button">保存故事</button>
+              <button id="btn-cancel-story" class="btn-tertiary muted-link" type="button">收起</button>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="card">
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
         <div class="section-head">
-          <h2>导入本地 4K 壁纸入库</h2>
+          <h2>导入本地壁纸</h2>
           <span class="muted-mini">最高 4 MiB</span>
         </div>
         <div id="gallery-drop" class="drop-zone drop-compact" tabindex="0">
           <div class="drop-empty">
-            <strong>+ 拖拽或点击添加本地 4K 壁纸</strong>
-            <span>支持 PNG / JPG / WebP，自动保真压缩为 4K WebP 永久收藏</span>
+            <strong>拖入或点击添加本地 4K 图片</strong>
+            <span>支持 PNG / JPG / WebP，自动转为 4K WebP 收藏</span>
           </div>
           <input id="gallery-file" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden />
         </div>
       </section>
     </div>
 
-    <!-- ==================== TAB 2: OPEN MASCOT & DESKTOP STUDIO ==================== -->
+    <!-- ==================== TAB 2: OPEN MASCOT & DESKTOP STUDIO (暖纸手绘版) ==================== -->
     <div id="panel-mascot" class="panel-stack" hidden>
-      <section class="card">
+      <section class="editorial-section">
         <div class="section-head">
-          <h2>开放吉祥物工坊（人人可 DIY）</h2>
-          <span class="tag-pill">掉帧手绘风</span>
+          <h2>主窗口吉祥物样式</h2>
+          <span class="muted-mini">手绘掉帧风</span>
         </div>
         <div id="mascot-presets" class="mascot-presets">
-          <button class="mascot-opt" type="button" data-preset="doodle"><span class="m-ico">🖍️</span><span>炭笔小灵</span></button>
-          <button class="mascot-opt" type="button" data-preset="astronaut"><span class="m-ico">🚀</span><span>像素宇航员</span></button>
-          <button class="mascot-opt" type="button" data-preset="cat"><span class="m-ico">🐱</span><span>打盹墨猫</span></button>
-          <button class="mascot-opt" type="button" data-preset="ghost"><span class="m-ico">👻</span><span>纸片幽灵</span></button>
-          <button class="mascot-opt" type="button" data-preset="pixel"><span class="m-ico">🧩</span><span>自绘双帧</span></button>
-          <button class="mascot-opt" type="button" data-preset="custom"><span class="m-ico">🖼️</span><span>自定义图</span></button>
+          <button class="mascot-opt" type="button" data-preset="doodle">
+            <svg class="hand-ico hand-ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="spot" d="M 8.6 15.6 Q 12.2 16.8 16.2 15.5 L 15.6 17.6 Q 12.0 18.6 8.4 17.4 Z" />
+              <path class="ink" d="M 7.0 9.6 L 5.4 3.8 L 10.4 7.6 Q 12.2 7.2 14.0 7.6 L 18.8 3.6 L 17.4 9.6 L 19.6 12.4 L 17.6 14.4 Q 12.2 16.8 6.8 14.4 L 4.8 12.2 Z" stroke-width="1.65" />
+            </svg>
+            <span>尖耳小墨狐</span>
+          </button>
+          <button class="mascot-opt" type="button" data-preset="astronaut">
+            <svg class="hand-ico hand-ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect class="spot" x="8.2" y="8.2" width="8.6" height="5.4" rx="2.4" />
+              <path class="ink" d="M 6.2 12.0 C 6.0 6.8 8.6 4.6 12.2 4.8 C 16.2 5.0 18.2 7.4 18.0 12.2 C 17.8 16.4 15.2 18.6 12.0 18.6 C 8.4 18.6 6.4 16.2 6.2 12.0" stroke-width="1.7" />
+              <path class="ink" d="M 8.4 9.8 Q 12.0 8.8 15.6 9.8 L 15.4 13.0 Q 12.0 13.8 8.6 13.0 Z" stroke-width="1.5" />
+            </svg>
+            <span>纸面宇航员</span>
+          </button>
+          <button class="mascot-opt" type="button" data-preset="cat">
+            <svg class="hand-ico hand-ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="spot" d="M 7.6 16.4 Q 12.4 12.6 17.4 16.2 Q 15.8 19.0 12.4 19.0 Q 8.6 19.0 7.6 16.4 Z" />
+              <path class="ink" d="M 6.8 11.4 L 6.4 6.6 L 10.2 9.4 Q 12.2 9.0 14.2 9.4 L 17.8 6.6 L 17.4 11.6 Q 18.8 16.8 12.2 18.2 Q 5.6 17.4 6.8 11.4" stroke-width="1.65" />
+              <path class="ink" d="M 17.8 15.2 Q 21.0 14.2 20.6 10.8" stroke-width="1.6" />
+            </svg>
+            <span>打盹墨猫</span>
+          </button>
+          <button class="mascot-opt" type="button" data-preset="ghost">
+            <svg class="hand-ico hand-ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="spot" cx="12.8" cy="12.2" r="2.6" />
+              <path class="ink" d="M 6.4 18.4 L 6.6 10.4 C 6.8 6.0 9.2 4.6 12.2 4.8 C 15.4 5.0 17.6 6.8 17.6 10.6 L 17.6 18.4 L 15.2 16.6 L 12.4 18.6 L 9.4 16.6 Z" stroke-width="1.65" />
+            </svg>
+            <span>纸片幽灵</span>
+          </button>
+          <button class="mascot-opt" type="button" data-preset="pixel">
+            <svg class="hand-ico hand-ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <rect class="spot" x="13.2" y="6.2" width="5.2" height="5.2" />
+              <path class="ink" d="M 5.6 5.8 L 10.8 5.6 L 10.6 10.8 L 5.6 10.6 Z M 13.0 5.6 L 18.2 5.8 L 18.0 10.8 L 13.0 10.6 Z M 5.8 13.2 L 10.8 13.0 L 10.6 18.2 L 5.6 18.0 Z M 13.0 13.2 L 18.2 13.2 L 18.0 18.2 L 13.2 18.0 Z" stroke-width="1.55" />
+            </svg>
+            <span>自绘双帧</span>
+          </button>
+          <button class="mascot-opt" type="button" data-preset="custom">
+            <svg class="hand-ico hand-ico-lg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="spot" cx="15.8" cy="9.4" r="1.8" />
+              <path class="ink" d="M 4.4 5.8 Q 12.0 5.2 19.6 5.8 L 19.2 18.2 Q 11.8 18.8 4.6 18.0 L 4.5 5.6" stroke-width="1.7" />
+              <path class="ink" d="M 5.4 15.8 Q 9.4 11.6 12.6 14.2 Q 15.2 12.0 18.8 15.6" stroke-width="1.55" />
+            </svg>
+            <span>自定义图</span>
+          </button>
         </div>
 
         <!-- 12x12 2-Frame Interactive Doodle Painter -->
@@ -283,16 +1552,16 @@
           <div class="painter-tools">
             <div class="sub-tabs">
               <button id="paint-frame-a" class="sub-tab active" type="button">帧 A</button>
-              <button id="paint-frame-b" class="sub-tab" type="button">帧 B（掉帧动效）</button>
+              <button id="paint-frame-b" class="sub-tab" type="button">帧 B</button>
             </div>
             <div class="mini-actions">
-              <button id="paint-copy-ab" class="btn btn-ghost btn-xs" type="button">复制 A→B</button>
-              <button id="paint-clear" class="btn btn-ghost btn-xs" type="button">清空</button>
+              <button id="paint-copy-ab" class="btn-tertiary" type="button">复制 A→B</button>
+              <button id="paint-clear" class="btn-tertiary muted-link" type="button">清空</button>
             </div>
           </div>
           <div id="paint-palette" class="paint-palette"></div>
           <div id="pixel-board" class="pixel-board"></div>
-          <span class="muted-mini">提示：在帧 A 和帧 B 画两个略有差异的动作，保存后即自动播放手绘掉帧动画！</span>
+          <span class="muted-mini">在帧 A 和帧 B 画两个略有差异的动作，保存后即自动播放手绘掉帧动画。</span>
         </div>
 
         <!-- Custom Image Avatar Uploader -->
@@ -300,44 +1569,46 @@
           <div id="mascot-drop" class="drop-zone drop-compact" tabindex="0">
             <img id="mascot-custom-preview" class="thumb" style="object-fit:contain;padding:8px" alt="自定义吉祥物" hidden />
             <div id="mascot-custom-empty" class="drop-empty">
-              <strong>+ 拖入透明 PNG / SVG / WebP 作为你的专属吉祥物</strong>
-              <span>自动压缩并支持手绘掉帧微颤 &amp; 同步到主窗口聊天栏</span>
+              <strong>拖入透明 PNG / SVG / WebP 作为专属吉祥物</strong>
+              <span>自动压缩并同步到主窗口聊天栏</span>
             </div>
             <input id="mascot-file" type="file" accept=".png,.webp,.svg,.jpg,.jpeg,image/png,image/webp,image/svg+xml,image/jpeg" hidden />
           </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="section-head"><h2>性格、动效与主窗口桌面自定义</h2></div>
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
+        <div class="section-head"><h2>名称、动效与主窗口布局</h2></div>
         <div class="field-grid-2">
           <label class="field">
             <span>吉祥物名字</span>
-            <input id="mascot-name" type="text" placeholder="炭笔小灵" />
+            <input id="mascot-name" type="text" placeholder="小奇点" />
           </label>
           <label class="field">
-            <span>动效节奏（掉帧控制）</span>
+            <span>动效节奏</span>
             <select id="mascot-motion">
-              <option value="action">🎯 交互/工作时动（推荐）</option>
-              <option value="boil">🎞️ 持续掉帧微颤（6 FPS）</option>
-              <option value="still">🧘 完全静止</option>
+              <option value="action">交互或工作时动（推荐）</option>
+              <option value="boil">持续掉帧微颤（6 FPS）</option>
+              <option value="still">完全静止</option>
             </select>
           </label>
         </div>
 
         <label class="field">
-          <span>自定义台词（每行一句，戳它时随机说话）</span>
-          <textarea id="mascot-quotes" class="sketch-area" rows="3"></textarea>
+          <span>自定义台词（每行一句，互动时随机显示）</span>
+          <textarea id="mascot-quotes" rows="3"></textarea>
         </label>
 
         <label class="check-row">
           <input id="mascot-show-main" type="checkbox" checked />
-          <span>在 Antigravity 主窗口聊天栏中显示我的自定义吉祥物</span>
+          <span>在 Antigravity 主窗口聊天栏显示吉祥物</span>
         </label>
 
         <div class="field-grid-2">
           <label class="field">
-            <span>主窗口吉祥物位置</span>
+            <span>主窗口站位</span>
             <select id="mascot-position">
               <option value="bottom-left">左下角（输入框旁）</option>
               <option value="bottom-right">右下角</option>
@@ -345,9 +1616,9 @@
             </select>
           </label>
           <label class="field">
-            <span>主窗口手绘纸纹质感</span>
+            <span>主窗口纸纹质感</span>
             <select id="mascot-grain">
-              <option value="soft">轻柔手绘纸纹</option>
+              <option value="soft">轻柔纸纹</option>
               <option value="rich">浓郁手帐纸纹</option>
               <option value="none">关闭纸纹</option>
             </select>
@@ -355,7 +1626,7 @@
         </div>
 
         <label class="slider-field">
-          <span>主窗口吉祥物大小：<strong id="val-mascot-scale">1.00×</strong></span>
+          <span>主窗口大小：<strong id="val-mascot-scale">1.00×</strong></span>
           <input id="range-mascot-scale" type="range" min="0.7" max="1.45" step="0.05" value="1" />
         </label>
 
@@ -364,25 +1635,27 @@
           <select id="mascot-sync-theme"></select>
         </label>
 
-        <button id="btn-mascot-save" class="btn btn-primary btn-full" type="button">✨ 保存吉祥物并同步到主窗口主题</button>
+        <button id="btn-mascot-save" class="btn btn-primary btn-full" type="button">保存并同步到主窗口</button>
       </section>
     </div>
 
-    <!-- ==================== TAB 3: THEME EDITOR ==================== -->
+    <!-- ==================== TAB 3: THEME EDITOR (暖纸手绘版) ==================== -->
     <div id="panel-editor" class="panel-stack" hidden>
-      <section class="card">
+      <section class="editorial-section">
         <div class="section-head">
-          <h2>集合体全部主题（最多 32 套）</h2>
+          <h2>全部主题（最多 32 套）</h2>
           <div class="mini-actions">
-            <button id="btn-new" class="btn btn-primary btn-xs" type="button">+ 新建</button>
-            <button id="btn-clone" class="btn btn-ghost btn-xs" type="button">复制</button>
-            <button id="btn-delete" class="btn btn-danger btn-xs" type="button">删除</button>
+            <button id="btn-new" class="btn btn-secondary btn-xs" type="button">新建</button>
+            <button id="btn-clone" class="btn-tertiary" type="button">复制</button>
+            <button id="btn-delete" class="btn-tertiary danger-link" type="button">删除</button>
           </div>
         </div>
         <div id="theme-list" class="theme-list"></div>
       </section>
 
-      <section class="card">
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
         <div class="section-head">
           <h2>基础信息</h2>
           <div class="mode-switch">
@@ -396,7 +1669,9 @@
         </div>
       </section>
 
-      <section class="card">
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
         <div class="section-head">
           <h2>配色方案</h2>
           <span id="wcag-badge" class="badge">AA 检测</span>
@@ -419,7 +1694,9 @@
         </div>
       </section>
 
-      <section class="card">
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
         <div class="section-head">
           <h2>主页壁纸（Home）</h2>
           <button id="btn-clear-home" class="link-btn" type="button">清除壁纸</button>
@@ -427,8 +1704,8 @@
         <div id="home-drop" class="drop-zone" tabindex="0">
           <img id="home-preview" class="thumb" alt="主页壁纸预览" hidden />
           <div id="home-empty" class="drop-empty">
-            <strong>点击或拖拽图片替换主页壁纸</strong>
-            <span>支持 4K 原图（最大 4 MiB）或自动叠手绘动态 SVG 特效</span>
+            <strong>点击或拖入图片替换主页壁纸</strong>
+            <span>支持 4K 原图（最大 4 MiB）或叠加动态 SVG 特效</span>
           </div>
           <input id="home-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden />
         </div>
@@ -437,11 +1714,11 @@
           <label class="field">
             <span>动态 SVG 特效模式</span>
             <select id="select-home-effect">
-              <option value="hand-drawn">🖍️ 手绘暖光 + 掉帧星芒 + 吉祥物（推荐）</option>
-              <option value="none">🖼️ 纯 4K 静态原图（最清晰，支持 4 MiB）</option>
-              <option value="cyber-rain">⚡ 赛博流光雨（动态 SVG）</option>
-              <option value="singularity">✨ 奇点星环（动态 SVG）</option>
-              <option value="starlight">🌠 梦幻星芒（动态 SVG）</option>
+              <option value="hand-drawn">手绘暖光与吉祥物（推荐）</option>
+              <option value="none">纯 4K 静态原图（最清晰，支持 4 MiB）</option>
+              <option value="cyber-rain">赛博流光雨（动态 SVG）</option>
+              <option value="singularity">奇点星环（动态 SVG）</option>
+              <option value="starlight">梦幻星芒（动态 SVG）</option>
             </select>
           </label>
           <label class="slider-field">
@@ -451,28 +1728,30 @@
         </div>
       </section>
 
-      <section class="card">
+      <hr class="ink-rule" />
+
+      <section class="editorial-section">
         <div class="section-head"><h2>聊天背景（Chat）</h2></div>
         <div class="sub-controls">
           <label class="field">
             <span>聊天页背景模式</span>
             <select id="select-chat-mode">
-              <option value="auto-orbital">🖍️ 自动匹配配色的手绘简底 + 你的自定义吉祥物</option>
-              <option value="custom-image">🖼️ 自定义图片做聊天底图</option>
-              <option value="none">🚫 纯色无背景</option>
+              <option value="auto-orbital">自动配色手绘简底与吉祥物</option>
+              <option value="custom-image">自定义图片做聊天底图</option>
+              <option value="none">纯色无背景</option>
             </select>
           </label>
           <div id="chat-custom-wrap" hidden>
             <div id="chat-drop" class="drop-zone drop-compact" tabindex="0">
               <img id="chat-preview" class="thumb" alt="聊天壁纸预览" hidden />
               <div id="chat-empty" class="drop-empty">
-                <strong>点击或拖拽聊天底图</strong>
+                <strong>点击或拖入聊天底图</strong>
                 <span>建议不透明度 0.15–0.28，正文清晰护眼</span>
               </div>
               <input id="chat-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden />
             </div>
             <div id="chat-upload-info" class="hint-line"></div>
-            <label class="check-row"><input id="check-chatcol" type="checkbox" checked /><span>同时保留角落手绘徽章与你的吉祥物</span></label>
+            <label class="check-row"><input id="check-chatcol" type="checkbox" checked /><span>同时保留角落手绘徽章与吉祥物</span></label>
           </div>
           <label class="slider-field">
             <span>聊天不透明度：<strong id="val-chat-opacity">0.95</strong></span>
@@ -482,10 +1761,102 @@
       </section>
 
       <footer class="save-bar">
-        <button id="btn-save" class="btn btn-primary btn-full" type="button">💾 保存并热更新当前主题</button>
-        <p class="apply-tip">保存后在 <strong>Settings &gt; Appearance &gt; Preset</strong> 点选该主题即可应用到主界面</p>
+        <button id="btn-save" class="btn btn-primary btn-full" type="button">保存当前主题</button>
+        <p class="apply-tip">保存后在 <strong>Settings &gt; Appearance &gt; Preset</strong> 重选该主题即可应用到主窗口。</p>
       </footer>
     </div>
+
+  <!-- 黏住鼠标时跟指针移动的手绘浮层（pointer-events: none，不挡任何点击） -->
+  <div id="mascot-follower" class="mascot-follower" hidden aria-hidden="true">
+    <div id="mascot-follower-inner" class="mascot-follower-inner">
+      <svg id="mascot-follower-svg" class="ink-mascot-svg anim-frames" data-anim="cling" viewBox="0 0 144 114" aria-hidden="true">
+    <g class="state-group state-cling">
+      <g class="f f0">
+        <path class="fox-paper" d="M 56.1 79.1 C 38.7 85.2 26.2 67.9 26.4 51.9 C 27.5 39.6 36.2 34.6 42.7 41.8 C 46.2 50.0 42.0 64.2 56.4 72.7 Z" />
+                    <path class="spot" d="M 29.2 49.3 C 29.5 41.0 37.8 36.1 42.4 42.9 Q 38.1 48.9 32.8 51.7 Z" />
+                    <path class="ink" stroke-width="1.96" d="M 56.1 79.1 C 38.7 85.2 26.2 67.9 26.4 51.9 C 27.5 39.6 36.2 34.6 42.7 41.8 C 46.2 50.0 42.0 64.2 56.4 72.7" />
+                    <path class="ink" stroke-width="1.83" d="M 59.6 80.5 Q 55.8 89.3 51.5 96.0 M 70.8 80.7 Q 73.8 87.8 76.0 95.2" />
+                    <path class="fox-paper" d="M 56.7 59.3 L 52.7 81.7 Q 66.4 84.1 77.2 80.2 L 75.4 60.3 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 56.7 59.3 L 52.7 81.7 Q 66.4 84.1 77.2 80.2 L 75.4 60.3" />
+                    <path class="spot" d="M 55.6 60.4 Q 66.5 64.7 77.8 60.4 L 76.6 66.5 Q 65.8 69.4 55.7 66.4 L 46.9 71.6 L 49.4 64.3 Z" />
+                    <path class="ink" stroke-width="1.72" d="M 54.3 59.1 Q 66.0 62.3 77.0 58.8 L 74.9 64.6 Q 65.4 67.4 54.7 64.3 L 45.5 70.4 L 48.5 62.9" />
+                    <path class="fox-paper" d="M 51.1 43.4 L 40.7 24.3 L 60.3 37.1 Q 64.5 35.8 69.6 36.2 L 85.3 22.0 L 80.0 41.5 L 86.2 49.3 L 81.8 52.6 L 84.4 55.5 Q 74.3 61.3 66.6 61.4 Q 56.6 62.4 47.8 56.9 L 50.6 54.3 L 45.5 51.3 Z" />
+                    <path class="spot" d="M 52.5 40.7 L 44.6 30.8 L 58.3 38.4 Z" opacity="0.65" />
+                    <path class="spot" d="M 71.3 38.3 L 82.3 27.9 L 77.3 39.7 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.06" d="M 61.5 36.7 L 40.3 24.5 L 51.1 44.2 L 44.8 51.3 L 50.7 54.1 L 48.0 57.9 Q 56.8 62.6 66.1 62.5 Q 74.6 61.9 84.8 56.4 L 81.5 52.3 L 86.1 49.0 L 78.7 42.1 L 85.1 22.1 L 69.0 35.5 Q 65.8 35.2 62.1 36.5" />
+                    <path class="ink" stroke-width="1.90" d="M 56.4 49.8 Q 58.4 45.9 61.3 48.6 M 69.8 47.6 Q 72.6 44.5 76.0 47.2" />
+                    <path class="ink-dot" d="M 64.6 53.2 L 68.9 52.6 L 67.6 55.5 Z" />
+                    <path class="ink" stroke-width="1.73" d="M 63.8 56.1 Q 66.6 60.3 71.4 55.6" />
+                    <path class="ink" stroke-width="1.83" d="M 54.0 65.1 C 38.7 55.2 37.6 23.9 58.4 11.6 Q 61.5 10.1 61.6 13.1" />
+                    <path class="ink" stroke-width="1.87" d="M 76.6 65.3 C 92.9 55.7 93.9 23.6 73.6 11.7 Q 70.9 9.5 69.9 12.9" />
+                    <path class="spark-accent" d="M 62 7 L 64 11 M 70 7 L 68 11" />
+      </g>
+      <g class="f f1">
+        <path class="fox-paper" d="M 56.9 78.2 C 38.2 83.5 26.2 62.0 28.1 45.2 C 27.8 33.2 37.4 27.9 42.3 35.1 C 46.0 44.8 43.1 62.1 56.1 72.3 Z" />
+                    <path class="spot" d="M 29.2 43.6 C 29.8 34.2 37.7 29.5 42.6 36.4 Q 37.9 41.8 32.9 45.1 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 56.9 78.2 C 38.2 83.5 26.2 62.0 28.1 45.2 C 27.8 33.2 37.4 27.9 42.3 35.1 C 46.0 44.8 43.1 62.1 56.1 72.3" />
+                    <path class="ink" stroke-width="1.99" d="M 59.7 79.5 Q 56.0 88.0 51.6 95.0 M 70.6 78.7 Q 74.1 86.8 76.6 94.1" />
+                    <path class="fox-paper" d="M 56.1 58.9 L 52.8 80.3 Q 65.7 82.9 78.3 79.3 L 75.4 58.9 Z" />
+                    <path class="ink" stroke-width="1.85" d="M 56.1 58.9 L 52.8 80.3 Q 65.7 82.9 78.3 79.3 L 75.4 58.9" />
+                    <path class="spot" d="M 56.1 59.4 Q 67.1 62.6 77.3 59.0 L 75.6 64.4 Q 65.8 68.7 55.7 63.9 L 46.8 69.7 L 50.7 63.0 Z" />
+                    <path class="ink" stroke-width="1.84" d="M 54.2 57.5 Q 66.3 60.8 76.4 56.9 L 75.6 63.8 Q 65.3 65.9 55.5 63.5 L 44.9 68.7 L 49.5 60.5" />
+                    <path class="fox-paper" d="M 53.4 39.6 L 44.3 21.1 L 62.5 34.1 Q 67.7 33.0 71.4 34.0 L 90.0 22.8 L 81.4 40.8 L 86.4 49.1 L 82.4 52.8 L 85.1 55.6 Q 74.6 60.5 65.8 60.6 Q 55.9 59.4 49.0 53.8 L 52.0 50.5 L 46.3 46.9 Z" />
+                    <path class="spot" d="M 55.3 38.2 L 47.4 27.1 L 60.4 35.2 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.5 36.9 L 86.7 28.4 L 79.3 39.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.83" d="M 63.4 34.3 L 44.3 20.3 L 52.8 40.3 L 46.1 47.3 L 52.1 49.7 L 48.8 53.5 Q 55.9 59.7 66.9 60.0 Q 74.7 61.0 84.8 56.3 L 81.2 52.5 L 86.3 49.4 L 81.2 40.7 L 90.0 22.3 L 70.9 34.3 Q 67.7 33.3 64.9 33.6" />
+                    <ellipse class="ink-dot" cx="60.7" cy="45.3" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.6" cy="45.2" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.6 50.5 L 69.7 51.2 L 68.1 53.2 Z" />
+                    <path class="ink" stroke-width="1.72" d="M 63.2 53.8 Q 67.1 58.0 70.6 54.7" />
+                    <path class="ink" stroke-width="1.92" d="M 55.2 63.6 C 38.4 53.9 37.7 22.0 58.3 10.0 Q 61.3 7.7 62.2 10.5" />
+                    <path class="ink" stroke-width="1.80" d="M 76.0 63.2 C 93.4 54.3 92.9 21.4 73.3 9.8 Q 70.6 7.3 70.2 11.5" />
+                    <path class="spark-accent" d="M 60 9 L 63 12 M 72 9 L 69 12" />
+      </g>
+      <g class="f f2">
+        <path class="fox-paper" d="M 56.7 80.4 C 37.7 85.7 26.1 71.2 26.9 54.9 C 28.0 43.5 36.1 37.3 42.6 45.3 C 46.5 52.5 42.6 66.0 55.9 74.2 Z" />
+                    <path class="spot" d="M 28.7 53.2 C 28.5 43.6 36.7 38.5 42.4 46.3 Q 37.2 51.3 32.9 54.2 Z" />
+                    <path class="ink" stroke-width="1.97" d="M 56.7 80.4 C 37.7 85.7 26.1 71.2 26.9 54.9 C 28.0 43.5 36.1 37.3 42.6 45.3 C 46.5 52.5 42.6 66.0 55.9 74.2" />
+                    <path class="ink" stroke-width="1.76" d="M 59.2 80.6 Q 55.8 89.6 51.8 96.1 M 70.7 81.2 Q 73.5 88.2 76.1 95.7" />
+                    <path class="fox-paper" d="M 56.4 60.9 L 53.0 81.8 Q 65.8 84.4 78.4 81.0 L 75.0 60.6 Z" />
+                    <path class="ink" stroke-width="2.01" d="M 56.4 60.9 L 53.0 81.8 Q 65.8 84.4 78.4 81.0 L 75.0 60.6" />
+                    <path class="spot" d="M 55.6 61.4 Q 67.0 64.7 77.3 60.9 L 76.4 67.4 Q 66.6 70.1 56.3 66.7 L 46.6 72.3 L 49.4 64.0 Z" />
+                    <path class="ink" stroke-width="1.65" d="M 54.2 59.9 Q 65.8 64.2 76.2 59.3 L 75.6 65.0 Q 65.9 68.4 55.3 65.4 L 45.2 70.2 L 48.3 63.5" />
+                    <path class="fox-paper" d="M 50.0 44.9 L 41.0 25.3 L 59.9 37.5 Q 64.9 36.3 68.6 37.3 L 84.0 22.0 L 79.5 42.3 L 85.6 49.3 L 81.0 53.5 L 85.0 57.2 Q 74.4 62.8 66.5 63.0 Q 56.0 64.4 47.5 58.5 L 50.9 55.1 L 44.8 52.9 Z" />
+                    <path class="spot" d="M 52.6 43.0 L 44.0 31.5 L 58.0 40.6 Z" opacity="0.65" />
+                    <path class="spot" d="M 72.0 39.5 L 82.2 28.7 L 77.7 41.1 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="2.05" d="M 60.5 38.3 L 39.8 25.0 L 50.9 45.8 L 45.6 52.5 L 50.6 55.8 L 47.9 58.8 Q 56.0 63.9 67.3 62.8 Q 75.1 63.2 84.0 57.0 L 81.2 54.4 L 86.4 50.3 L 79.7 43.5 L 84.1 22.4 L 68.9 37.1 Q 64.4 37.0 62.1 36.9" />
+                    <path class="ink" stroke-width="1.83" d="M 55.6 50.5 Q 58.3 46.6 61.9 49.9 M 69.5 49.3 Q 73.0 45.4 76.0 48.9" />
+                    <path class="ink-dot" d="M 64.7 53.5 L 68.6 53.2 L 67.0 56.4 Z" />
+                    <path class="ink" stroke-width="1.38" d="M 63.6 58.0 Q 67.2 59.7 69.6 57.0" />
+                    <path class="ink" stroke-width="1.82" d="M 54.7 66.2 C 38.4 55.9 36.6 23.9 58.6 13.2 Q 61.2 11.6 62.4 13.9" />
+                    <path class="ink" stroke-width="1.94" d="M 77.0 65.3 C 94.4 56.4 93.5 24.3 73.2 13.7 Q 70.3 11.1 70.0 13.9" />
+                    <path class="spark-accent" d="M 63 6 L 65 10 M 69 6 L 67 10" />
+      </g>
+      <g class="f f3">
+        <path class="fox-paper" d="M 56.0 78.2 C 39.4 83.5 26.0 63.4 27.5 47.0 C 28.7 35.3 36.4 30.7 42.0 37.7 C 46.6 46.1 42.1 62.3 56.1 72.5 Z" />
+                    <path class="spot" d="M 29.6 46.0 C 29.2 36.1 37.1 32.1 42.8 38.3 Q 38.5 44.2 33.4 46.7 Z" />
+                    <path class="ink" stroke-width="1.79" d="M 56.0 78.2 C 39.4 83.5 26.0 63.4 27.5 47.0 C 28.7 35.3 36.4 30.7 42.0 37.7 C 46.6 46.1 42.1 62.3 56.1 72.5" />
+                    <path class="ink" stroke-width="1.98" d="M 59.4 79.0 Q 55.9 87.6 52.2 95.7 M 70.5 80.0 Q 73.1 86.9 76.2 94.2" />
+                    <path class="fox-paper" d="M 56.8 58.5 L 52.9 80.2 Q 66.0 83.2 77.6 79.6 L 75.4 59.2 Z" />
+                    <path class="ink" stroke-width="1.91" d="M 56.8 58.5 L 52.9 80.2 Q 66.0 83.2 77.6 79.6 L 75.4 59.2" />
+                    <path class="spot" d="M 55.6 59.5 Q 66.0 63.0 76.9 59.2 L 75.9 65.7 Q 66.1 69.0 56.5 64.9 L 47.2 70.9 L 50.3 62.3 Z" />
+                    <path class="ink" stroke-width="1.82" d="M 54.1 58.3 Q 66.0 62.2 75.7 57.4 L 75.8 64.3 Q 65.4 66.7 55.1 63.2 L 46.1 69.0 L 49.5 61.3" />
+                    <path class="fox-paper" d="M 52.7 40.6 L 46.0 20.4 L 63.3 34.1 Q 67.3 33.4 72.8 35.7 L 89.6 22.5 L 81.5 42.5 L 86.9 50.4 L 81.4 52.8 L 83.9 57.3 Q 74.4 62.0 66.9 60.6 Q 56.7 60.6 48.7 53.4 L 52.1 51.1 L 47.2 47.0 Z" />
+                    <path class="spot" d="M 54.8 38.1 L 48.4 26.8 L 61.3 35.6 Z" opacity="0.65" />
+                    <path class="spot" d="M 74.8 37.1 L 86.4 29.8 L 80.4 40.0 Z" opacity="0.65" />
+                    <path class="ink" stroke-width="1.94" d="M 63.5 34.2 L 45.6 20.6 L 53.6 40.7 L 47.4 47.3 L 51.7 50.0 L 48.0 54.2 Q 56.0 60.0 65.7 61.0 Q 74.0 61.2 84.3 57.2 L 82.5 53.2 L 86.6 50.1 L 81.5 42.3 L 90.0 22.6 L 71.9 35.2 Q 68.6 34.3 65.7 34.4" />
+                    <ellipse class="ink-dot" cx="60.6" cy="46.2" rx="1.9" ry="2.2" />
+                    <ellipse class="ink-dot" cx="74.2" cy="45.8" rx="1.9" ry="2.2" />
+                    <path class="ink-dot" d="M 65.7 50.8 L 69.4 50.8 L 67.7 53.6 Z" />
+                    <path class="ink" stroke-width="1.54" d="M 64.3 54.3 Q 66.7 59.4 71.3 55.3" />
+                    <path class="ink" stroke-width="1.79" d="M 54.2 63.8 C 38.8 55.0 38.4 22.0 58.0 10.1 Q 60.9 8.5 61.8 11.2" />
+                    <path class="ink" stroke-width="1.85" d="M 76.6 63.6 C 93.4 54.0 93.9 21.4 73.9 10.0 Q 70.1 8.7 69.4 12.0" />
+                    <path class="spark-accent" d="M 61 8 L 63 11 M 71 8 L 69 11" />
+      </g>
+    </g>
+  </svg>
+    </div>
+  </div>
   </main>
 
   <script src="/fx.js"></script>

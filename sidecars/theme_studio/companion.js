@@ -2,12 +2,18 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const bus = window.StudioBus;
-  const FX = window.FX;
+  const bus = window.StudioBus || (window.StudioBus = new EventTarget());
+  if (!window.StudioEmit) {
+    window.StudioEmit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
+  }
+  const FX = window.FX || {
+    prefs: { sound: true, particles: true },
+    sound() {}, burst() {}, burstAt() {}, floatText() {}, shake() {}, pulse() {}, setPref() {}
+  };
 
   const toast = (msg, isErr = false) => {
     if (window.StudioToast) window.StudioToast(msg, isErr);
-    else window.StudioEmit('toast', { kind: isErr ? 'error' : String(msg).startsWith('✓') ? 'success' : 'info', msg });
+    else window.StudioEmit('toast', { kind: isErr ? 'error' : String(msg).startsWith('已') ? 'success' : 'info', msg });
   };
 
   async function api(path, body) {
@@ -25,413 +31,91 @@
   }
 
   /* =====================================================================
-   *  OPEN MASCOT STAGE — Stepped Stop-Motion Hand-Drawn Renderer (~7 FPS)
-   *  Calm when idle ("该动态的时候就动态"), wakes up on hover / poke / work!
+   *  Pause all CSS multi-frame animations when panel is hidden
    * ===================================================================== */
-  const ASTRO_SPRITE = [
-    '....OOOO....', '...OWWWWO...', '..OWWWWWWO..', '.BOWVVVVWOB.',
-    '.BOVHVVVVOB.', '.BOVEVVEVOB.', '.BOWVVVVWOB.', '..OWWWWWWO..',
-    '...OOWWOO...', '..OWWWWWWO..', '.OWOWAAWOWO.', '.OWOWWWWOWO.',
-    '..O.OWWO.O..', '...OWOOWO...', '...OO..OO...'
-  ];
+  function syncVisibilityPause() {
+    document.documentElement.classList.toggle('panel-paused', Boolean(document.hidden));
+  }
+  document.addEventListener('visibilitychange', syncVisibilityPause);
+  syncVisibilityPause();
 
-  const stage = $('astro-stage');
-  const cvs = $('astro-canvas');
+  /* =====================================================================
+   *  「小奇点」 Hand-Inked Desk Fox SVG Controller
+   *  7 States (38 redrawn frames):
+   *    idle (7f ~6fps) | wave (11f 8fps) | coding (4f 8fps) | peek (4f ~6fps)
+   *    pet (4f ~6fps)  | tickle (4f 8fps) | cling (4f 8fps)
+   * ===================================================================== */
+  const astroStage = $('astro-stage');
+  const mascotSvg = $('ink-mascot');
+  const mascotTrigger = $('ink-mascot-trigger');
+  const follower = $('mascot-follower');
+  const followerInner = $('mascot-follower-inner');
+  const dropBtn = $('btn-fox-drop');
+  const codeDemoBtn = $('btn-fox-code');
   const bubble = $('astro-bubble');
-  const g = cvs.getContext('2d');
-  let dpr = 1, W = 320, H = 152;
+
+  const DEFAULT_QUOTES = [
+    '停下来歇口气，看看今天这张壁纸的故事吧。',
+    '写累了就抬头活动一下，额度我帮你看着。',
+    '摸摸我的耳朵，或者把鼠标移到我身上带我逛逛。',
+    '点右上角「壁纸故事」可以翻看每张 4K 壁纸的来历。',
+    '今天也慢慢写出干净漂亮的代码。'
+  ];
+  const PET_QUOTES = ['摸摸耳朵真舒服…', '再挠两下耳后嘛。', '嗯…今天手劲刚刚好。', '耳朵折起来表示很开心。'];
+  const TICKLE_QUOTES = ['尾巴可不能随便揪！', '哈哈哈别挠啦，好痒！', '啊呀，尾巴炸毛了！'];
+  const CLING_QUOTES = ['黏住你的鼠标啦！', '抓稳了，带我到处逛逛。', '慢点慢点，围巾要飘起来了！'];
+  const CODING_QUOTES = ['正在帮你敲代码…', '翻看文件上下文…', '逐行核对细节中…', '键盘敲得冒烟啦…'];
 
   let mascotCfg = {
-    preset: 'doodle', name: '炭笔小灵', motionMode: 'action',
+    preset: 'doodle', name: '小奇点', motionMode: 'action',
     showInMainWindow: true, position: 'bottom-left', scale: 1, paperGrain: 'soft',
-    quotes: ['停下来看看今天这张壁纸的故事吧 ✦', '手绘掉帧的感觉是不是很温柔？'],
+    quotes: DEFAULT_QUOTES,
     pixelFrameA: [], pixelFrameB: [], customImageDataUrl: ''
   };
-  let customImgObj = null;
 
-  let accent = '#de7356', accent2 = '#e5b567', ink = '#efe9df', bgCol = '#1b1917';
+  let accent = '#C4623F', accent2 = '#8E7454', ink = '#29261F', bgCol = '#F5F1E8';
   function readColors() {
-    const cs = getComputedStyle(document.documentElement);
+    const cs = getComputedStyle(document.body);
     accent = cs.getPropertyValue('--accent').trim() || accent;
     accent2 = cs.getPropertyValue('--accent2').trim() || accent2;
-    ink = cs.getPropertyValue('--fg').trim() || ink;
+    ink = cs.getPropertyValue('--ink').trim() || ink;
     bgCol = cs.getPropertyValue('--bg').trim() || bgCol;
   }
 
-  const actor = {
-    x: 130, y: 0, vy: 0, targetX: 130, face: 1,
-    mode: 'idle', modeUntil: 0, hovered: false,
-    boilFrame: 0, blinking: false, blinkAt: performance.now() + 3400,
-    sleeping: false, lastInteract: performance.now(), spin: 0
-  };
-  const specks = Array.from({ length: 18 }, () => ({ x: Math.random(), y: 0.14 + Math.random() * 0.7, r: Math.random() < 0.35 ? 2 : 1.2, cross: Math.random() < 0.35 }));
-  const doodles = [];
-  let stardust = 0;
+  let animTimer = 0;
+  let currentAnim = 'idle';
+  let agentRunning = false;
+  let agentWorkPhase = 'coding';
 
-  function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = Math.max(220, stage.clientWidth);
-    H = 152;
-    cvs.width = Math.round(W * dpr);
-    cvs.height = Math.round(H * dpr);
-    cvs.style.width = W + 'px';
-    cvs.style.height = H + 'px';
-    actor.x = Math.min(Math.max(24, actor.x), W - 84);
-    actor.targetX = Math.min(Math.max(24, actor.targetX), W - 84);
+  function restingAnim() {
+    return agentRunning ? agentWorkPhase : 'idle';
   }
 
-  function loadCustomImg(dataUrl) {
-    if (!dataUrl) { customImgObj = null; return; }
-    const im = new Image();
-    im.onload = () => { customImgObj = im; };
-    im.src = dataUrl;
-  }
-
-  function drawDoodleSpirit(f, blinking) {
-    // 2-frame hand-drawn warm charcoal spark spirit (Claude-editorial feel!)
-    const jx = f ? 0.9 : 0, jy = f ? -0.8 : 0;
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    // Body
-    g.fillStyle = accent;
-    g.strokeStyle = ink;
-    g.lineWidth = 2.2;
-    g.beginPath();
-    g.moveTo(14 + jx, 42 + jy);
-    g.bezierCurveTo(10, 24, 17, 12 + jy, 30, 12 - jy);
-    g.bezierCurveTo(43, 12, 49 - jx, 24, 46, 41 + jy);
-    g.bezierCurveTo(45, 51, 39, 55, 30, 55);
-    g.bezierCurveTo(20, 55, 15, 50, 14 + jx, 42 + jy);
-    g.closePath();
-    g.fill();
-    g.stroke();
-
-    // Little sketch arms & legs (stepped wave when active!)
-    const wave = actor.mode === 'happy' || actor.mode === 'wave' || actor.mode === 'busy';
-    g.beginPath();
-    g.moveTo(21, 54); g.lineTo(19 + (f && wave ? -2 : 0), 61);
-    g.moveTo(38, 54); g.lineTo(40 + (f && wave ? 2 : 0), 61);
-    g.moveTo(13, 35); g.lineTo(5, wave && f ? 24 : 30);
-    g.moveTo(46, 35); g.lineTo(55, wave && !f ? 24 : 31);
-    g.stroke();
-
-    // Crown sketch sparks
-    g.strokeStyle = accent2;
-    g.lineWidth = 1.7;
-    g.beginPath();
-    g.moveTo(30, 3 + jy); g.lineTo(30, 8 + jy);
-    g.moveTo(43 + jx, 7); g.lineTo(39, 11);
-    g.moveTo(17 - jx, 7); g.lineTo(21, 11);
-    g.stroke();
-
-    // Eyes & smile
-    g.fillStyle = bgCol;
-    g.strokeStyle = bgCol;
-    g.lineWidth = 2;
-    if (blinking || actor.sleeping) {
-      g.beginPath();
-      g.moveTo(21, 31); g.lineTo(26, 31);
-      g.moveTo(34, 31); g.lineTo(39, 31);
-      g.stroke();
-    } else if (actor.mode === 'sad') {
-      g.beginPath();
-      g.moveTo(21, 29); g.lineTo(26, 32);
-      g.moveTo(39, 29); g.lineTo(34, 32);
-      g.stroke();
-    } else {
-      g.beginPath();
-      g.arc(24, 30, 2.5, 0, Math.PI * 2);
-      g.arc(36, 30, 2.5, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.beginPath();
-    if (actor.mode === 'sad') {
-      g.moveTo(26, 40); g.quadraticCurveTo(30, 37, 34, 40);
-    } else {
-      g.moveTo(26, 37); g.quadraticCurveTo(30, 41, 34, 37);
-    }
-    g.stroke();
-  }
-
-  function drawHandCat(f, blinking) {
-    const j = f ? 1 : 0;
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    g.fillStyle = ink; g.strokeStyle = accent; g.lineWidth = 2.1;
-    // Ears
-    g.beginPath();
-    g.moveTo(15, 29); g.lineTo(12 - j, 15); g.lineTo(23, 23);
-    g.moveTo(35, 23); g.lineTo(44 + j, 15); g.lineTo(43, 29);
-    g.fillStyle = accent; g.fill(); g.stroke();
-    // Body
-    g.fillStyle = ink; g.strokeStyle = bgCol;
-    g.beginPath();
-    g.moveTo(13, 47);
-    g.bezierCurveTo(11, 32, 16, 24, 29, 24);
-    g.bezierCurveTo(42, 24, 48, 32, 48, 46);
-    g.bezierCurveTo(48, 54, 40, 57, 30, 57);
-    g.bezierCurveTo(19, 57, 13, 53, 13, 47);
-    g.fill(); g.strokeStyle = accent; g.stroke();
-    // Tail flick
-    g.strokeStyle = accent; g.lineWidth = 2.6;
-    g.beginPath();
-    g.moveTo(47, 48);
-    g.quadraticCurveTo(58, f ? 36 : 43, 54, f ? 26 : 33);
-    g.stroke();
-    // Eyes & nose
-    g.strokeStyle = bgCol; g.fillStyle = bgCol; g.lineWidth = 2;
-    if (blinking || actor.sleeping) {
-      g.beginPath();
-      g.moveTo(20, 37); g.quadraticCurveTo(23, 35, 26, 37);
-      g.moveTo(33, 37); g.quadraticCurveTo(36, 35, 39, 37);
-      g.stroke();
-    } else {
-      g.beginPath();
-      g.arc(23, 36, 2.3, 0, Math.PI * 2);
-      g.arc(36, 36, 2.3, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = accent;
-    g.beginPath(); g.arc(29.5, 41, 1.8, 0, Math.PI * 2); g.fill();
-  }
-
-  function drawHandGhost(f, blinking) {
-    const dy = f ? -1.5 : 0;
-    g.fillStyle = ink; g.strokeStyle = accent; g.lineWidth = 2.1; g.lineJoin = 'round';
-    g.beginPath();
-    g.moveTo(14, 52 + dy);
-    g.lineTo(14, 26 + dy);
-    g.bezierCurveTo(14, 13 + dy, 21, 9 + dy, 30, 9 + dy);
-    g.bezierCurveTo(39, 9 + dy, 46, 13 + dy, 46, 26 + dy);
-    g.lineTo(46, 52 + dy);
-    g.lineTo(40, 47 + dy); g.lineTo(35, 53 + dy); g.lineTo(30, 48 + dy); g.lineTo(25, 53 + dy); g.lineTo(20, 47 + dy);
-    g.closePath();
-    g.fill(); g.stroke();
-    g.fillStyle = bgCol;
-    if (blinking || actor.sleeping) {
-      g.fillRect(21, 28 + dy, 5, 2);
-      g.fillRect(34, 28 + dy, 5, 2);
-    } else {
-      g.beginPath();
-      g.arc(24, 28 + dy, 2.5, 0, Math.PI * 2);
-      g.arc(36, 28 + dy, 2.5, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.fillStyle = accent;
-    g.beginPath(); g.arc(30, 35 + dy, 2.2, 0, Math.PI * 2); g.fill();
-  }
-
-  function drawPixelAstro(f, blinking) {
-    const px = 4;
-    const cmap = { O: '#1b1917', W: '#f2ece2', B: '#7d746a', V: accent, H: '#ffffff', A: accent2, E: '#141210' };
-    ASTRO_SPRITE.forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) {
-        const ch = row[c];
-        if (ch === '.') continue;
-        if (ch === 'E' && (blinking || actor.sleeping)) {
-          g.fillStyle = '#141210';
-          g.fillRect(6 + c * px, 2 + r * px + 2, px, 2);
-          continue;
+  function setMascotAnim(state, durationMs = 0) {
+    clearTimeout(animTimer);
+    if (!mascotSvg) return;
+    currentAnim = state;
+    if (astroStage) astroStage.dataset.foxState = state;
+    mascotSvg.setAttribute('data-anim', 'none');
+    void mascotSvg.getBoundingClientRect();
+    mascotSvg.setAttribute('data-anim', state);
+    if (durationMs > 0) {
+      animTimer = setTimeout(() => {
+        if (currentAnim === state) {
+          const next = restingAnim();
+          currentAnim = next;
+          if (astroStage) astroStage.dataset.foxState = next;
+          mascotSvg.setAttribute('data-anim', next);
         }
-        g.fillStyle = cmap[ch] || ink;
-        g.fillRect(6 + c * px, 2 + r * px, px, px);
-      }
-    });
-    if (!actor.sleeping && (actor.mode !== 'idle' || f)) {
-      g.fillStyle = '#fde68a';
-      g.fillRect(6 + 4 * px, 2 + 15 * px, px, px);
-      g.fillRect(6 + 7 * px, 2 + 15 * px, px, px);
+      }, durationMs);
     }
   }
 
-  function drawCustomPixels(f) {
-    const grid = (f && mascotCfg.pixelFrameB?.length === 12) ? mascotCfg.pixelFrameB : mascotCfg.pixelFrameA;
-    const px = 4.5;
-    const cmap = { O: bgCol, A: accent, B: accent2, W: ink, E: '#11100e', G: '#5bbd86', Y: '#e5b567', R: '#e57373' };
-    (grid || []).forEach((row, r) => {
-      [...String(row || '')].forEach((ch, c) => {
-        if (cmap[ch]) {
-          g.fillStyle = cmap[ch];
-          g.fillRect(3 + c * px, 5 + r * px, px, px);
-        }
-      });
-    });
-  }
-
-  function drawActor(now) {
-    const baseY = H - 76;
-    const drawX = Math.round(actor.x);
-    const drawY = Math.round(baseY + actor.y);
-
-    // Sketchy paper ground shadow
-    g.save();
-    g.globalAlpha = 0.25;
-    g.fillStyle = accent;
-    g.beginPath();
-    g.ellipse(drawX + 30, H - 14, 20 * (1 - Math.min(0.45, -actor.y / 100)), 4, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-
-    g.save();
-    g.translate(drawX + 30, drawY + 32);
-    if (actor.spin) g.rotate(actor.spin);
-    g.scale(actor.face, 1);
-    g.translate(-30, -32);
-
-    const f = actor.boilFrame;
-    const preset = mascotCfg.preset || 'doodle';
-    if (preset === 'custom' && customImgObj) {
-      g.rotate(f && actor.mode !== 'idle' ? 0.06 : 0);
-      g.drawImage(customImgObj, 2, 4, 56, 56);
-    } else if (preset === 'pixel') {
-      drawCustomPixels(f);
-    } else if (preset === 'astronaut') {
-      drawPixelAstro(f, actor.blinking);
-    } else if (preset === 'cat') {
-      drawHandCat(f, actor.blinking);
-    } else if (preset === 'ghost') {
-      drawHandGhost(f, actor.blinking);
-    } else {
-      drawDoodleSpirit(f, actor.blinking);
-    }
-    g.restore();
-
-    if (actor.sleeping) {
-      g.fillStyle = accent;
-      g.font = '700 12px Georgia, serif';
-      const step = Math.floor(now / 650) % 3;
-      g.fillText(step === 0 ? 'z' : step === 1 ? 'z z' : 'z z Z', drawX + 52, drawY + 14);
-    }
-
-    return { cx: drawX + 30, top: drawY };
-  }
-
-  function drawStageDecor() {
-    // Calm hand-drawn paper stars & horizon line (doesn't constantly spin/drift!)
-    g.strokeStyle = ink;
-    g.globalAlpha = 0.14;
-    g.lineWidth = 1.2;
-    g.setLineDash([6, 6]);
-    g.beginPath();
-    g.moveTo(14, H - 15);
-    g.lineTo(W - 14, H - 15);
-    g.stroke();
-    g.setLineDash([]);
-
-    for (const s of specks) {
-      g.globalAlpha = 0.28;
-      g.fillStyle = s.cross ? accent : ink;
-      g.strokeStyle = s.cross ? accent : ink;
-      const sx = Math.round(s.x * W), sy = Math.round(s.y * (H - 28));
-      if (s.cross) {
-        g.beginPath();
-        g.moveTo(sx, sy - 3); g.lineTo(sx, sy + 3);
-        g.moveTo(sx - 3, sy); g.lineTo(sx + 3, sy);
-        g.stroke();
-      } else {
-        g.fillRect(sx, sy, s.r, s.r);
-      }
-    }
-    g.globalAlpha = 1;
-  }
-
-  function drawDoodles() {
-    for (let i = doodles.length - 1; i >= 0; i--) {
-      const d = doodles[i];
-      d.y -= 5.5;
-      d.life -= 0.14;
-      if (d.life <= 0) { doodles.splice(i, 1); continue; }
-      g.save();
-      g.globalAlpha = d.life;
-      g.fillStyle = d.color;
-      g.font = '700 13px Georgia, serif';
-      g.fillText(d.ch, d.x, d.y);
-      g.restore();
-    }
-  }
-
-  let bubbleAnchor = { cx: 160, top: 60 };
-  let lastStepAt = 0;
-
-  function tick(now) {
-    if (document.hidden) { requestAnimationFrame(tick); return; }
-
-    // Stepped stop-motion cadence! (~7.5 FPS when active, calm ~2.5 FPS when idle!)
-    const isActive = actor.mode !== 'idle' || actor.y < -0.5 || Math.abs(actor.targetX - actor.x) > 2 || actor.hovered || doodles.length > 0 || actor.spin > 0;
-    const interval = isActive ? 128 : (mascotCfg.motionMode === 'boil' ? 240 : 420);
-
-    if (now - lastStepAt < interval) {
-      requestAnimationFrame(tick);
-      return;
-    }
-    lastStepAt = now;
-
-    // Only toggle boil frame when active OR continuous boil mode!
-    if (mascotCfg.motionMode !== 'still' && (isActive || mascotCfg.motionMode === 'boil')) {
-      actor.boilFrame = actor.boilFrame ? 0 : 1;
-    } else {
-      actor.boilFrame = 0;
-    }
-
-    // Walk toward clicked point (only when directed — calm by default!)
-    const dx = actor.targetX - actor.x;
-    if (!actor.sleeping && Math.abs(dx) > 2) {
-      actor.x += Math.sign(dx) * Math.min(Math.abs(dx), 14);
-      actor.face = dx > 0 ? 1 : -1;
-    }
-
-    // Stepped hop physics
-    if (actor.y < 0 || actor.vy < 0) {
-      actor.vy += 4.2;
-      actor.y += actor.vy;
-      if (actor.y > 0) { actor.y = 0; actor.vy = 0; }
-    }
-    if (actor.spin) {
-      actor.spin += Math.PI / 3;
-      if (actor.spin >= Math.PI * 2) actor.spin = 0;
-    }
-
-    // Natural occasional blink
-    if (now > actor.blinkAt) {
-      actor.blinking = true;
-      if (now > actor.blinkAt + 220) {
-        actor.blinking = false;
-        actor.blinkAt = now + 2800 + Math.random() * 3400;
-      }
-    }
-
-    if (actor.modeUntil && now > actor.modeUntil) {
-      actor.mode = 'idle';
-      actor.modeUntil = 0;
-    }
-
-    if (!actor.sleeping && now - actor.lastInteract > 65000 && actor.mode === 'idle') {
-      actor.sleeping = true;
-      say('先打个盹，有事喊我 💤', 2400);
-      FX.sound('sleep');
-    }
-
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    drawStageDecor();
-    bubbleAnchor = drawActor(now);
-    drawDoodles();
-    positionBubble();
-    requestAnimationFrame(tick);
-  }
-
-  /* ---------- Speech bubble + Claude-style stepped spinner ---------- */
-  const SPIN = ['·', '✢', '✳', '✶', '✻', '✽'];
+  /* ---------- Quiet speech note & reading status ---------- */
   let typeTimer = 0, hideTimer = 0, spinTimer = 0;
 
-  function positionBubble() {
-    if (bubble.hidden) return;
-    const bw = bubble.offsetWidth;
-    const left = Math.max(8, Math.min(W - bw - 8, bubbleAnchor.cx - bw / 2));
-    bubble.style.left = left + 'px';
-    bubble.style.top = Math.max(30, bubbleAnchor.top - bubble.offsetHeight - 4) + 'px';
-  }
-
   function say(text, ms = 2800) {
+    if (!bubble) return;
     clearInterval(typeTimer); clearTimeout(hideTimer); clearInterval(spinTimer);
     bubble.hidden = false;
     bubble.classList.remove('spinning');
@@ -441,114 +125,382 @@
     typeTimer = setInterval(() => {
       bubble.textContent += chars[i++] || '';
       if (i >= chars.length) clearInterval(typeTimer);
-    }, 32);
+    }, 28);
     if (ms > 0) hideTimer = setTimeout(() => { bubble.hidden = true; }, ms);
   }
 
-  function spinBusy(label = '翻页思考中') {
+  function spinBusy(label = '读取中') {
+    if (!bubble) return;
     clearInterval(typeTimer); clearTimeout(hideTimer); clearInterval(spinTimer);
     bubble.hidden = false;
     bubble.classList.add('spinning');
+    const dots = ['.', '..', '...'];
     let k = 0;
     const t0 = performance.now();
     spinTimer = setInterval(() => {
       const s = ((performance.now() - t0) / 1000).toFixed(1);
-      bubble.textContent = `${SPIN[k++ % SPIN.length]} ${label}… ${s}s`;
-    }, 150);
+      bubble.textContent = `${label}${dots[k++ % dots.length]} ${s}s`;
+    }, 220);
   }
 
-  function setMode(mode, ms = 0) {
-    actor.mode = mode;
-    actor.modeUntil = ms ? performance.now() + ms : 0;
-  }
-  function wake() {
-    actor.lastInteract = performance.now();
-    if (actor.sleeping) { actor.sleeping = false; say('醒啦，我在！', 1600); }
-  }
-  function hop(power = 1) {
-    actor.vy = -14 * power;
-    FX.sound('hop');
-  }
-  function addDoodle(ch = '♥', color = accent) {
-    doodles.push({ x: bubbleAnchor.cx + (Math.random() * 20 - 10), y: bubbleAnchor.top + 6, life: 1, ch, color });
+  function clearSpin() {
+    clearInterval(spinTimer);
+    if (bubble) bubble.classList.remove('spinning');
   }
 
-  /* ---------- Stardust levels ---------- */
+  /* ---------- Stardust levels (quiet small text, no badge) ---------- */
+  let stardust = 0;
   const level = () => Math.floor(stardust / 30) + 1;
   function renderDust() {
-    $('stardust-count').textContent = stardust;
-    $('stardust-level').textContent = `Lv.${level()}`;
-    $('stardust-bar').style.width = ((stardust % 30) / 30) * 100 + '%';
+    if ($('stardust-count')) $('stardust-count').textContent = stardust;
+    if ($('stardust-level')) $('stardust-level').textContent = `Lv.${level()}`;
+    if ($('stardust-bar')) $('stardust-bar').style.width = ((stardust % 30) / 30) * 100 + '%';
   }
   let saveDustTimer = 0;
   function addDust(n) {
     const before = level();
     stardust += n;
     renderDust();
-    FX.pulse($('stardust-chip'));
     if (level() > before) {
       FX.sound('level');
-      actor.spin = 0.01;
-      say(`升级到 Lv.${level()} 啦 ✦`, 2600);
+      setMascotAnim('wave', 1375);
+      say(`升到 Lv.${level()} 了。`, 2400);
     }
     clearTimeout(saveDustTimer);
     saveDustTimer = setTimeout(() => api('/api/prefs', { stardust }).catch(() => {}), 800);
   }
 
-  /* ---------- Mascot stage hover & poke + Spotlight dwell trigger ---------- */
-  let dwellTimer = 0;
-  stage.addEventListener('pointerenter', () => { actor.hovered = true; });
-  stage.addEventListener('pointerleave', () => { actor.hovered = false; clearTimeout(dwellTimer); });
+  function cleanQuote(raw) {
+    return String(raw || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim() || '你好呀。';
+  }
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
-  const pinBtn = $('spotlight-pin');
-  pinBtn.addEventListener('pointerenter', () => {
-    clearTimeout(dwellTimer);
-    dwellTimer = setTimeout(() => openStoryCard(currentStoryIndex), 360);
-  });
-  pinBtn.addEventListener('pointerleave', () => clearTimeout(dwellTimer));
-  pinBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    clearTimeout(dwellTimer);
-    toggleStoryCard();
-  });
+  /* =====================================================================
+   *  INTENTIONAL CURSOR CLINGING + MULTI-ZONE CLICK REACTIONS
+   *  Hovering NEVER grabs the cursor!
+   *  - Click body / 打个招呼: 11-frame crouch-leap-wave greeting
+   *  - Click ears (top 38%) or rest mouse calmly on ears 420ms: blissful pet
+   *  - Click tail (left 36%) or 3x rapid tap: bristled tickle giggle
+   *  - Press & drag fox (> 18px) OR double-click fox OR click 「跟我走」: clings to cursor!
+   *  - While clinging: single click anywhere / Esc / 「放回原地」 hops back to horizon!
+   * ===================================================================== */
+  let isClinging = false;
+  let dragging = false;
+  let dragMoved = false;
+  let downPt = { x: 0, y: 0 };
+  let earHoverTimer = 0;
+  let lastPetAt = 0;
+  let lastFastQuoteAt = 0;
+  let tapHistory = [];
+  let leaveReleaseTimer = 0;
+  let ignoreNextClick = false;
 
-  let pokes = [];
-  cvs.addEventListener('pointerdown', e => {
-    const r = cvs.getBoundingClientRect();
-    const px = e.clientX - r.left;
-    const hit = Math.abs(px - bubbleAnchor.cx) < 42;
-    wake();
-    if (!hit) {
-      actor.targetX = Math.max(16, Math.min(W - 76, px - 30));
-      FX.sound('tick');
+  const fPos = { x: 120, y: 120, tx: 120, ty: 120, vx: 0, face: 1, raf: 0 };
+
+  function renderClingToggle() {
+    const btn = $('chip-cling');
+    if (!btn) return;
+    btn.classList.toggle('active', isClinging);
+    const t = btn.querySelector('.toggle-text');
+    if (t) t.textContent = isClinging ? '放回原地' : '跟我走';
+  }
+
+  function stepFollower() {
+    if (!isClinging || document.hidden || !follower) {
+      fPos.raf = 0;
       return;
     }
-    const now = performance.now();
-    pokes = pokes.filter(t => now - t < 1500);
-    pokes.push(now);
-    hop(pokes.length >= 3 ? 1.25 : 1);
-    addDoodle(pokes.length % 2 ? '♥' : '✦', accent);
-    FX.burst(e.clientX, e.clientY, { count: 12, power: 0.75 });
-    FX.floatText(e.clientX, e.clientY - 10, '+1 ✦');
-    FX.sound('coin');
-    addDust(1);
-    const pool = mascotCfg.quotes?.length ? mascotCfg.quotes : ['嗨～ ✦'];
-    if (pokes.length >= 5) {
-      actor.spin = 0.01;
-      setMode('sad', 1800);
-      say('转晕啦～缓一缓 😵', 2000);
-      pokes = [];
-    } else {
-      setMode('wave', 1300);
-      say(pool[Math.floor(Math.random() * pool.length)], 2400);
+    const dx = fPos.tx - fPos.x;
+    const dy = fPos.ty - fPos.y;
+    fPos.vx = dx * 0.28;
+    fPos.x += dx * 0.28;
+    fPos.y += dy * 0.28;
+    if (Math.abs(dx) > 2.8) fPos.face = dx > 0 ? 1 : -1;
+    const tilt = Math.max(-13, Math.min(13, -fPos.vx * 0.55));
+    follower.style.transform = `translate3d(${(fPos.x - 51).toFixed(1)}px, ${(fPos.y - 10).toFixed(1)}px, 0)`;
+    if (followerInner) {
+      followerInner.style.transform = `rotate(${tilt.toFixed(1)}deg) scaleX(${fPos.face})`;
     }
+    if (Math.abs(dx) > 0.35 || Math.abs(dy) > 0.35 || Math.abs(tilt) > 0.35) {
+      fPos.raf = requestAnimationFrame(stepFollower);
+    } else {
+      fPos.raf = 0;
+    }
+  }
+
+  function wakeFollower() {
+    if (isClinging && !fPos.raf && !document.hidden) {
+      fPos.raf = requestAnimationFrame(stepFollower);
+    }
+  }
+
+  function startCling(clientX, clientY) {
+    if (isClinging || !follower) return;
+    if (agentRunning || currentAnim === 'coding') {
+      say('正在专心敲代码呢，等这轮干完再跟你逛！', 2200);
+      return;
+    }
+    isClinging = true;
+    clearTimeout(leaveReleaseTimer);
+    clearTimeout(earHoverTimer);
+    fPos.x = fPos.tx = clientX;
+    fPos.y = fPos.ty = clientY;
+    fPos.vx = 0;
+    follower.hidden = false;
+    follower.style.transform = `translate3d(${(clientX - 51).toFixed(1)}px, ${(clientY - 10).toFixed(1)}px, 0)`;
+    if (astroStage) astroStage.classList.add('is-clinging');
+    if (dropBtn) dropBtn.hidden = false;
+    renderClingToggle();
+    FX.sound('hop');
+    say(pick(CLING_QUOTES), 2400);
+    wakeFollower();
+  }
+
+  function releaseCling(silent = false) {
+    if (!isClinging) return;
+    isClinging = false;
+    clearTimeout(leaveReleaseTimer);
+    if (fPos.raf) { cancelAnimationFrame(fPos.raf); fPos.raf = 0; }
+    if (follower) follower.hidden = true;
+    if (astroStage) astroStage.classList.remove('is-clinging');
+    if (dropBtn) dropBtn.hidden = true;
+    renderClingToggle();
+    if (!silent) {
+      FX.sound('pop');
+      setMascotAnim('wave', 1375);
+      say('跳回地平线啦。', 1800);
+    }
+  }
+
+  function greet(originEvent) {
+    if (isClinging) releaseCling(true);
+    setMascotAnim('wave', 1375);
+    FX.sound('hop');
+    if (originEvent && typeof originEvent.clientX === 'number') {
+      FX.burst(originEvent.clientX, originEvent.clientY, { count: 10, power: 0.7 });
+      FX.floatText(originEvent.clientX, originEvent.clientY - 12, '+1');
+    } else if (mascotTrigger) {
+      FX.burstAt(mascotTrigger, { count: 10, power: 0.7 });
+    }
+    addDust(1);
+    const pool = (mascotCfg.quotes && mascotCfg.quotes.length) ? mascotCfg.quotes : DEFAULT_QUOTES;
+    say(cleanQuote(pick(pool)), 2600);
+  }
+
+  function triggerPet(e) {
+    const now = performance.now();
+    if (now - lastPetAt < 1800 || isClinging || currentAnim === 'coding') return;
+    lastPetAt = now;
+    setMascotAnim('pet', 1900);
+    FX.sound('select');
+    addDust(1);
+    if (e && typeof e.clientX === 'number') FX.floatText(e.clientX, e.clientY - 10, '+1');
+    say(pick(PET_QUOTES), 2200);
+  }
+
+  function triggerTickle(e, customMsg) {
+    if (isClinging) releaseCling(true);
+    setMascotAnim('tickle', 1500);
+    FX.sound('coin');
+    if (e && typeof e.clientX === 'number') {
+      FX.burst(e.clientX, e.clientY, { count: 12, power: 0.8 });
+    }
+    addDust(1);
+    say(customMsg || pick(TICKLE_QUOTES), 2200);
+  }
+
+  if (mascotTrigger) {
+    // Gentle linger on ears only gives a calm pet smile — NEVER grabs the cursor!
+    mascotTrigger.addEventListener('pointermove', e => {
+      if (isClinging || dragging) return;
+      const r = mascotTrigger.getBoundingClientRect();
+      const relY = (e.clientY - r.top) / Math.max(1, r.height);
+      if (relY < 0.38 && currentAnim !== 'coding') {
+        if (!earHoverTimer) {
+          const ev = { clientX: e.clientX, clientY: e.clientY };
+          earHoverTimer = setTimeout(() => { earHoverTimer = 0; triggerPet(ev); }, 420);
+        }
+      } else if (earHoverTimer) {
+        clearTimeout(earHoverTimer);
+        earHoverTimer = 0;
+      }
+    });
+    mascotTrigger.addEventListener('pointerleave', () => {
+      clearTimeout(earHoverTimer);
+      earHoverTimer = 0;
+    });
+
+    // Press & drag (> 18px) intentionally picks up the fox to follow your cursor
+    mascotTrigger.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || isClinging) return;
+      clearTimeout(earHoverTimer);
+      earHoverTimer = 0;
+      dragging = true;
+      dragMoved = false;
+      downPt = { x: e.clientX, y: e.clientY };
+    });
+
+    // Double-click also intentionally invites it to follow your cursor
+    mascotTrigger.addEventListener('dblclick', e => {
+      e.preventDefault();
+      if (isClinging) releaseCling(false);
+      else startCling(e.clientX, e.clientY);
+    });
+
+    // Single click triggers distinct zone reactions (ears=pet, tail=tickle, body=wave)
+    mascotTrigger.addEventListener('click', e => {
+      if (ignoreNextClick) { ignoreNextClick = false; return; }
+      if (isClinging) {
+        releaseCling(false);
+        return;
+      }
+      const now = performance.now();
+      tapHistory = tapHistory.filter(t => now - t < 1500);
+      tapHistory.push(now);
+      const r = mascotTrigger.getBoundingClientRect();
+      const relX = (e.clientX - r.left) / Math.max(1, r.width);
+      const relY = (e.clientY - r.top) / Math.max(1, r.height);
+      if (tapHistory.length >= 3) {
+        tapHistory = [];
+        triggerTickle(e, '哈哈哈别挠啦，好痒！');
+      } else if (relX < 0.36 && relY > 0.35) {
+        triggerTickle(e, '尾巴可不能随便揪！');
+      } else if (relY < 0.38) {
+        lastPetAt = 0;
+        triggerPet(e);
+      } else {
+        greet(e);
+      }
+    });
+  }
+
+  document.addEventListener('pointermove', e => {
+    if (dragging && !isClinging) {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) >= 18) {
+        dragging = false;
+        dragMoved = true;
+        ignoreNextClick = true;
+        startCling(e.clientX, e.clientY);
+      }
+      return;
+    }
+    if (!isClinging) return;
+    clearTimeout(leaveReleaseTimer);
+    const speed = Math.hypot(e.clientX - fPos.tx, e.clientY - fPos.ty);
+    fPos.tx = e.clientX;
+    fPos.ty = e.clientY;
+    wakeFollower();
+    if (speed > 42 && performance.now() - lastFastQuoteAt > 3600) {
+      lastFastQuoteAt = performance.now();
+      say('慢点慢点，围巾要飘起来了！', 1800);
+    }
+  }, { passive: true });
+
+  document.addEventListener('pointerup', () => { dragging = false; }, { passive: true });
+
+  document.addEventListener('pointerdown', e => {
+    if (!isClinging) return;
+    if (e.target.closest('#chip-cling')) return;
+    // Clicking anywhere while following gently sets the fox back on the horizon (no cling annoyance!)
+    if (!dragMoved) {
+      releaseCling(false);
+    }
+    dragMoved = false;
+  }, { passive: true });
+
+  document.documentElement.addEventListener('pointerleave', () => {
+    if (!isClinging) return;
+    clearTimeout(leaveReleaseTimer);
+    leaveReleaseTimer = setTimeout(() => releaseCling(true), 480);
   });
+  window.addEventListener('blur', () => { if (isClinging) releaseCling(true); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && isClinging) releaseCling(false); });
+
+  if (dropBtn) dropBtn.onclick = e => { e.stopPropagation(); releaseCling(false); };
+  if ($('chip-wave')) $('chip-wave').onclick = () => greet();
+  if ($('chip-cling')) {
+    $('chip-cling').onclick = e => {
+      e.stopPropagation();
+      if (isClinging) {
+        releaseCling(false);
+      } else {
+        const pt = FX.lastPoint || { x: e.clientX || 180, y: e.clientY || 180 };
+        startCling(e.clientX || pt.x, e.clientY || pt.y);
+      }
+    };
+  }
+  if (codeDemoBtn) {
+    codeDemoBtn.onclick = () => {
+      if (isClinging) releaseCling(true);
+      setMascotAnim('coding', 4800);
+      FX.sound('select');
+      say(pick(CODING_QUOTES), 4500);
+    };
+  }
+
+  /* =====================================================================
+   *  LIVE ANTIGRAVITY AGENT STATUS SYNC (official ConversationService)
+   *  While agent is RUN_STATE_RUNNING: fox sits at laptop & codes/peeks!
+   *  When finished: fox hops up and waves to celebrate!
+   * ===================================================================== */
+  let workStartedAt = 0;
+  let lastWorkQuoteAt = 0;
+  let agentPollFailCount = 0;
+
+  async function pollAgentStatus() {
+    if (document.hidden || agentPollFailCount >= 4) return;
+    try {
+      const convId = window.sidecar?.conversationId || '';
+      const q = convId ? `?conversationId=${encodeURIComponent(convId)}` : '';
+      const st = await api('/api/agent-status' + q);
+      agentPollFailCount = 0;
+      if (!st?.available) return;
+
+      const wasRunning = agentRunning;
+      agentRunning = Boolean(st.running);
+
+      if (agentRunning) {
+        if (!wasRunning) {
+          workStartedAt = performance.now();
+          lastWorkQuoteAt = workStartedAt;
+          agentWorkPhase = 'coding';
+          if (isClinging) releaseCling(true);
+          setMascotAnim('coding');
+          say(pick(CODING_QUOTES), 3400);
+        } else {
+          // Gently alternate between coding (12s) and peek/glasses reading (4s) on long tasks
+          const elapsed = (performance.now() - workStartedAt) / 1000;
+          const nextPhase = (Math.floor(elapsed) % 16) >= 12 ? 'peek' : 'coding';
+          if (nextPhase !== agentWorkPhase) {
+            agentWorkPhase = nextPhase;
+            setMascotAnim(nextPhase);
+            if (performance.now() - lastWorkQuoteAt > 6000) {
+              lastWorkQuoteAt = performance.now();
+              say(nextPhase === 'peek' ? '戴上眼镜查一下资料…' : pick(CODING_QUOTES), 3000);
+            }
+          } else if (currentAnim !== agentWorkPhase && currentAnim !== 'pet' && currentAnim !== 'tickle') {
+            setMascotAnim(agentWorkPhase);
+          }
+        }
+      } else if (wasRunning) {
+        // Agent just finished a turn -> jump up & celebrate!
+        agentWorkPhase = 'coding';
+        clearSpin();
+        setMascotAnim('wave', 1375);
+        FX.sound('success');
+        say('这段活干完啦，来看看结果！', 2800);
+      }
+    } catch {
+      agentPollFailCount++;
+    }
+  }
 
   /* =====================================================================
    *  WINDOWS SPOTLIGHT WALLPAPER STORY CARD
    * ===================================================================== */
   let galleryList = [];
   let currentStoryIndex = 0;
+  let dwellTimer = 0;
 
   function findActiveWallpaperIndex(state) {
     const themes = state?.themes || [];
@@ -565,62 +517,86 @@
     currentStoryIndex = ((idx % galleryList.length) + galleryList.length) % galleryList.length;
     const wp = galleryList[currentStoryIndex];
     const st = wp.story || {};
-    $('spotlight-pin-text').textContent = `聚焦：${wp.title}`;
-    $('story-thumb').src = wp.thumbDataUrl || '';
-    $('story-title').textContent = wp.title;
-    $('story-loc').textContent = `📍 ${st.location || wp.category || '4K 精选'}`;
+    if ($('spotlight-pin-text')) $('spotlight-pin-text').textContent = `壁纸故事 · ${wp.title.split('·')[0].trim()}`;
+    if ($('story-thumb')) $('story-thumb').src = wp.thumbDataUrl || '';
+    if ($('story-title')) $('story-title').textContent = wp.title;
+    if ($('story-loc')) $('story-loc').textContent = st.location || wp.category || '4K 精选';
     const tags = [wp.category, st.mood, st.time].filter(Boolean);
-    $('story-tags').innerHTML = tags.map(t => `<span class="story-tag">${escapeHtml(t)}</span>`).join('');
-    $('story-blurb').textContent = st.blurb || '点击下方按钮可将这张 4K 超清壁纸一键设为当前主题主页。';
-    $('story-credit').textContent = st.credit || `${wp.resolution || '3840×2160'} · ${wp.sizeKB} KiB`;
+    if ($('story-tags')) $('story-tags').innerHTML = tags.map(t => `<span class="story-tag">${escapeHtml(t)}</span>`).join('');
+    if ($('story-blurb')) $('story-blurb').textContent = st.blurb || '点击下方按钮可将这张 4K 壁纸设为当前主题主页。';
+    if ($('story-credit')) $('story-credit').textContent = st.credit || `${wp.resolution || '3840×2160'} · ${wp.sizeKB} KiB`;
   }
 
   function openStoryCard(idx) {
     renderStoryCard(idx ?? currentStoryIndex);
-    $('story-popover').hidden = false;
+    if ($('story-popover')) $('story-popover').hidden = false;
     FX.sound('pop');
   }
   function toggleStoryCard() {
     const box = $('story-popover');
+    if (!box) return;
     if (box.hidden) openStoryCard(currentStoryIndex);
     else box.hidden = true;
   }
 
-  $('chip-story').onclick = toggleStoryCard;
-  $('btn-story-close').onclick = () => { $('story-popover').hidden = true; };
-  $('btn-story-next').onclick = () => {
-    renderStoryCard(currentStoryIndex + 1);
-    const wp = galleryList[currentStoryIndex];
-    if (wp?.palette?.seeds) window.StudioEmit('preview-colors', wp.palette.seeds);
-    FX.sound('select');
-    say(`看看这张「${wp.title}」～`, 2000);
-  };
-  $('btn-story-apply').onclick = () => {
-    const wp = galleryList[currentStoryIndex];
-    if (wp) window.StudioEmit('spotlight-apply', wp.id);
-  };
+  const pinBtn = $('spotlight-pin');
+  if (pinBtn) {
+    pinBtn.addEventListener('pointerenter', () => {
+      clearTimeout(dwellTimer);
+      dwellTimer = setTimeout(() => openStoryCard(currentStoryIndex), 360);
+    });
+    pinBtn.addEventListener('pointerleave', () => clearTimeout(dwellTimer));
+    pinBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      clearTimeout(dwellTimer);
+      toggleStoryCard();
+    });
+  }
+
+  if ($('chip-story')) $('chip-story').onclick = toggleStoryCard;
+  if ($('btn-story-close')) $('btn-story-close').onclick = () => { $('story-popover').hidden = true; };
+  if ($('btn-story-next')) {
+    $('btn-story-next').onclick = () => {
+      renderStoryCard(currentStoryIndex + 1);
+      const wp = galleryList[currentStoryIndex];
+      if (wp?.palette?.seeds) window.StudioEmit('preview-colors', wp.palette.seeds);
+      FX.sound('select');
+      say(`看看「${wp.title}」。`, 2000);
+    };
+  }
+  if ($('btn-story-apply')) {
+    $('btn-story-apply').onclick = () => {
+      const wp = galleryList[currentStoryIndex];
+      if (wp) window.StudioEmit('spotlight-apply', wp.id);
+    };
+  }
 
   /* =====================================================================
-   *  DUAL-MODE CHAT HUB (WEB ACCOUNT LOGIN + DIRECT API MICRO-CHAT)
+   *  DUAL-MODE CHAT HUB (ACCOUNT WEB LOGIN + DIRECT API MICRO-CHAT)
+   *  All button IDs, event bindings, and postMessage calls preserved
    * ===================================================================== */
-  $('chat-tab-web').onclick = () => {
-    $('chat-tab-web').classList.add('active');
-    $('chat-tab-api').classList.remove('active');
-    $('chat-panel-web').hidden = false;
-    $('chat-panel-api').hidden = true;
-  };
-  $('chat-tab-api').onclick = () => {
-    $('chat-tab-api').classList.add('active');
-    $('chat-tab-web').classList.remove('active');
-    $('chat-panel-api').hidden = false;
-    $('chat-panel-web').hidden = true;
-  };
+  if ($('chat-tab-web')) {
+    $('chat-tab-web').onclick = () => {
+      $('chat-tab-web').classList.add('active');
+      $('chat-tab-api').classList.remove('active');
+      $('chat-panel-web').hidden = false;
+      $('chat-panel-api').hidden = true;
+    };
+  }
+  if ($('chat-tab-api')) {
+    $('chat-tab-api').onclick = () => {
+      $('chat-tab-api').classList.add('active');
+      $('chat-tab-web').classList.remove('active');
+      $('chat-panel-api').hidden = false;
+      $('chat-panel-web').hidden = true;
+    };
+  }
 
   function openWebSidePane(url, label = '网页版') {
     try {
       window.sidecar?.ui?.toggleAuxPane?.({ tabType: 'browserView', uri: url });
       FX.sound('whoosh');
-      say(`已在右侧打开 ${label} 标签 ✦`, 2400);
+      say(`已在右侧打开 ${label}。`, 2200);
     } catch {
       openExternalUrl(url);
     }
@@ -631,9 +607,9 @@
     FX.sound('whoosh');
   }
 
-  $('btn-gemini-pane').onclick = () => openWebSidePane('https://gemini.google.com/app', 'Gemini');
-  $('btn-gemini-ext').onclick = () => openExternalUrl('https://gemini.google.com/app');
-  $('web-shortcuts').querySelectorAll('[data-url]').forEach(btn => {
+  if ($('btn-gemini-pane')) $('btn-gemini-pane').onclick = () => openWebSidePane('https://gemini.google.com/app', 'Gemini');
+  if ($('btn-gemini-ext')) $('btn-gemini-ext').onclick = () => openExternalUrl('https://gemini.google.com/app');
+  $('web-shortcuts')?.querySelectorAll('[data-url]').forEach(btn => {
     btn.onclick = () => openWebSidePane(btn.dataset.url, btn.textContent.trim());
   });
 
@@ -650,38 +626,45 @@
   async function forwardToAntigravity(text, btn) {
     if (!text) return;
     if (btn) btn.disabled = true;
-    wake(); setMode('busy'); spinBusy('传给反重力');
+    if (isClinging) releaseCling(true);
+    setMascotAnim('coding'); spinBusy('发送中');
     try {
       const convId = window.sidecar?.conversationId;
       if (convId) {
         await window.sidecar.agent.sendMessage(text, convId);
-        toast('✓ 已发送到当前反重力对话');
+        toast('已发送到当前反重力对话');
       } else {
         const res = await window.sidecar.agent.startConversation(text);
         const id = res?.conversationId || res?.conversation_id || res?.id;
         if (id) window.sidecar.ui.toggleConversation(id);
-        toast('✓ 已新开反重力对话');
+        toast('已新开反重力对话');
       }
     } catch (err) {
       toast(err.message || '发送失败', true);
     } finally {
+      clearSpin();
+      setMascotAnim('idle');
       if (btn) btn.disabled = false;
     }
   }
 
-  $('btn-bridge-gemini').onclick = async () => {
-    const text = $('bridge-input').value.trim();
-    if (!text) { FX.shake($('bridge-input')); FX.sound('error'); return; }
-    const ok = await copyText(text);
-    openWebSidePane('https://gemini.google.com/app', 'Gemini');
-    toast(ok ? '已复制问题，切到右侧 Gemini 标签 Ctrl+V 即可发送' : '请手动复制', !ok);
-  };
-  $('btn-bridge-agy').onclick = async e => {
-    const text = $('bridge-input').value.trim();
-    if (!text) { FX.shake($('bridge-input')); FX.sound('error'); return; }
-    await forwardToAntigravity(text, e.currentTarget);
-    $('bridge-input').value = '';
-  };
+  if ($('btn-bridge-gemini')) {
+    $('btn-bridge-gemini').onclick = async () => {
+      const text = $('bridge-input').value.trim();
+      if (!text) { FX.shake($('bridge-input')); FX.sound('error'); return; }
+      const ok = await copyText(text);
+      openWebSidePane('https://gemini.google.com/app', 'Gemini');
+      toast(ok ? '已复制内容，切到右侧 Gemini 粘贴发送即可' : '请手动复制', !ok);
+    };
+  }
+  if ($('btn-bridge-agy')) {
+    $('btn-bridge-agy').onclick = async e => {
+      const text = $('bridge-input').value.trim();
+      if (!text) { FX.shake($('bridge-input')); FX.sound('error'); return; }
+      await forwardToAntigravity(text, e.currentTarget);
+      $('bridge-input').value = '';
+    };
+  }
 
   /* ---------- API Micro-Chat ---------- */
   let chatMessages = [];
@@ -689,26 +672,29 @@
 
   function renderApiConfig(cfg) {
     if (!cfg) return;
-    $('api-provider').value = cfg.provider || 'gemini';
-    $('api-model').value = cfg.model || 'gemini-4-hydrogen';
-    $('api-base-url').value = cfg.baseUrl || '';
-    $('api-status-text').textContent = cfg.hasKey
-      ? `✓ ${cfg.provider === 'openai' ? 'OpenAI兼容' : 'Gemini'} · ${cfg.model} (${cfg.maskedKey}${cfg.fromEnv ? ' 环境变量' : ''})`
-      : '未配置 API Key（点右侧「⚙ API 设置」填入）';
+    if ($('api-provider')) $('api-provider').value = cfg.provider || 'gemini';
+    if ($('api-model')) $('api-model').value = cfg.model || 'gemini-4-hydrogen';
+    if ($('api-base-url')) $('api-base-url').value = cfg.baseUrl || '';
+    if ($('api-status-text')) {
+      $('api-status-text').textContent = cfg.hasKey
+        ? `${cfg.provider === 'openai' ? 'OpenAI 兼容' : 'Gemini'} · ${cfg.model} (${cfg.maskedKey}${cfg.fromEnv ? ' 环境变量' : ''})`
+        : '未配置 API Key（点右侧「API 设置」填入）';
+    }
   }
 
   function renderChatLog() {
     const box = $('api-chat-log');
+    if (!box) return;
     if (!chatMessages.length) {
-      box.innerHTML = '<div class="chat-empty">配置好 API Key 后，即可在这里直接多轮小窗聊天，每条回复都支持一键转交给反重力执行。</div>';
+      box.innerHTML = '<div class="chat-empty">配置 API Key 后可直接在此多轮对话，回复支持一键转给反重力执行。</div>';
       return;
     }
     box.innerHTML = chatMessages.map((m, i) => `
       <div class="msg-bubble ${m.role}">
         <div>${escapeHtml(m.text)}</div>
         ${m.role === 'assistant' ? `<div class="msg-actions">
-          <button class="link-btn" type="button" data-copy="${i}">📋 复制</button>
-          <button class="link-btn" type="button" data-fwd="${i}">📤 转交反重力</button>
+          <button class="link-btn" type="button" data-copy="${i}">复制</button>
+          <button class="link-btn" type="button" data-fwd="${i}">转给反重力</button>
           ${m.meta ? `<span class="muted-mini">${escapeHtml(m.meta)}</span>` : ''}
         </div>` : ''}
       </div>`).join('');
@@ -721,29 +707,33 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  $('btn-api-settings').onclick = () => { $('api-drawer').hidden = !$('api-drawer').hidden; };
-  $('btn-api-clear').onclick = () => { chatMessages = []; prevInteractionId = null; renderChatLog(); };
-  $('btn-api-save').onclick = async () => {
-    try {
-      const res = await api('/api/chat/config', {
-        provider: $('api-provider').value,
-        model: $('api-model').value.trim(),
-        apiKey: $('api-key-input').value.trim(),
-        baseUrl: $('api-base-url').value.trim()
-      });
-      $('api-key-input').value = '';
-      renderApiConfig(res.chatConfig);
-      $('api-drawer').hidden = true;
-      toast('✓ API 配置已安全保存在本地 .runtime/');
-    } catch (err) { toast(err.message, true); }
-  };
-  $('btn-api-wipe').onclick = async () => {
-    try {
-      const res = await api('/api/chat/config', { clearKey: true, provider: $('api-provider').value, model: $('api-model').value });
-      renderApiConfig(res.chatConfig);
-      toast('已清除本地保存的 API Key');
-    } catch (err) { toast(err.message, true); }
-  };
+  if ($('btn-api-settings')) $('btn-api-settings').onclick = () => { $('api-drawer').hidden = !$('api-drawer').hidden; };
+  if ($('btn-api-clear')) $('btn-api-clear').onclick = () => { chatMessages = []; prevInteractionId = null; renderChatLog(); };
+  if ($('btn-api-save')) {
+    $('btn-api-save').onclick = async () => {
+      try {
+        const res = await api('/api/chat/config', {
+          provider: $('api-provider').value,
+          model: $('api-model').value.trim(),
+          apiKey: $('api-key-input').value.trim(),
+          baseUrl: $('api-base-url').value.trim()
+        });
+        $('api-key-input').value = '';
+        renderApiConfig(res.chatConfig);
+        $('api-drawer').hidden = true;
+        toast('已保存 API 配置到本机 .runtime/');
+      } catch (err) { toast(err.message, true); }
+    };
+  }
+  if ($('btn-api-wipe')) {
+    $('btn-api-wipe').onclick = async () => {
+      try {
+        const res = await api('/api/chat/config', { clearKey: true, provider: $('api-provider').value, model: $('api-model').value });
+        renderApiConfig(res.chatConfig);
+        toast('已清除本机保存的 API Key');
+      } catch (err) { toast(err.message, true); }
+    };
+  }
 
   async function sendApiChat() {
     const text = $('api-chat-input').value.trim();
@@ -753,44 +743,52 @@
     chatMessages.push({ role: 'user', text });
     $('api-chat-input').value = '';
     renderChatLog();
-    wake(); setMode('busy'); spinBusy('API 思考中');
+    if (isClinging) releaseCling(true);
+    setMascotAnim('coding'); spinBusy('等待回复');
     try {
       const res = await api('/api/chat/send', { messages: chatMessages, previousInteractionId: prevInteractionId });
       prevInteractionId = res.interactionId || prevInteractionId;
       chatMessages.push({ role: 'assistant', text: res.reply, meta: `${res.model} · ${(res.elapsedMs / 1000).toFixed(1)}s` });
       renderChatLog();
-      clearInterval(spinTimer); bubble.classList.remove('spinning');
-      setMode('happy', 1500); hop(); addDust(2);
-      say('收到回复啦 ✦', 1800);
+      clearSpin();
+      setMascotAnim('wave', 1375); addDust(2);
+      say('收到回复了。', 1800);
       FX.sound('success');
     } catch (err) {
       chatMessages.pop();
       $('api-chat-input').value = text;
       renderChatLog();
-      clearInterval(spinTimer);
+      clearSpin();
+      setMascotAnim('idle');
       toast(err.message, true);
     } finally {
       btn.disabled = false;
     }
   }
-  $('btn-api-send').onclick = sendApiChat;
-  $('api-chat-input').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendApiChat(); } });
-  $('btn-api-to-agy').onclick = e => {
-    const last = [...chatMessages].reverse().find(m => m.role === 'assistant');
-    if (!last) { toast('还没有 AI 回复可转交', true); return; }
-    forwardToAntigravity(last.text, e.currentTarget);
-  };
+  if ($('btn-api-send')) $('btn-api-send').onclick = sendApiChat;
+  if ($('api-chat-input')) {
+    $('api-chat-input').addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); sendApiChat(); }
+    });
+  }
+  if ($('btn-api-to-agy')) {
+    $('btn-api-to-agy').onclick = e => {
+      const last = [...chatMessages].reverse().find(m => m.role === 'assistant');
+      if (!last) { toast('还没有模型回复可转交', true); return; }
+      forwardToAntigravity(last.text, e.currentTarget);
+    };
+  }
 
   /* =====================================================================
-   *  OPEN MASCOT STUDIO + 12x12 2-FRAME INTERACTIVE PAINTER
+   *  OPEN MASCOT STUDIO + 12x12 2-FRAME PAINTER (Tab 2 — preserved intact)
    * ===================================================================== */
   const PAINT_SWATCHES = [
     { code: 'A', label: '主强调色', getCol: () => accent },
     { code: 'B', label: '辅色', getCol: () => accent2 },
-    { code: 'W', label: '纸白/墨白', getCol: () => ink },
-    { code: 'O', label: '炭黑描边', getCol: () => bgCol },
-    { code: 'G', label: '鼠尾草绿', getCol: () => '#5bbd86' },
-    { code: 'Y', label: '暖赭黄', getCol: () => '#e5b567' },
+    { code: 'W', label: '墨色', getCol: () => ink },
+    { code: 'O', label: '底色', getCol: () => bgCol },
+    { code: 'G', label: '鼠尾草绿', getCol: () => '#5B9A74' },
+    { code: 'Y', label: '暖赭黄', getCol: () => '#C89B54' },
     { code: '.', label: '橡皮擦', getCol: () => 'transparent' }
   ];
   let paintCode = 'A';
@@ -801,10 +799,11 @@
   let pendingCustomMascotUpload = null;
 
   function renderPaintPalette() {
+    if (!$('paint-palette')) return;
     $('paint-palette').innerHTML = PAINT_SWATCHES.map(s => `
       <button type="button" class="paint-swatch${s.code === paintCode ? ' active' : ''}" data-code="${s.code}" title="${s.label}"
-        style="background:${s.code === '.' ? 'repeating-conic-gradient(#666 0% 25%, transparent 0% 50%) 50%/8px 8px' : s.getCol()}">
-        ${s.code === '.' ? '✕' : ''}
+        style="background:${s.code === '.' ? 'transparent' : s.getCol()}">
+        ${s.code === '.' ? '擦' : ''}
       </button>`).join('');
     $('paint-palette').querySelectorAll('button').forEach(b => {
       b.onclick = () => { paintCode = b.dataset.code; renderPaintPalette(); };
@@ -812,9 +811,10 @@
   }
 
   function renderPixelBoard() {
-    const grid = paintFrame === 'A' ? frameA : frameB;
-    const cmap = { O: bgCol, A: accent, B: accent2, W: ink, E: '#11100e', G: '#5bbd86', Y: '#e5b567', R: '#e57373' };
     const board = $('pixel-board');
+    if (!board) return;
+    const grid = paintFrame === 'A' ? frameA : frameB;
+    const cmap = { O: bgCol, A: accent, B: accent2, W: ink, E: '#262521', G: '#5B9A74', Y: '#C89B54', R: '#C4623F' };
     board.innerHTML = '';
     for (let r = 0; r < 12; r++) {
       const row = String(grid[r] || '.'.repeat(12)).padEnd(12, '.');
@@ -837,71 +837,86 @@
     grid[r] = row.join('');
     mascotCfg.pixelFrameA = frameA;
     mascotCfg.pixelFrameB = frameB;
-    const cell = $('pixel-board').querySelector(`[data-r="${r}"][data-c="${c}"]`);
+    const cell = $('pixel-board')?.querySelector(`[data-r="${r}"][data-c="${c}"]`);
     const sw = PAINT_SWATCHES.find(s => s.code === paintCode);
     if (cell) cell.style.background = paintCode === '.' ? '' : sw.getCol();
   }
 
-  $('pixel-board').addEventListener('pointerdown', e => {
-    const cell = e.target.closest('.px-cell');
-    if (!cell) return;
-    paintingDown = true;
-    paintCell(Number(cell.dataset.r), Number(cell.dataset.c));
-  });
-  $('pixel-board').addEventListener('pointermove', e => {
-    if (!paintingDown) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.px-cell');
-    if (el) paintCell(Number(el.dataset.r), Number(el.dataset.c));
-  });
-  addEventListener('pointerup', () => { paintingDown = false; });
+  if ($('pixel-board')) {
+    $('pixel-board').addEventListener('pointerdown', e => {
+      const cell = e.target.closest('.px-cell');
+      if (!cell) return;
+      paintingDown = true;
+      paintCell(Number(cell.dataset.r), Number(cell.dataset.c));
+    });
+    $('pixel-board').addEventListener('pointermove', e => {
+      if (!paintingDown) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.px-cell');
+      if (el) paintCell(Number(el.dataset.r), Number(el.dataset.c));
+    });
+    addEventListener('pointerup', () => { paintingDown = false; });
+  }
 
-  $('paint-frame-a').onclick = () => {
-    paintFrame = 'A';
-    $('paint-frame-a').classList.add('active');
-    $('paint-frame-b').classList.remove('active');
-    renderPixelBoard();
-  };
-  $('paint-frame-b').onclick = () => {
-    paintFrame = 'B';
-    $('paint-frame-b').classList.add('active');
-    $('paint-frame-a').classList.remove('active');
-    renderPixelBoard();
-  };
-  $('paint-copy-ab').onclick = () => { frameB = [...frameA]; mascotCfg.pixelFrameB = frameB; if (paintFrame === 'B') renderPixelBoard(); toast('已把帧 A 复制到帧 B，微调几格即可出掉帧动效！'); };
-  $('paint-clear').onclick = () => {
-    const empty = Array.from({ length: 12 }, () => '.'.repeat(12));
-    if (paintFrame === 'A') frameA = empty; else frameB = empty;
-    renderPixelBoard();
-  };
+  if ($('paint-frame-a')) {
+    $('paint-frame-a').onclick = () => {
+      paintFrame = 'A';
+      $('paint-frame-a').classList.add('active');
+      $('paint-frame-b').classList.remove('active');
+      renderPixelBoard();
+    };
+  }
+  if ($('paint-frame-b')) {
+    $('paint-frame-b').onclick = () => {
+      paintFrame = 'B';
+      $('paint-frame-b').classList.add('active');
+      $('paint-frame-a').classList.remove('active');
+      renderPixelBoard();
+    };
+  }
+  if ($('paint-copy-ab')) {
+    $('paint-copy-ab').onclick = () => {
+      frameB = [...frameA];
+      mascotCfg.pixelFrameB = frameB;
+      if (paintFrame === 'B') renderPixelBoard();
+      toast('已把帧 A 复制到帧 B');
+    };
+  }
+  if ($('paint-clear')) {
+    $('paint-clear').onclick = () => {
+      const empty = Array.from({ length: 12 }, () => '.'.repeat(12));
+      if (paintFrame === 'A') frameA = empty; else frameB = empty;
+      renderPixelBoard();
+    };
+  }
 
   function syncMascotUI(cfg, themes) {
     mascotCfg = { ...mascotCfg, ...cfg };
     frameA = [...(mascotCfg.pixelFrameA || Array.from({ length: 12 }, () => '.'.repeat(12)))];
     frameB = [...(mascotCfg.pixelFrameB || frameA)];
-    loadCustomImg(mascotCfg.customImageDataUrl);
 
-    $('mascot-heading').textContent = `${mascotCfg.name || '炭笔小灵'} · 互动伙伴`;
-    $('mascot-name').value = mascotCfg.name || '';
-    $('mascot-motion').value = mascotCfg.motionMode || 'action';
-    $('mascot-quotes').value = (mascotCfg.quotes || []).join('\n');
-    $('mascot-show-main').checked = mascotCfg.showInMainWindow !== false;
-    $('mascot-position').value = mascotCfg.position || 'bottom-left';
-    $('mascot-grain').value = mascotCfg.paperGrain || 'soft';
-    $('range-mascot-scale').value = mascotCfg.scale || 1;
-    $('val-mascot-scale').textContent = `${Number(mascotCfg.scale || 1).toFixed(2)}×`;
+    const displayName = (!mascotCfg.name || mascotCfg.name === '炭笔小灵') ? '小奇点' : mascotCfg.name;
+    if ($('mascot-heading')) $('mascot-heading').textContent = displayName;
+    if ($('mascot-name')) $('mascot-name').value = displayName;
+    if ($('mascot-motion')) $('mascot-motion').value = mascotCfg.motionMode || 'action';
+    if ($('mascot-quotes')) $('mascot-quotes').value = (mascotCfg.quotes || DEFAULT_QUOTES).join('\n');
+    if ($('mascot-show-main')) $('mascot-show-main').checked = mascotCfg.showInMainWindow !== false;
+    if ($('mascot-position')) $('mascot-position').value = mascotCfg.position || 'bottom-left';
+    if ($('mascot-grain')) $('mascot-grain').value = mascotCfg.paperGrain || 'soft';
+    if ($('range-mascot-scale')) $('range-mascot-scale').value = mascotCfg.scale || 1;
+    if ($('val-mascot-scale')) $('val-mascot-scale').textContent = `${Number(mascotCfg.scale || 1).toFixed(2)}×`;
 
-    $('mascot-presets').querySelectorAll('.mascot-opt').forEach(btn => {
+    $('mascot-presets')?.querySelectorAll('.mascot-opt').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.preset === mascotCfg.preset);
     });
-    $('painter-panel').hidden = mascotCfg.preset !== 'pixel';
-    $('custom-mascot-panel').hidden = mascotCfg.preset !== 'custom';
-    if (mascotCfg.customImageDataUrl) {
+    if ($('painter-panel')) $('painter-panel').hidden = mascotCfg.preset !== 'pixel';
+    if ($('custom-mascot-panel')) $('custom-mascot-panel').hidden = mascotCfg.preset !== 'custom';
+    if (mascotCfg.customImageDataUrl && $('mascot-custom-preview')) {
       $('mascot-custom-preview').src = mascotCfg.customImageDataUrl;
       $('mascot-custom-preview').hidden = false;
       $('mascot-custom-empty').hidden = true;
     }
 
-    if (themes?.length) {
+    if (themes?.length && $('mascot-sync-theme')) {
       const sel = $('mascot-sync-theme');
       const prev = sel.value;
       sel.innerHTML = themes.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
@@ -911,31 +926,33 @@
     renderPixelBoard();
   }
 
-  $('mascot-presets').querySelectorAll('.mascot-opt').forEach(btn => {
+  $('mascot-presets')?.querySelectorAll('.mascot-opt').forEach(btn => {
     btn.onclick = () => {
       mascotCfg.preset = btn.dataset.preset;
       $('mascot-presets').querySelectorAll('.mascot-opt').forEach(b => b.classList.toggle('active', b === btn));
       $('painter-panel').hidden = mascotCfg.preset !== 'pixel';
       $('custom-mascot-panel').hidden = mascotCfg.preset !== 'custom';
-      hop();
+      setMascotAnim('wave', 1375);
     };
   });
-  $('range-mascot-scale').oninput = e => { $('val-mascot-scale').textContent = `${Number(e.target.value).toFixed(2)}×`; };
+  if ($('range-mascot-scale')) {
+    $('range-mascot-scale').oninput = e => { $('val-mascot-scale').textContent = `${Number(e.target.value).toFixed(2)}×`; };
+  }
 
-  // Custom mascot image drag & drop
   const mZone = $('mascot-drop'), mFile = $('mascot-file');
-  mZone.onclick = () => mFile.click();
-  mZone.ondragover = e => { e.preventDefault(); mZone.classList.add('dragover'); };
-  mZone.ondragleave = () => mZone.classList.remove('dragover');
-  mZone.ondrop = e => { e.preventDefault(); mZone.classList.remove('dragover'); if (e.dataTransfer?.files?.[0]) handleMascotFile(e.dataTransfer.files[0]); };
-  mFile.onchange = () => { if (mFile.files?.[0]) handleMascotFile(mFile.files[0]); mFile.value = ''; };
+  if (mZone && mFile) {
+    mZone.onclick = () => mFile.click();
+    mZone.ondragover = e => { e.preventDefault(); mZone.classList.add('dragover'); };
+    mZone.ondragleave = () => mZone.classList.remove('dragover');
+    mZone.ondrop = e => { e.preventDefault(); mZone.classList.remove('dragover'); if (e.dataTransfer?.files?.[0]) handleMascotFile(e.dataTransfer.files[0]); };
+    mFile.onchange = () => { if (mFile.files?.[0]) handleMascotFile(mFile.files[0]); mFile.value = ''; };
+  }
 
   async function handleMascotFile(file) {
     try {
       const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(file); });
       if (file.name.toLowerCase().endsWith('.svg')) {
         pendingCustomMascotUpload = { mime: 'image/svg+xml', base64: dataUrl.slice(dataUrl.indexOf(',') + 1) };
-        loadCustomImg(dataUrl);
       } else {
         const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = dataUrl; });
         const c = document.createElement('canvas');
@@ -945,45 +962,46 @@
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         const out = c.toDataURL('image/webp', 0.88);
         pendingCustomMascotUpload = { mime: 'image/webp', base64: out.slice(out.indexOf(',') + 1) };
-        loadCustomImg(out);
       }
       $('mascot-custom-preview').src = dataUrl;
       $('mascot-custom-preview').hidden = false;
       $('mascot-custom-empty').hidden = true;
       mascotCfg.preset = 'custom';
-      toast('已载入自定义吉祥物图，点底部保存并同步！');
-    } catch { toast('载入吉祥物图片失败', true); }
+      toast('已载入自定义图片，点下方按钮保存并同步');
+    } catch { toast('载入图片失败', true); }
   }
 
-  $('btn-mascot-save').onclick = async e => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    try {
-      const quotes = $('mascot-quotes').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const res = await api('/api/mascot/save', {
-        preset: mascotCfg.preset,
-        name: $('mascot-name').value.trim() || '炭笔小灵',
-        motionMode: $('mascot-motion').value,
-        quotes,
-        showInMainWindow: $('mascot-show-main').checked,
-        position: $('mascot-position').value,
-        scale: Number($('range-mascot-scale').value),
-        paperGrain: $('mascot-grain').value,
-        pixelFrameA: frameA,
-        pixelFrameB: frameB,
-        customUpload: pendingCustomMascotUpload,
-        syncThemeId: $('mascot-sync-theme').value
-      });
-      pendingCustomMascotUpload = null;
-      syncMascotUI(res.mascot, res.state?.themes);
-      window.StudioEmit('state-updated', res.state);
-      toast('✓ 吉祥物与桌面布局已保存并同步到目标主题！重选一次 Preset 主窗口立刻更新。');
-    } catch (err) { toast(err.message, true); }
-    finally { btn.disabled = false; }
-  };
+  if ($('btn-mascot-save')) {
+    $('btn-mascot-save').onclick = async e => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      try {
+        const quotes = $('mascot-quotes').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const res = await api('/api/mascot/save', {
+          preset: mascotCfg.preset,
+          name: $('mascot-name').value.trim() || '小奇点',
+          motionMode: $('mascot-motion').value,
+          quotes,
+          showInMainWindow: $('mascot-show-main').checked,
+          position: $('mascot-position').value,
+          scale: Number($('range-mascot-scale').value),
+          paperGrain: $('mascot-grain').value,
+          pixelFrameA: frameA,
+          pixelFrameB: frameB,
+          customUpload: pendingCustomMascotUpload,
+          syncThemeId: $('mascot-sync-theme').value
+        });
+        pendingCustomMascotUpload = null;
+        syncMascotUI(res.mascot, res.state?.themes);
+        window.StudioEmit('state-updated', res.state);
+        toast('已保存并同步到目标主题，重选 Preset 即可在主窗口看到变化');
+      } catch (err) { toast(err.message, true); }
+      finally { btn.disabled = false; }
+    };
+  }
 
   /* =====================================================================
-   *  USAGE RADAR (agy usage --json)
+   *  USAGE RADAR (agy usage --json) — triggers 「小奇点」 peek animation
    * ===================================================================== */
   function fmtReset(iso) {
     if (!iso) return '';
@@ -991,12 +1009,13 @@
     if (!Number.isFinite(ms)) return '';
     if (ms <= 0) return '即将重置';
     const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
-    if (h >= 24) return `${Math.floor(h / 24)}天${h % 24}小时后重置`;
-    return h >= 1 ? `${h}小时${m}分后重置` : `${m}分钟后重置`;
+    if (h >= 24) return `${Math.floor(h / 24)} 天 ${h % 24} 小时后重置`;
+    return h >= 1 ? `${h} 小时 ${m} 分后重置` : `${m} 分钟后重置`;
   }
 
   function renderUsage(data) {
     const box = $('usage-body'), status = $('usage-status');
+    if (!box || !status) return;
     if (!data?.installed) {
       status.textContent = '未安装 agy';
       box.innerHTML = `<div class="usage-empty">安装官方 <code>agy</code> CLI 后即可显示额度：<code>irm https://antigravity.google/cli/install.ps1 | iex</code></div>`;
@@ -1026,16 +1045,26 @@
 
   async function loadUsage(force) {
     const btn = $('btn-usage-refresh');
-    btn.disabled = true;
-    if (force) { wake(); setMode('busy'); spinBusy('读取额度'); }
+    if (btn) btn.disabled = true;
+    // Reading quota: 「小奇点」 tilts head peering at the gauge
+    setMascotAnim('peek');
+    if (force) spinBusy('读取额度');
     try {
       const data = await api(force ? '/api/usage?force=1' : '/api/usage');
       renderUsage(data);
-      if (force) { clearInterval(spinTimer); setMode('idle'); say(data.available ? '额度刷新好啦 📡' : '还没读到额度哦', 2000); }
-    } catch { renderUsage({ installed: true, available: false }); }
-    finally { btn.disabled = false; }
+      if (force) {
+        clearSpin();
+        say(data.available ? '额度刷新好了。' : '暂时还没读到额度。', 2000);
+      }
+    } catch {
+      renderUsage({ installed: true, available: false });
+    } finally {
+      if (force) clearSpin();
+      setMascotAnim(restingAnim());
+      if (btn) btn.disabled = false;
+    }
   }
-  $('btn-usage-refresh').onclick = () => loadUsage(true);
+  if ($('btn-usage-refresh')) $('btn-usage-refresh').onclick = () => loadUsage(true);
 
   /* ---------- Event Bus Sync ---------- */
   bus.addEventListener('state-ready', e => {
@@ -1045,17 +1074,21 @@
     if (st.chatConfig) renderApiConfig(st.chatConfig);
     renderStoryCard(findActiveWallpaperIndex(st));
   });
-  bus.addEventListener('busy', e => { wake(); setMode('busy'); spinBusy(e.detail?.label); });
+  bus.addEventListener('busy', e => { if (isClinging) releaseCling(true); setMascotAnim('coding'); spinBusy(e.detail?.label || '处理中'); });
   bus.addEventListener('toast', e => {
     const { kind, msg } = e.detail || {};
-    wake();
     if (kind === 'success') {
-      setMode('happy', 1500); hop(1.1); addDoodle('✦', accent); addDust(3);
-      say('完成啦 ✦', 2000);
+      clearSpin();
+      setMascotAnim('wave', 1375);
+      addDust(3);
+      say('完成了。', 2000);
     } else if (kind === 'error') {
-      setMode('sad', 2000); say(String(msg || '出错了').slice(0, 26), 2800);
-    } else if (actor.mode === 'busy') {
-      setMode('idle');
+      clearSpin();
+      setMascotAnim(restingAnim());
+      say(cleanQuote(msg).slice(0, 26), 2600);
+    } else if (currentAnim === 'peek' || currentAnim === 'coding') {
+      clearSpin();
+      setMascotAnim(restingAnim());
     }
   });
   bus.addEventListener('wallpaper-select', e => {
@@ -1063,38 +1096,44 @@
     if (!wp) return;
     const idx = galleryList.findIndex(x => x.id === wp.id);
     if (idx >= 0) renderStoryCard(idx);
-    wake(); setMode('wave', 900);
+    setMascotAnim('wave', 1375);
     say(`「${wp.title}」`, 1800);
   });
   bus.addEventListener('theme-colors', () => requestAnimationFrame(() => { readColors(); renderPaintPalette(); renderPixelBoard(); }));
 
-  /* ---------- FX Chips ---------- */
+  /* ---------- Sound & Confetti Toggles (preserve inline SVG icons!) ---------- */
   function renderFxChips() {
     const p = FX.prefs;
-    $('chip-sound').classList.toggle('active', p.sound);
-    $('chip-sound').textContent = p.sound ? '🔊 纸笔音效' : '🔇 静音';
-    $('chip-particles').classList.toggle('active', p.particles);
-    $('chip-particles').textContent = p.particles ? '✨ 手绘火花' : '▫️ 无火花';
+    const soundBtn = $('chip-sound');
+    if (soundBtn) {
+      soundBtn.classList.toggle('active', p.sound);
+      const t = soundBtn.querySelector('.toggle-text');
+      if (t) t.textContent = p.sound ? '音效开' : '静音';
+    }
+    const partBtn = $('chip-particles');
+    if (partBtn) {
+      partBtn.classList.toggle('active', p.particles);
+      const t = partBtn.querySelector('.toggle-text');
+      if (t) t.textContent = p.particles ? '纸屑开' : '纸屑关';
+    }
   }
-  $('chip-sound').onclick = () => { FX.setPref('sound', !FX.prefs.sound); renderFxChips(); FX.sound('select'); };
-  $('chip-particles').onclick = () => { FX.setPref('particles', !FX.prefs.particles); renderFxChips(); FX.burstAt($('chip-particles'), { count: 12 }); };
-  $('chip-wave').onclick = () => {
-    wake(); setMode('wave', 1300); hop(); addDoodle('♥', accent);
-    const pool = mascotCfg.quotes?.length ? mascotCfg.quotes : ['嗨～ ✦'];
-    say(pool[Math.floor(Math.random() * pool.length)], 2400);
-  };
+  if ($('chip-sound')) {
+    $('chip-sound').onclick = () => { FX.setPref('sound', !FX.prefs.sound); renderFxChips(); FX.sound('select'); };
+  }
+  if ($('chip-particles')) {
+    $('chip-particles').onclick = () => { FX.setPref('particles', !FX.prefs.particles); renderFxChips(); FX.burstAt($('chip-particles'), { count: 10 }); };
+  }
 
   async function boot() {
     readColors();
-    resize();
-    new ResizeObserver(resize).observe(stage);
-    requestAnimationFrame(tick);
     renderFxChips();
+    renderClingToggle();
     try { const p = await api('/api/prefs'); stardust = Number(p.stardust) || 0; } catch {}
     renderDust();
     loadUsage(false);
     setInterval(() => loadUsage(false), 5 * 60 * 1000);
-    setTimeout(() => { setMode('wave', 1200); say(`嗨，我是${mascotCfg.name || '炭笔小灵'}！点左上角看壁纸故事 📍`, 3200); }, 550);
+    pollAgentStatus();
+    setInterval(pollAgentStatus, 2600);
   }
   boot();
 })();

@@ -1076,6 +1076,56 @@ function deleteTheme(data) {
   }
 }
 
+async function readAgentStatus(conversationId) {
+  const addr = process.env.ANTIGRAVITY_LS_ADDRESS;
+  const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
+  if (!addr || addr === 'localhost:1') {
+    return { available: false, running: false, runState: 'RUN_STATE_IDLE', activeCount: 0, title: '' };
+  }
+  const headers = {
+    'Content-Type': 'application/json',
+    'Connect-Protocol-Version': '1',
+    ...(csrf ? { 'x-antigravity-csrf-token': csrf } : {})
+  };
+  try {
+    if (conversationId && typeof conversationId === 'string') {
+      const res = await fetch(`http://${addr}/product.v1.ConversationService/GetConversation`, {
+        method: 'POST', headers, body: JSON.stringify({ conversationId }),
+        signal: AbortSignal.timeout(1200)
+      });
+      if (res.ok) {
+        const conv = await res.json();
+        const runState = conv?.state?.runState || 'RUN_STATE_IDLE';
+        const running = runState === 'RUN_STATE_RUNNING';
+        return {
+          available: true,
+          running,
+          runState,
+          activeCount: running ? 1 : 0,
+          title: conv?.annotations?.title || conv?.state?.summary || ''
+        };
+      }
+    }
+    const res = await fetch(`http://${addr}/product.v1.ConversationService/ListConversations`, {
+      method: 'POST', headers, body: JSON.stringify({ pageSize: 6, includeArchived: false }),
+      signal: AbortSignal.timeout(1200)
+    });
+    if (!res.ok) return { available: false, running: false, runState: 'RUN_STATE_IDLE', activeCount: 0, title: '' };
+    const data = await res.json();
+    const list = Array.isArray(data?.conversations) ? data.conversations : [];
+    const active = list.filter(c => c?.state?.runState === 'RUN_STATE_RUNNING');
+    return {
+      available: true,
+      running: active.length > 0,
+      runState: active.length > 0 ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE',
+      activeCount: active.length,
+      title: active[0]?.annotations?.title || active[0]?.state?.summary || ''
+    };
+  } catch {
+    return { available: false, running: false, runState: 'RUN_STATE_IDLE', activeCount: 0, title: '' };
+  }
+}
+
 const app = new SidecarApp();
 app.page('/', staticFile('./index.html'));
 app.api('/styles.css', staticFile('./styles.css'), 'GET');
@@ -1083,6 +1133,7 @@ app.api('/fx.js', staticFile('./fx.js'), 'GET');
 app.api('/companion.js', staticFile('./companion.js'), 'GET');
 app.api('/app.js', staticFile('./app.js'), 'GET');
 app.api('/api/state', () => jsonResponse(listState()), 'GET');
+app.api('/api/agent-status', async data => jsonResponse(await readAgentStatus(data?.conversationId)), 'GET');
 app.api('/api/usage', async data => jsonResponse(await readUsage(data?.force === '1' || data?.force === true)), 'GET');
 app.api('/api/prefs', () => jsonResponse(readPrefs()), 'GET');
 app.api('/api/prefs', data => jsonResponse(writePrefs(data)), 'POST');

@@ -5,11 +5,13 @@
   const bus = window.StudioBus || (window.StudioBus = new EventTarget());
   window.StudioEmit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 
-  const prefs = { sound: true, particles: true, volume: 0.6 };
+  const prefs = { sound: true, particles: true, volume: 0.55 };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem('studio-fx') || '{}')); } catch {}
   const savePrefs = () => { try { localStorage.setItem('studio-fx', JSON.stringify(prefs)); } catch {} };
 
-  /* ---------- Warm paper / wooden marimba synthesized audio (no audio files) ---------- */
+  const reducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Warm paper & wooden tap synthesized audio (no external audio files) ---------- */
   let ctx = null;
   let master = null;
   function audio() {
@@ -21,12 +23,12 @@
       master = ctx.createGain();
       master.connect(ctx.destination);
     }
-    master.gain.value = Math.max(0, Math.min(1, prefs.volume)) * 0.85;
+    master.gain.value = Math.max(0, Math.min(1, prefs.volume)) * 0.8;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
 
-  function tone({ freq = 520, to = null, type = 'sine', dur = 0.08, vol = 0.14, delay = 0 } = {}) {
+  function tone({ freq = 520, to = null, type = 'sine', dur = 0.08, vol = 0.12, delay = 0 } = {}) {
     const a = audio();
     if (!a) return;
     const t0 = a.currentTime + delay;
@@ -44,7 +46,7 @@
     osc.stop(t0 + dur + 0.03);
   }
 
-  function paperScratch({ dur = 0.055, vol = 0.055, from = 2600, to = 1100, delay = 0 } = {}) {
+  function paperScratch({ dur = 0.055, vol = 0.05, from = 2400, to = 1050, delay = 0 } = {}) {
     const a = audio();
     if (!a) return;
     const len = Math.max(64, Math.floor(a.sampleRate * dur));
@@ -68,32 +70,32 @@
   }
 
   const SOUNDS = {
-    tick: () => { paperScratch({ dur: 0.032, vol: 0.045, from: 2200, to: 1200 }); tone({ freq: 720, to: 520, type: 'triangle', dur: 0.035, vol: 0.05 }); },
+    tick: () => { paperScratch({ dur: 0.03, vol: 0.04, from: 2100, to: 1150 }); tone({ freq: 680, to: 500, type: 'triangle', dur: 0.035, vol: 0.045 }); },
     select: () => {
-      tone({ freq: 523.25, type: 'triangle', dur: 0.06, vol: 0.09 });
-      tone({ freq: 659.25, type: 'triangle', dur: 0.08, vol: 0.08, delay: 0.05 });
+      tone({ freq: 523.25, type: 'triangle', dur: 0.06, vol: 0.08 });
+      tone({ freq: 659.25, type: 'triangle', dur: 0.08, vol: 0.07, delay: 0.05 });
     },
-    tab: () => { paperScratch({ dur: 0.075, vol: 0.055, from: 1800, to: 850 }); tone({ freq: 440, dur: 0.05, vol: 0.06, delay: 0.02 }); },
+    tab: () => { paperScratch({ dur: 0.065, vol: 0.045, from: 1750, to: 850 }); tone({ freq: 440, dur: 0.045, vol: 0.05, delay: 0.02 }); },
     success: () => [392.0, 493.88, 587.33, 783.99].forEach((f, i) =>
-      tone({ freq: f, type: 'triangle', dur: 0.17, vol: 0.1, delay: i * 0.07 })),
+      tone({ freq: f, type: 'triangle', dur: 0.16, vol: 0.09, delay: i * 0.07 })),
     error: () => {
-      tone({ freq: 210, to: 140, type: 'triangle', dur: 0.14, vol: 0.12 });
-      tone({ freq: 155, to: 105, type: 'triangle', dur: 0.16, vol: 0.1, delay: 0.11 });
+      tone({ freq: 210, to: 140, type: 'triangle', dur: 0.14, vol: 0.11 });
+      tone({ freq: 155, to: 105, type: 'triangle', dur: 0.15, vol: 0.09, delay: 0.11 });
     },
-    hop: () => tone({ freq: 330, to: 620, type: 'triangle', dur: 0.11, vol: 0.11 }),
-    pop: () => tone({ freq: 640, to: 380, type: 'sine', dur: 0.06, vol: 0.09 }),
+    hop: () => tone({ freq: 330, to: 600, type: 'triangle', dur: 0.1, vol: 0.1 }),
+    pop: () => tone({ freq: 620, to: 380, type: 'sine', dur: 0.055, vol: 0.08 }),
     coin: () => {
-      tone({ freq: 659.25, type: 'triangle', dur: 0.06, vol: 0.08 });
-      tone({ freq: 987.77, type: 'triangle', dur: 0.14, vol: 0.08, delay: 0.06 });
+      tone({ freq: 659.25, type: 'triangle', dur: 0.055, vol: 0.075 });
+      tone({ freq: 987.77, type: 'triangle', dur: 0.13, vol: 0.075, delay: 0.055 });
     },
-    whoosh: () => paperScratch({ dur: 0.18, vol: 0.07, from: 700, to: 2600 }),
+    whoosh: () => paperScratch({ dur: 0.15, vol: 0.06, from: 700, to: 2300 }),
     level: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-      tone({ freq: f, type: 'triangle', dur: 0.16, vol: 0.1, delay: i * 0.08 })),
-    sleep: () => tone({ freq: 360, to: 220, type: 'sine', dur: 0.34, vol: 0.05 })
+      tone({ freq: f, type: 'triangle', dur: 0.15, vol: 0.09, delay: i * 0.08 })),
+    sleep: () => tone({ freq: 350, to: 220, type: 'sine', dur: 0.3, vol: 0.045 })
   };
   const sound = name => { try { SOUNDS[name]?.(); } catch {} };
 
-  /* ---------- Stepped ~10 FPS Hand-Drawn Charcoal Particle Overlay ---------- */
+  /* ---------- On-demand stepped (~8fps) tossed paper confetti overlay ---------- */
   const canvas = document.createElement('canvas');
   canvas.className = 'fx-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -103,7 +105,7 @@
   let raf = 0;
   let dpr = 1;
   let lastDraw = 0;
-  const STEP_MS = 92; // Deliberate ~11 FPS cel-animated stop-motion feel!
+  const STEP_MS = 125; // ~8fps paper scraps, only runs briefly when triggered
 
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -115,32 +117,32 @@
   resize();
   addEventListener('resize', resize);
 
-  const cssVar = (name, fb) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb;
-  const palette = () => [cssVar('--accent', '#de7356'), cssVar('--accent2', '#e5b567'), cssVar('--fg', '#efe9df')];
+  const cssVar = (name, fb) => getComputedStyle(document.body).getPropertyValue(name).trim() || fb;
+  const palette = () => [cssVar('--accent', '#C4623F'), cssVar('--ink', '#29261F'), cssVar('--muted', '#6B6558')];
 
   function ensureLoop() {
-    if (!raf) {
+    if (!raf && !document.hidden && !reducedMotion()) {
       lastDraw = 0;
       raf = requestAnimationFrame(loop);
     }
   }
 
-  function burst(x, y, { count = 18, colors = palette(), spread = 1, power = 1 } = {}) {
-    if (!prefs.particles) return;
-    const kinds = ['spark', 'squiggle', 'dot'];
+  function burst(x, y, { count = 14, colors = palette(), spread = 1, power = 0.85 } = {}) {
+    if (!prefs.particles || reducedMotion() || document.hidden) return;
+    const kinds = ['scrap', 'dash', 'dot'];
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const sp = (4.8 + Math.random() * 8.5) * power;
+      const sp = (4.2 + Math.random() * 7.2) * power;
       parts.push({
         x, y,
         vx: Math.cos(ang) * sp * spread,
-        vy: Math.sin(ang) * sp * spread - 5.5 * power,
+        vy: Math.sin(ang) * sp * spread - 5.2 * power,
         life: 1,
-        decay: 0.11 + Math.random() * 0.09,
-        size: 3.2 + Math.random() * 4,
+        decay: 0.13 + Math.random() * 0.09,
+        size: 3.4 + Math.random() * 3.4,
         color: colors[i % colors.length],
         rot: Math.random() * 6.28,
-        vr: (Math.random() - 0.5) * 0.8,
+        vr: (Math.random() - 0.5) * 0.7,
         kind: kinds[i % kinds.length]
       });
     }
@@ -148,12 +150,18 @@
   }
 
   function floatText(x, y, text, color) {
-    if (!prefs.particles) return;
-    parts.push({ x, y, vx: 0, vy: -5.2, life: 1, decay: 0.11, text, color: color || palette()[0], kind: 'text', size: 13 });
+    if (!prefs.particles || reducedMotion() || document.hidden) return;
+    parts.push({ x, y, vx: 0, vy: -4.8, life: 1, decay: 0.14, text, color: color || palette()[0], kind: 'text', size: 12 });
     ensureLoop();
   }
 
   function loop(now) {
+    if (document.hidden || reducedMotion()) {
+      parts = [];
+      c2d.clearRect(0, 0, canvas.width, canvas.height);
+      raf = 0;
+      return;
+    }
     if (lastDraw && now - lastDraw < STEP_MS) {
       raf = requestAnimationFrame(loop);
       return;
@@ -164,7 +172,7 @@
     parts = parts.filter(p => p.life > 0);
     for (const p of parts) {
       if (p.kind !== 'text') {
-        p.vy += 2.1;
+        p.vy += 2.2;
         p.vx *= 0.88;
       }
       p.x += p.vx;
@@ -176,28 +184,26 @@
       c2d.translate(p.x, p.y);
       c2d.strokeStyle = p.color;
       c2d.fillStyle = p.color;
-      c2d.lineWidth = 1.7;
+      c2d.lineWidth = 1.6;
       c2d.lineCap = 'round';
       if (p.kind === 'text') {
-        c2d.font = `700 ${p.size}px Georgia, serif`;
+        c2d.font = `600 ${p.size}px "Source Han Serif SC", Georgia, serif`;
         c2d.textAlign = 'center';
         c2d.fillText(p.text, 0, 0);
-      } else if (p.kind === 'spark') {
+      } else if (p.kind === 'scrap') {
         c2d.rotate(p.rot);
-        const r = p.size * 1.4;
-        c2d.beginPath();
-        c2d.moveTo(0, -r); c2d.lineTo(0, r);
-        c2d.moveTo(-r, 0); c2d.lineTo(r, 0);
-        c2d.stroke();
-      } else if (p.kind === 'squiggle') {
+        const w = p.size * 1.15;
+        const h = p.size * 0.72;
+        c2d.fillRect(-w / 2, -h / 2, w, h);
+      } else if (p.kind === 'dash') {
         c2d.rotate(p.rot);
         c2d.beginPath();
         c2d.moveTo(-p.size, 0);
-        c2d.quadraticCurveTo(0, -p.size, p.size, 0);
+        c2d.lineTo(p.size, 0);
         c2d.stroke();
       } else {
         c2d.beginPath();
-        c2d.arc(0, 0, Math.max(1.8, p.size * 0.45), 0, Math.PI * 2);
+        c2d.arc(0, 0, Math.max(1.5, p.size * 0.38), 0, Math.PI * 2);
         c2d.fill();
       }
       c2d.restore();
@@ -218,35 +224,27 @@
     el.classList.add(cls);
   }
   const shake = (el = document.querySelector('.studio')) => restartClass(el, 'fx-shake');
-  const pulse = el => restartClass(el, 'fx-pulse');
+  const pulse = () => {};
 
-  /* ---------- Global tactile click: dashed ink ripple + paper tap ---------- */
-  const INTERACTIVE = '.btn, .tab-btn, .wp-card, .preset-chip, .theme-pill, .mode-btn, .sub-tab, .mascot-opt';
+  /* ---------- Quiet tactile feedback: click sound + brief stepped icon play ---------- */
+  const INTERACTIVE = '.btn, .tab-btn, .wp-card, .preset-chip, .theme-pill, .mode-btn, .sub-tab, .mascot-opt, .toggle-link, .btn-tertiary';
   let lastPoint = { x: innerWidth / 2, y: 120 };
 
   document.addEventListener('pointerdown', e => {
     lastPoint = { x: e.clientX, y: e.clientY };
     const el = e.target.closest(INTERACTIVE);
     if (!el || el.disabled) return;
-    const r = el.getBoundingClientRect();
-    const size = Math.max(r.width, r.height) * 1.9;
-    const rip = document.createElement('span');
-    rip.className = 'fx-ripple';
-    rip.style.width = rip.style.height = size + 'px';
-    rip.style.left = (e.clientX - r.left - size / 2) + 'px';
-    rip.style.top = (e.clientY - r.top - size / 2) + 'px';
-    el.appendChild(rip);
-    setTimeout(() => rip.remove(), 460);
+    el.classList.add('is-playing');
+    clearTimeout(el._playTimer);
+    el._playTimer = setTimeout(() => el.classList.remove('is-playing'), 540);
     sound(el.classList.contains('tab-btn') || el.classList.contains('sub-tab') ? 'tab' : el.classList.contains('wp-card') ? 'select' : 'tick');
-    if (navigator.vibrate) { try { navigator.vibrate(8); } catch {} }
   }, { passive: true });
 
   bus.addEventListener('toast', e => {
     const { kind } = e.detail || {};
     if (kind === 'success') {
       sound('success');
-      burst(lastPoint.x, lastPoint.y, { count: 24, power: 1.1 });
-      floatText(lastPoint.x, lastPoint.y - 12, '+3 ✦');
+      burst(lastPoint.x, lastPoint.y, { count: 16, power: 0.9 });
     } else if (kind === 'error') {
       sound('error');
       shake();
