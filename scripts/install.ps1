@@ -13,6 +13,18 @@ if ((Test-Path $target) -and ((Resolve-Path $source).Path -ieq (Resolve-Path $ta
 
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 
+# Stop any older running Floating Clawd process so the upgraded UI loads cleanly next launch
+try {
+  Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+    $_.ProcessId -ne $PID -and (
+      ($_.Name -ieq 'powershell.exe' -and $_.CommandLine -notmatch '-Command' -and $_.CommandLine -match '-File\s+["'']?[^"'']*float-fox\.ps1') -or
+      ($_.Name -ieq 'node.exe' -and $_.CommandLine -match 'clawd-worker\.mjs')
+    )
+  } | ForEach-Object {
+    Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+  }
+} catch {}
+
 function Sync-DirectoryInPlace($srcDir, $dstDir, [bool]$PreserveUserAssets = $false) {
   New-Item -ItemType Directory -Force -Path $dstDir | Out-Null
   $srcEntries = @{}
