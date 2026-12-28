@@ -97,28 +97,59 @@
   let detectedHostThemeId = null;
   let userPickedTargetTheme = false;
 
+  const _colorCanvas = document.createElement('canvas');
+  _colorCanvas.width = 1;
+  _colorCanvas.height = 1;
+  const _colorCtx = _colorCanvas.getContext('2d', { willReadFrequently: true });
+
   function parseColorRgb(val) {
-    const s = String(val || '').trim();
+    let s = String(val || '').trim();
+    if (!s) return null;
+    // Support bare Tailwind HSL triplets like "224 41% 7%"
+    if (/^\d+(?:\.\d+)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%/.test(s)) {
+      s = `hsl(${s})`;
+    }
     const hex = s.replace('#', '');
     if (/^[0-9a-fA-F]{6}$/.test(hex)) {
       return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
     }
     const m = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+    if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+    // Universal fallback: resolve oklch(), hsl(), lab(), color(), etc. via 1x1 canvas
+    if (_colorCtx) {
+      try {
+        _colorCtx.clearRect(0, 0, 1, 1);
+        _colorCtx.fillStyle = '#010203';
+        _colorCtx.fillStyle = s;
+        if (_colorCtx.fillStyle === '#010203' && s.toLowerCase() !== '#010203') return null;
+        _colorCtx.fillRect(0, 0, 1, 1);
+        const d = _colorCtx.getImageData(0, 0, 1, 1).data;
+        if (d[3] > 0) return [d[0], d[1], d[2]];
+      } catch {}
+    }
+    return null;
   }
   function rgbDist(a, b) {
     if (!a || !b) return 999;
     return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   }
+  function readHostVar(name) {
+    const fromMsg = lastHostVars?.[name];
+    if (fromMsg) return fromMsg;
+    const inline = document.documentElement.style.getPropertyValue(name).trim();
+    if (inline) return inline;
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
   function detectHostTheme(vars) {
-    if (vars) lastHostVars = vars;
+    if (vars) lastHostVars = { ...(lastHostVars || {}), ...vars };
     const strip = $('host-theme-strip'), txt = $('host-theme-text'), goBtn = $('btn-host-theme-go');
     if (!strip || !txt || !state.themes?.length) return;
-    const rootStyle = document.documentElement.style;
-    const bgRaw = lastHostVars?.['--background'] || rootStyle.getPropertyValue('--background');
-    const priRaw = lastHostVars?.['--primary'] || rootStyle.getPropertyValue('--primary');
+    const bgRaw = readHostVar('--background') || readHostVar('--vscode-editor-background');
+    const priRaw = readHostVar('--primary') || readHostVar('--vscode-button-background');
+    const cardRaw = readHostVar('--card') || readHostVar('--vscode-sideBar-background');
     const bgRgb = parseColorRgb(bgRaw);
     const priRgb = parseColorRgb(priRaw);
+    const cardRgb = parseColorRgb(cardRaw);
     if (!bgRgb && !priRgb) {
       strip.hidden = true;
       return;
@@ -127,26 +158,30 @@
     for (const t of state.themes) {
       const dBg = bgRgb ? rgbDist(bgRgb, parseColorRgb(t.seeds?.background)) : 0;
       const dPri = priRgb ? rgbDist(priRgb, parseColorRgb(t.seeds?.primary)) : 0;
-      const score = dBg + dPri;
+      const dCard = (cardRgb && t.seeds?.card) ? rgbDist(cardRgb, parseColorRgb(t.seeds.card)) * 0.4 : 0;
+      const score = dBg + dPri + dCard;
       if (score < bestScore) { bestScore = score; best = t; }
     }
     strip.hidden = false;
-    if (best && bestScore <= 26) {
+    if (best && bestScore <= 42) {
+      const prevDetected = detectedHostThemeId;
       detectedHostThemeId = best.id;
       strip.classList.add('is-matched');
       txt.innerHTML = `主窗口已应用：<strong>${best.label.replace(/</g, '&lt;')}</strong>`;
       // Automatically lock Gallery target dropdown to the user's live main-window theme!
       const sel = $('gallery-target-theme');
-      if (sel && !userPickedTargetTheme && sel.value !== best.id && state.themes.some(t => t.id === best.id)) {
+      if (sel && (!userPickedTargetTheme || prevDetected !== best.id) && sel.value !== best.id && state.themes.some(t => t.id === best.id)) {
+        userPickedTargetTheme = false;
         sel.value = best.id;
         renderGallery();
       }
-      if ($('live-sync-pill') && sel?.value === best.id) {
-        $('live-sync-pill').textContent = '已锁定当前主窗口主题';
+      if ($('live-sync-pill')) {
+        $('live-sync-pill').textContent = sel?.value === best.id ? '已锁定当前主窗口主题' : `主窗口当前：${best.label}`;
       }
       if (goBtn) {
         goBtn.textContent = '换壁纸';
         goBtn.onclick = () => {
+          userPickedTargetTheme = false;
           $('gallery-target-theme').value = best.id;
           renderGallery();
           switchTab('gallery');
@@ -169,11 +204,14 @@
     const vars = event.data?.payload?.cssVariables || {};
     detectHostTheme(vars);
     if (userToggledPaper) return;
-    const bg = vars['--background'];
-    if (typeof bg === 'string' && /^#[0-9a-fA-F]{6}$/.test(bg.trim())) {
-      setPaperMode(hexLum(bg.trim()) > 0.45 ? 'light' : 'dark');
+    const rgb = parseColorRgb(vars['--background']);
+    if (rgb) {
+      const l = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+      setPaperMode(l > 0.55 ? 'light' : 'dark');
     }
   });
+  // Also observe <html> style/class changes injected asynchronously by Antigravity preload
+  new MutationObserver(() => detectHostTheme()).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
   syncPaperToggleLabel();
 
   function flashEl(el) {
@@ -776,6 +814,8 @@
       if (state.themes.length) await selectTheme(state.themes[0].id);
       else startNewTheme();
       detectHostTheme();
+      setTimeout(() => detectHostTheme(), 500);
+      setTimeout(() => detectHostTheme(), 1500);
       window.StudioEmit?.('state-ready', state);
     } catch (err) { showToast('加载工坊失败：' + err.message, true); }
   }
