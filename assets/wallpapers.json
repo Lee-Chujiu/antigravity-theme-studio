@@ -1,6 +1,250 @@
 {
   "wallpapers": [
     {
+      "id": "atelier-sketch-4k",
+      "title": "午夜画室 · Atelier Sketch",
+      "category": "手绘插画",
+      "resolution": "3840×2160",
+      "custom": false,
+      "src": "assets/wallpapers/atelier-sketch-4k.webp",
+      "animatedSvg": "assets/home-atelier-sketch-dark.svg",
+      "thumb": "assets/wallpapers/thumbs/atelier-sketch-4k.webp",
+      "defaultEffect": "hand-drawn",
+      "story": {
+        "location": "深夜画室 · 手绘编辑部",
+        "mood": "暖炭赤陶 · 沉静专注",
+        "time": "午夜台灯下 · 灵感时刻",
+        "blurb": "暖黄黄铜台灯在粗纹炭纸上晕开赤陶色微光，拱形窗外是静谧的弯月星夜，手帐本、热咖啡与龟背竹构成最适合深度思考的书桌角落。",
+        "credit": "Antigravity Theme Studio 4K 手绘原创"
+      },
+      "palette": {
+        "mode": "dark",
+        "seeds": {
+          "background": "#1B1917",
+          "foreground": "#EFE9DF",
+          "primary": "#DE7356",
+          "primaryForeground": "#19120E",
+          "codeForeground": "#F0A882",
+          "sidebar": "#151311",
+          "card": "#24211E",
+          "homeGlow": "#DE735626",
+          "border": "#C8B9A626",
+          "cardBorder": "#DE735638",
+          "link": "#E5A27C",
+          "success": "#6BBF8E",
+          "warning": "#E5B567",
+          "error": "#E57373",
+          "sidebarStrong": "#100E0C",
+          "cardStrong": "#2C2824",
+          "borderStrong": "#C8B9A648",
+          "cardBorderStrong": "#DE735658"
+        },
+        "syntax": {
+          "comment": "#9A8E80",
+          "punctuation": "#B5A99A",
+          "property": "#F0A882",
+          "deleted": "#E57373",
+          "inserted": "#6BBF8E",
+          "tag": "#DE7356",
+          "constant": "#E5B567",
+          "number": "#E5B567",
+          "string": "#8CC99E",
+          "attrName": "#D7A3D7",
+          "builtin": "#8FB4DC",
+          "operator": "#D4C5B2",
+          "variable": "#EFE9DF",
+          "attrValue": "#8CC99E",
+          "keyword": "#E68A6E",
+          "function": "#8FB4DC",
+          "className": "#E5B567",
+          "regex": "#E59A6B"
+        }
+      }
+    },
+    {
+      "id": "lofoten-aurora-4k",
+      "title": "罗弗敦极光 · Lofoten",
+      "category": "自然风景",
+      "resolution": "3840×2160",
+      "custom": false,
+      "src": "assets/wallpapers/lofoten-aurora-4k.webp",
+      "animatedSvg": "assets/home-lofoten-aurora.svg",
+      "thumb": "assets/wallpapers/thumbs/lofoten-aurora-4k.webp",
+      "defaultEffect": "hand-drawn",
+      "story": {
+        "location": "挪威 · 罗弗敦群岛（68°13′N）",
+        "mood": "极夜翡翠 · 清冽辽阔",
+        "time": "北极圈冬夜 · 极光季",
+        "blurb": "锯齿状花岗岩雪峰直插镜面般的冰川峡湾，翡翠绿与淡紫极光带在星空中舒展舞动，岬角两栋红木渔屋透出微小却温暖的灯火。",
+        "credit": "Antigravity Theme Studio 4K 风景系列"
+      },
+      "palette": {
+        "mode": "dark",
+        "seeds": {
+          "background": "#0B1016",
+          "foreground": "#E2EDF2",
+          "primary": "#5CE1B8",
+          "primaryForeground": "#061914",
+          "codeForeground": "#8EF0D2",
+          "sidebar": "#080C11",
+          "card": "#121A24",
+          "homeGlow": "#5CE1B824",
+          "border": "#8FB4FF24",
+          "cardBorder": "#5CE1B834",
+          "link": "#8FB4FF",
+          "success": "#5CE1B8",
+          "warning": "#F0C475",
+          "error": "#F2798F",
+          "sidebarStrong": "#06090D",
+          "cardStrong": "#182330",
+          "borderStrong": "#8FB4FF44",
+          "cardBorderStrong": "#5CE1B854"
+        },
+        "syntax": {
+          "comment": "#7D92A6",
+          "punctuation": "#97AABF",
+          "property": "#8EF0D2",
+          "deleted": "#F2798F",
+          "inserted": "#5CE1B8",
+          "tag": "#B4A2F6",
+          "constant": "#F0C475",
+          "number": "#F0C475",
+          "string": "#7FE3B5",
+          "attrName": "#B4A2F6",
+          "builtin": "#8FB4FF",
+          "operator": "#B6CAE0",
+          "variable": "#E2EDF2",
+          "attrValue": "#7FE3B5",
+          "keyword": "#B4A2F6",
+          "function": "#7EC8F8",
+          "className": "#F0C475",
+          "regex": "#F29E74"
+        }
+      }
+    },
+    {
+      "id": "golden-hour-4k",
+      "title": "暮光海风 · Golden Hour",
+      "category": "电影人像",
+      "resolution": "3840×2160",
+      "custom": false,
+      "src": "assets/wallpapers/golden-hour-4k.webp",
+      "animatedSvg": "assets/home-golden-hour.svg",
+      "thumb": "assets/wallpapers/thumbs/golden-hour-4k.webp",
+      "defaultEffect": "hand-drawn",
+      "story": {
+        "location": "黄金海岸悬崖 · 35mm 胶片时刻",
+        "mood": "琥珀暖阳 · 胶片温柔",
+        "time": "日落前二十分钟 · 黄金时刻",
+        "blurb": "落日将海平面染成柔和的琥珀金色，晚风轻拂海岸悬崖上的亚麻长裙与发丝，35mm 胶片质感留住这一刻安静而自由的余晖。",
+        "credit": "Antigravity Theme Studio 4K 电影人像系列"
+      },
+      "palette": {
+        "mode": "dark",
+        "seeds": {
+          "background": "#161211",
+          "foreground": "#F2EAE2",
+          "primary": "#E89B63",
+          "primaryForeground": "#1A0F07",
+          "codeForeground": "#F5C496",
+          "sidebar": "#110E0D",
+          "card": "#211B19",
+          "homeGlow": "#E89B6326",
+          "border": "#D9B89C24",
+          "cardBorder": "#E89B6336",
+          "link": "#F0B684",
+          "success": "#74C69D",
+          "warning": "#F2C16B",
+          "error": "#E87A82",
+          "sidebarStrong": "#0C0A09",
+          "cardStrong": "#2A221F",
+          "borderStrong": "#D9B89C44",
+          "cardBorderStrong": "#E89B6356"
+        },
+        "syntax": {
+          "comment": "#9E8B7E",
+          "punctuation": "#B8A699",
+          "property": "#F5C496",
+          "deleted": "#E87A82",
+          "inserted": "#74C69D",
+          "tag": "#E89B63",
+          "constant": "#F2C16B",
+          "number": "#F2C16B",
+          "string": "#98D4B0",
+          "attrName": "#E0A8D6",
+          "builtin": "#95BFE6",
+          "operator": "#D6C4B6",
+          "variable": "#F2EAE2",
+          "attrValue": "#98D4B0",
+          "keyword": "#E89B63",
+          "function": "#95BFE6",
+          "className": "#F2C16B",
+          "regex": "#F29D72"
+        }
+      }
+    },
+    {
+      "id": "kyoto-lanterns-4k",
+      "title": "祇园灯雨 · Kyoto Rain",
+      "category": "人文纪实",
+      "resolution": "3840×2160",
+      "custom": false,
+      "src": "assets/wallpapers/kyoto-lanterns-4k.webp",
+      "animatedSvg": "assets/home-kyoto-lanterns.svg",
+      "thumb": "assets/wallpapers/thumbs/kyoto-lanterns-4k.webp",
+      "defaultEffect": "hand-drawn",
+      "story": {
+        "location": "日本京都 · 祇园石板老巷",
+        "mood": "蓝调春雨 · 暖橙烟火",
+        "time": "暮春微雨 · 华灯初上",
+        "blurb": "春雨洗净青石板路，深色町屋木檐下的和纸灯笼亮起温润橘光，早樱花瓣落满石阶，远方两把纸伞缓缓走入蓝调雾霭之中。",
+        "credit": "Antigravity Theme Studio 4K 人文纪实系列"
+      },
+      "palette": {
+        "mode": "dark",
+        "seeds": {
+          "background": "#131112",
+          "foreground": "#EFE9EB",
+          "primary": "#E88266",
+          "primaryForeground": "#1A0B07",
+          "codeForeground": "#F2B8C6",
+          "sidebar": "#0E0D0E",
+          "card": "#1E1A1C",
+          "homeGlow": "#E8826626",
+          "border": "#F2B8C624",
+          "cardBorder": "#E8826636",
+          "link": "#F2B8C6",
+          "success": "#6EC49C",
+          "warning": "#F0BF73",
+          "error": "#EB7387",
+          "sidebarStrong": "#0A090A",
+          "cardStrong": "#272225",
+          "borderStrong": "#F2B8C644",
+          "cardBorderStrong": "#E8826656"
+        },
+        "syntax": {
+          "comment": "#998890",
+          "punctuation": "#B5A3AB",
+          "property": "#F2B8C6",
+          "deleted": "#EB7387",
+          "inserted": "#6EC49C",
+          "tag": "#E88266",
+          "constant": "#F0BF73",
+          "number": "#F0BF73",
+          "string": "#92D1B2",
+          "attrName": "#D7A8E6",
+          "builtin": "#8FB8E8",
+          "operator": "#D1C0C7",
+          "variable": "#EFE9EB",
+          "attrValue": "#92D1B2",
+          "keyword": "#E88266",
+          "function": "#8FB8E8",
+          "className": "#F2B8C6",
+          "regex": "#F29F74"
+        }
+      }
+    },
+    {
       "id": "cyber-horizon-4k",
       "title": "深空奇点 · Singularity",
       "category": "深空科幻",
@@ -52,6 +296,13 @@
           "className": "#F5C26B",
           "regex": "#FB923C"
         }
+      },
+      "story": {
+        "location": "深空轨道 · 戴森星环奇点",
+        "mood": "宇宙电青 · 宏大深邃",
+        "time": "无尽星历 · 事件视界",
+        "blurb": "巨大的戴森星环横跨星海，将炽热蓝金吸积盘的黑洞奇点环抱其中，两侧悬浮的轨道塔群以柔和青紫霓虹勾勒出科幻史诗的边界。",
+        "credit": "Antigravity Theme Studio 4K 科幻原创"
       }
     },
     {
@@ -106,6 +357,13 @@
           "className": "#C084FC",
           "regex": "#FB923C"
         }
+      },
+      "story": {
+        "location": "新九龙上城 · 霓虹雨峡",
+        "mood": "品红电青 · 潮湿赛博",
+        "time": "午夜暴雨 · 02:17",
+        "blurb": "垂直霓虹光刃刺破层叠高架与雨雾，磁悬浮车流在高空廊桥间划出柔和光轨，雨夜中的机械巨城既有张力又不失宁静。",
+        "credit": "Antigravity Theme Studio 4K 赛博原创"
       }
     },
     {
@@ -160,6 +418,13 @@
           "className": "#A78BFA",
           "regex": "#FB923C"
         }
+      },
+      "story": {
+        "location": "天穹巨塔群 · 雷雨天际线",
+        "mood": "冷蓝极光 · 赛博宏景",
+        "time": "雷暴夜幕 · 能源满载",
+        "blurb": "金字塔形巨构建筑耸立在紫黑色积雨云下，数道电青色天柱光束直插云霄，双色高架流光如城市脉搏在雾海中穿梭。",
+        "credit": "Antigravity Theme Studio 4K 赛博原创"
       }
     },
     {
@@ -214,6 +479,13 @@
           "className": "#B48CFF",
           "regex": "#FB923C"
         }
+      },
+      "story": {
+        "location": "云端 98 层 · 雨夜观测室",
+        "mood": "琥珀暖金 · 都市独处",
+        "time": "深夜微雨 · 专注模式",
+        "blurb": "隔着高空落地雨窗俯瞰万家霓虹，窗檐一抹暖琥珀色灯带把城市的喧嚣隔在玻璃之外，只留下雨滴滑落与惬意光斑。",
+        "credit": "Antigravity Theme Studio 4K 赛博原创"
       }
     }
   ]

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-diy-chat="auto-orbital" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="ec1" cx="84%" cy="16%" r="54%"><stop offset="0%" stop-color="#5CE1B8" stop-opacity="0.12"/><stop offset="100%" stop-color="#0B1016" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ec2" cx="14%" cy="84%" r="48%"><stop offset="0%" stop-color="#8FB4FF" stop-opacity="0.09"/><stop offset="100%" stop-color="#0B1016" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#ec1)"/>
+  <rect width="1600" height="1000" fill="url(#ec2)"/>
+  <g fill="none" stroke="#5CE1B8" stroke-opacity="0.18" stroke-width="1.3" stroke-linecap="round">
+    <path d="M1080 180 C1240 120 1440 185 1540 320" stroke-dasharray="9 7"/>
+    <path d="M1140 240 C1280 190 1430 240 1510 350" stroke="#8FB4FF" stroke-opacity="0.18"/>
+    <path d="M60 760 C180 690 360 710 470 840" stroke-dasharray="6 8"/>
+  </g>
+  <g stroke="#E2EDF2" stroke-opacity="0.14" stroke-width="1.2" fill="none" stroke-linecap="round">
+    <path d="M68 88 L68 124 M68 88 L104 88"/>
+    <path d="M1532 912 L1532 876 M1532 912 L1496 912"/>
+  </g>
+</svg>

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-paper="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>DIY 主题工坊</title>
+  <title>手绘 4K 主题工坊</title>
   <link rel="stylesheet" href="/styles.css" />
   <script src="/preload.js"></script>
 </head>
@@ -11,14 +11,18 @@
   <div id="accent-beam" class="accent-beam"></div>
   <main class="studio">
     <header class="top-bar">
-      <div>
-        <h1>4K 主题工坊</h1>
-        <p class="subtitle">4K 超清壁纸库 · 多主题集合体 · 实时预览</p>
+      <div class="brand-row">
+        <div>
+          <h1>手绘 4K 主题工坊</h1>
+          <p class="subtitle">暖纸手绘 · 聚焦壁纸故事 · 自由吉祥物 · 双模聊天</p>
+        </div>
+        <button id="btn-paper-mode" class="btn btn-ghost btn-xs" type="button" title="切换工坊暖炭深/宣纸浅">🌓 暖炭纸</button>
       </div>
       <div class="tab-switch">
         <button id="tab-cockpit" class="tab-btn active" type="button">🚀 驾驶舱</button>
-        <button id="tab-gallery" class="tab-btn" type="button">🖼️ 壁纸库</button>
-        <button id="tab-editor" class="tab-btn" type="button">🎨 编辑</button>
+        <button id="tab-gallery" class="tab-btn" type="button">🖼️ 4K库</button>
+        <button id="tab-mascot" class="tab-btn" type="button">🐾 吉祥物</button>
+        <button id="tab-editor" class="tab-btn" type="button">🎨 主题</button>
       </div>
     </header>
 
@@ -28,21 +32,137 @@
     <div id="panel-cockpit" class="panel-stack">
       <section class="card astro-card">
         <div class="section-head">
-          <h2>小奇点 · 像素伙伴</h2>
-          <span id="stardust-chip" class="stardust-chip" title="戳宇航员、换壁纸都会掉星尘">✦ <strong id="stardust-count">0</strong> <em id="stardust-level">Lv.1</em></span>
+          <h2 id="mascot-heading">炭笔小灵 · 互动伙伴</h2>
+          <span id="stardust-chip" class="stardust-chip" title="戳伙伴、换壁纸都会攒星尘">✦ <strong id="stardust-count">0</strong> <em id="stardust-level">Lv.1</em></span>
         </div>
         <div id="astro-stage" class="astro-stage">
+          <button id="spotlight-pin" class="spotlight-pin" type="button" title="悬停停留或点击查看壁纸故事">
+            📍 <span id="spotlight-pin-text">聚焦故事</span>
+          </button>
           <canvas id="astro-canvas"></canvas>
           <div id="astro-bubble" class="astro-bubble" hidden></div>
           <div class="stardust-track"><div id="stardust-bar" class="stardust-fill"></div></div>
         </div>
+
+        <!-- Windows Spotlight-inspired Hover/Click Story Card -->
+        <div id="story-popover" class="story-card" hidden>
+          <div class="story-top">
+            <img id="story-thumb" class="story-thumb" alt="当前壁纸" />
+            <div class="story-meta">
+              <div id="story-title" class="story-title">—</div>
+              <div id="story-loc" class="story-loc">—</div>
+              <div id="story-tags" class="story-tags"></div>
+            </div>
+          </div>
+          <p id="story-blurb" class="story-blurb"></p>
+          <div class="story-foot">
+            <span id="story-credit" class="muted-mini"></span>
+            <div class="mini-actions">
+              <button id="btn-story-next" class="btn btn-ghost btn-xs" type="button">🎲 换一张 4K</button>
+              <button id="btn-story-apply" class="btn btn-primary btn-xs" type="button">⚡ 设为当前主页</button>
+              <button id="btn-story-close" class="btn btn-ghost btn-xs" type="button">✕</button>
+            </div>
+          </div>
+        </div>
+
         <div class="preset-chips">
-          <button id="chip-wave" class="preset-chip" type="button">👋 打个招呼</button>
-          <button id="chip-sound" class="preset-chip" type="button">🔊 音效开</button>
-          <button id="chip-particles" class="preset-chip" type="button">✨ 粒子开</button>
+          <button id="chip-wave" class="preset-chip" type="button">👋 戳一下</button>
+          <button id="chip-story" class="preset-chip" type="button">📍 壁纸故事</button>
+          <button id="chip-sound" class="preset-chip" type="button">🔊 纸笔音效</button>
+          <button id="chip-particles" class="preset-chip" type="button">✨ 手绘火花</button>
         </div>
       </section>
 
+      <!-- Dual-Mode Chat Hub: Account Web Login + Direct API Micro-Chat -->
+      <section class="card gemini-card">
+        <div class="section-head">
+          <h2>💬 双模副驾驶</h2>
+          <div class="sub-tabs">
+            <button id="chat-tab-web" class="sub-tab active" type="button">🌐 账号网页版</button>
+            <button id="chat-tab-api" class="sub-tab" type="button">🔑 API 微聊天</button>
+          </div>
+        </div>
+
+        <!-- Mode A: Account Direct Login Web Launcher -->
+        <div id="chat-panel-web" class="sub-controls">
+          <button id="btn-gemini-pane" class="btn btn-primary btn-full" type="button">🔐 登录 / 打开 Gemini 网页版（右侧并排）</button>
+          <div class="preset-chips" id="web-shortcuts">
+            <button class="preset-chip" type="button" data-url="https://gemini.google.com/app">✨ Gemini</button>
+            <button class="preset-chip" type="button" data-url="https://claude.ai">🟠 Claude</button>
+            <button class="preset-chip" type="button" data-url="https://chatgpt.com">🟢 ChatGPT</button>
+            <button id="btn-gemini-ext" class="preset-chip" type="button">↗ 系统浏览器</button>
+          </div>
+          <label class="field">
+            <span>传话筒：一句话复制去网页版，或直接丢给反重力</span>
+            <textarea id="bridge-input" rows="2" placeholder="输入问题或把网页版回答粘贴到这里转交给反重力…"></textarea>
+          </label>
+          <div class="dock-buttons">
+            <button id="btn-bridge-gemini" class="btn btn-action" type="button">📋 复制并打开 Gemini</button>
+            <button id="btn-bridge-agy" class="btn btn-action" type="button">📤 发给当前反重力对话</button>
+          </div>
+        </div>
+
+        <!-- Mode B: Direct API Micro-Chat (Gemini Official or OpenAI-compatible) -->
+        <div id="chat-panel-api" class="sub-controls" hidden>
+          <div class="section-head">
+            <span id="api-status-text" class="muted-mini">未配置 API Key</span>
+            <div class="mini-actions">
+              <button id="btn-api-settings" class="btn btn-ghost btn-xs" type="button">⚙ API 设置</button>
+              <button id="btn-api-clear" class="btn btn-ghost btn-xs" type="button">清空记录</button>
+            </div>
+          </div>
+
+          <div id="api-drawer" class="api-drawer" hidden>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>接口类型</span>
+                <select id="api-provider">
+                  <option value="gemini">Gemini 官方 API</option>
+                  <option value="openai">OpenAI 兼容 (DeepSeek/中转)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>模型 ID（可手填）</span>
+                <input id="api-model" type="text" list="api-model-list" placeholder="gemini-4-hydrogen" />
+                <datalist id="api-model-list">
+                  <option value="gemini-4-hydrogen"></option>
+                  <option value="gemini-4-carbon"></option>
+                  <option value="gemini-3.8-flash"></option>
+                  <option value="gemini-3.5-flash-lite"></option>
+                  <option value="gemini-2.5-flash"></option>
+                  <option value="deepseek-chat"></option>
+                  <option value="gpt-4o-mini"></option>
+                </datalist>
+              </label>
+            </div>
+            <label class="field">
+              <span>API Key（仅存本机 .runtime/，绝不上传 GitHub）</span>
+              <input id="api-key-input" type="password" placeholder="粘贴新的 API Key，留空则沿用已保存 Key" />
+            </label>
+            <label class="field">
+              <span>自定义 Base URL（可选，中转站/代理地址）</span>
+              <input id="api-base-url" type="text" placeholder="留空使用官方默认地址" />
+            </label>
+            <div class="dock-buttons">
+              <button id="btn-api-save" class="btn btn-primary btn-xs" type="button">💾 保存 API 配置</button>
+              <button id="btn-api-wipe" class="btn btn-danger btn-xs" type="button">清除 Key</button>
+            </div>
+          </div>
+
+          <div id="api-chat-log" class="chat-log">
+            <div class="chat-empty">配置好 API Key 后，即可在这里直接多轮小窗聊天，每条回复都支持一键转交给反重力执行。</div>
+          </div>
+          <div class="chat-composer">
+            <textarea id="api-chat-input" rows="2" placeholder="直接问 API 模型…（Ctrl+Enter 发送）"></textarea>
+            <div class="dock-buttons">
+              <button id="btn-api-send" class="btn btn-primary" type="button">🚀 发送</button>
+              <button id="btn-api-to-agy" class="btn btn-ghost" type="button">📤 把最新回复发给反重力</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Usage Radar -->
       <section class="card">
         <div class="section-head">
           <h2>📡 用量雷达</h2>
@@ -52,24 +172,6 @@
           </div>
         </div>
         <div id="usage-body" class="usage-body"><div class="usage-empty">正在通过官方 agy CLI 读取额度…</div></div>
-      </section>
-
-      <section class="card gemini-card">
-        <div class="section-head">
-          <h2>✨ Gemini 网页版 · 并排聊天</h2>
-          <span class="tag-pill">用你自己的账号</span>
-        </div>
-        <button id="btn-gemini-pane" class="btn btn-primary btn-full btn-glow" type="button">🔐 登录 / 打开 Gemini（右侧并排标签）</button>
-        <button id="btn-gemini-ext" class="btn btn-ghost btn-full" type="button">↗ 在系统浏览器打开 Gemini</button>
-        <label class="field">
-          <span>快速传话筒：一句话带去 Gemini，或直接丢给反重力</span>
-          <textarea id="bridge-input" rows="3" placeholder="比如：帮我解释一下这段报错 / 把这段 Gemini 的回答交给反重力去改代码…"></textarea>
-        </label>
-        <div class="dock-buttons">
-          <button id="btn-bridge-gemini" class="btn btn-action" type="button">📋 复制并去 Gemini 问</button>
-          <button id="btn-bridge-agy" class="btn btn-action" type="button">📤 发给当前反重力对话</button>
-        </div>
-        <p class="host-tip">💡 Google 禁止网页版被嵌进插件面板，所以它会在 Antigravity 右侧<strong>另开一个内置浏览器标签</strong>，和你的反重力对话并排；如果内置标签里 Google 拒绝登录，就点「系统浏览器打开」。</p>
       </section>
     </div>
 
@@ -85,44 +187,33 @@
           <select id="gallery-target-theme"></select>
         </label>
 
-        <!-- Live Current Theme Status Strip -->
         <div id="target-status" class="status-strip">
           <div class="status-thumb-box">
             <img id="status-home-img" alt="当前主页" hidden />
             <span id="status-home-empty" class="status-empty">无图</span>
           </div>
           <div class="status-details">
-            <div class="status-row">
-              <span class="status-k">当前主页</span>
-              <strong id="status-home-label" class="status-v">—</strong>
-            </div>
-            <div class="status-row">
-              <span class="status-k">聊天背景</span>
-              <strong id="status-chat-label" class="status-v">—</strong>
-            </div>
+            <div class="status-row"><span class="status-k">当前主页</span><strong id="status-home-label" class="status-v">—</strong></div>
+            <div class="status-row"><span class="status-k">聊天背景</span><strong id="status-chat-label" class="status-v">—</strong></div>
             <div class="status-swatches" id="status-swatches"></div>
           </div>
         </div>
 
         <label class="check-row">
           <input id="gallery-sync-palette" type="checkbox" checked />
-          <span>换壁纸时同时切换该壁纸的推荐配色（WCAG AA）</span>
+          <span>换壁纸时自动同步该壁纸的推荐配色（WCAG AA）</span>
         </label>
-
-        <div class="host-tip">
-          💡 <strong>让主窗口立刻生效：</strong>Antigravity 不会自动替你切换已激活预设；写入后在左侧 <strong>Settings &gt; Appearance &gt; Preset</strong> 重新点选该主题（或在 <strong>Plugins</strong> 点 <strong>Apply</strong>）即可立即看到主界面变身！
-        </div>
+        <p class="host-tip">💡 写入后在左侧 <strong>Settings &gt; Appearance &gt; Preset</strong> 重新点选该主题（或点 <strong>Plugins → Apply</strong>）即可让主窗口刷新新壁纸。</p>
       </section>
 
       <section class="card">
         <div class="section-head">
-          <h2>4K 超清壁纸库</h2>
+          <h2>4K 超清壁纸库（含风景 / 人像 / 人文 / 手绘 / 赛博）</h2>
           <span id="gallery-count" class="muted-mini">0 张</span>
         </div>
         <div id="gallery-filters" class="preset-chips"></div>
         <div id="gallery-grid" class="gallery-grid"></div>
 
-        <!-- Selected Wallpaper Quick Action Dock -->
         <div id="gallery-actions" class="action-dock" hidden>
           <div class="dock-head">
             <div class="dock-title-wrap">
@@ -131,13 +222,27 @@
             </div>
             <span id="dock-meta" class="muted-mini"></span>
           </div>
+          <p id="dock-story-preview" class="muted-mini" style="margin:0"></p>
           <div class="dock-buttons">
             <button id="btn-apply-4k" class="btn btn-action" type="button">⚡ 设为 4K 超清主页</button>
-            <button id="btn-apply-svg" class="btn btn-action" type="button">✨ 设为动态特效主页</button>
+            <button id="btn-apply-svg" class="btn btn-action" type="button">✨ 设为手绘动态主页</button>
             <button id="btn-apply-chat" class="btn btn-action" type="button">💬 设为聊天底图</button>
-            <button id="btn-reset-chat" class="btn btn-ghost" type="button">🌌 聊天改回清爽星轨</button>
-            <button id="btn-create-from-wp" class="btn btn-ghost" type="button">➕ 生成独立新主题</button>
+            <button id="btn-reset-chat" class="btn btn-ghost" type="button">🖍️ 聊天改回手绘简底</button>
+            <button id="btn-edit-story" class="btn btn-ghost" type="button">📍 编辑故事</button>
+            <button id="btn-create-from-wp" class="btn btn-ghost" type="button">➕ 生成独立主题</button>
             <button id="btn-delete-wp" class="btn btn-danger" type="button" hidden>🗑️ 删除</button>
+          </div>
+
+          <div id="story-editor" class="api-drawer" hidden>
+            <div class="field-grid-2">
+              <label class="field"><span>地点 / 灵感来源</span><input id="se-loc" type="text" /></label>
+              <label class="field"><span>氛围标签</span><input id="se-mood" type="text" /></label>
+            </div>
+            <label class="field"><span>壁纸聚焦故事简介</span><textarea id="se-blurb" class="sketch-area" rows="2"></textarea></label>
+            <div class="dock-buttons">
+              <button id="btn-save-story" class="btn btn-primary btn-xs" type="button">💾 保存壁纸故事</button>
+              <button id="btn-cancel-story" class="btn btn-ghost btn-xs" type="button">收起</button>
+            </div>
           </div>
         </div>
       </section>
@@ -157,15 +262,121 @@
       </section>
     </div>
 
-    <!-- ==================== TAB 2: THEME EDITOR ==================== -->
+    <!-- ==================== TAB 2: OPEN MASCOT & DESKTOP STUDIO ==================== -->
+    <div id="panel-mascot" class="panel-stack" hidden>
+      <section class="card">
+        <div class="section-head">
+          <h2>开放吉祥物工坊（人人可 DIY）</h2>
+          <span class="tag-pill">掉帧手绘风</span>
+        </div>
+        <div id="mascot-presets" class="mascot-presets">
+          <button class="mascot-opt" type="button" data-preset="doodle"><span class="m-ico">🖍️</span><span>炭笔小灵</span></button>
+          <button class="mascot-opt" type="button" data-preset="astronaut"><span class="m-ico">🚀</span><span>像素宇航员</span></button>
+          <button class="mascot-opt" type="button" data-preset="cat"><span class="m-ico">🐱</span><span>打盹墨猫</span></button>
+          <button class="mascot-opt" type="button" data-preset="ghost"><span class="m-ico">👻</span><span>纸片幽灵</span></button>
+          <button class="mascot-opt" type="button" data-preset="pixel"><span class="m-ico">🧩</span><span>自绘双帧</span></button>
+          <button class="mascot-opt" type="button" data-preset="custom"><span class="m-ico">🖼️</span><span>自定义图</span></button>
+        </div>
+
+        <!-- 12x12 2-Frame Interactive Doodle Painter -->
+        <div id="painter-panel" class="painter-wrap" hidden>
+          <div class="painter-tools">
+            <div class="sub-tabs">
+              <button id="paint-frame-a" class="sub-tab active" type="button">帧 A</button>
+              <button id="paint-frame-b" class="sub-tab" type="button">帧 B（掉帧动效）</button>
+            </div>
+            <div class="mini-actions">
+              <button id="paint-copy-ab" class="btn btn-ghost btn-xs" type="button">复制 A→B</button>
+              <button id="paint-clear" class="btn btn-ghost btn-xs" type="button">清空</button>
+            </div>
+          </div>
+          <div id="paint-palette" class="paint-palette"></div>
+          <div id="pixel-board" class="pixel-board"></div>
+          <span class="muted-mini">提示：在帧 A 和帧 B 画两个略有差异的动作，保存后即自动播放手绘掉帧动画！</span>
+        </div>
+
+        <!-- Custom Image Avatar Uploader -->
+        <div id="custom-mascot-panel" class="sub-controls" hidden>
+          <div id="mascot-drop" class="drop-zone drop-compact" tabindex="0">
+            <img id="mascot-custom-preview" class="thumb" style="object-fit:contain;padding:8px" alt="自定义吉祥物" hidden />
+            <div id="mascot-custom-empty" class="drop-empty">
+              <strong>+ 拖入透明 PNG / SVG / WebP 作为你的专属吉祥物</strong>
+              <span>自动压缩并支持手绘掉帧微颤 &amp; 同步到主窗口聊天栏</span>
+            </div>
+            <input id="mascot-file" type="file" accept=".png,.webp,.svg,.jpg,.jpeg,image/png,image/webp,image/svg+xml,image/jpeg" hidden />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head"><h2>性格、动效与主窗口桌面自定义</h2></div>
+        <div class="field-grid-2">
+          <label class="field">
+            <span>吉祥物名字</span>
+            <input id="mascot-name" type="text" placeholder="炭笔小灵" />
+          </label>
+          <label class="field">
+            <span>动效节奏（掉帧控制）</span>
+            <select id="mascot-motion">
+              <option value="action">🎯 交互/工作时动（推荐）</option>
+              <option value="boil">🎞️ 持续掉帧微颤（6 FPS）</option>
+              <option value="still">🧘 完全静止</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>自定义台词（每行一句，戳它时随机说话）</span>
+          <textarea id="mascot-quotes" class="sketch-area" rows="3"></textarea>
+        </label>
+
+        <label class="check-row">
+          <input id="mascot-show-main" type="checkbox" checked />
+          <span>在 Antigravity 主窗口聊天栏中显示我的自定义吉祥物</span>
+        </label>
+
+        <div class="field-grid-2">
+          <label class="field">
+            <span>主窗口吉祥物位置</span>
+            <select id="mascot-position">
+              <option value="bottom-left">左下角（输入框旁）</option>
+              <option value="bottom-right">右下角</option>
+              <option value="top-right">右上角</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>主窗口手绘纸纹质感</span>
+            <select id="mascot-grain">
+              <option value="soft">轻柔手绘纸纹</option>
+              <option value="rich">浓郁手帐纸纹</option>
+              <option value="none">关闭纸纹</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="slider-field">
+          <span>主窗口吉祥物大小：<strong id="val-mascot-scale">1.00×</strong></span>
+          <input id="range-mascot-scale" type="range" min="0.7" max="1.45" step="0.05" value="1" />
+        </label>
+
+        <label class="field">
+          <span>同步写入到哪套主窗口主题</span>
+          <select id="mascot-sync-theme"></select>
+        </label>
+
+        <button id="btn-mascot-save" class="btn btn-primary btn-full" type="button">✨ 保存吉祥物并同步到主窗口主题</button>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 3: THEME EDITOR ==================== -->
     <div id="panel-editor" class="panel-stack" hidden>
       <section class="card">
         <div class="section-head">
           <h2>集合体全部主题（最多 32 套）</h2>
           <div class="mini-actions">
-            <button id="btn-new" class="btn btn-primary" type="button">+ 新建</button>
-            <button id="btn-clone" class="btn btn-ghost" type="button">复制</button>
-            <button id="btn-delete" class="btn btn-danger" type="button">删除</button>
+            <button id="btn-new" class="btn btn-primary btn-xs" type="button">+ 新建</button>
+            <button id="btn-clone" class="btn btn-ghost btn-xs" type="button">复制</button>
+            <button id="btn-delete" class="btn btn-danger btn-xs" type="button">删除</button>
           </div>
         </div>
         <div id="theme-list" class="theme-list"></div>
@@ -180,14 +391,8 @@
           </div>
         </div>
         <div class="field-grid">
-          <label class="field">
-            <span>显示名称（Settings 预设列表中显示）</span>
-            <input id="input-label" type="text" placeholder="例如：Neon Rain · 赛博雨夜" />
-          </label>
-          <label class="field">
-            <span>主题 ID（小写字母/数字/连字符）</span>
-            <input id="input-id" type="text" placeholder="例如：my-4k-cyber" />
-          </label>
+          <label class="field"><span>显示名称（Preset 列表可见）</span><input id="input-label" type="text" /></label>
+          <label class="field"><span>主题 ID</span><input id="input-id" type="text" /></label>
         </div>
       </section>
 
@@ -223,7 +428,7 @@
           <img id="home-preview" class="thumb" alt="主页壁纸预览" hidden />
           <div id="home-empty" class="drop-empty">
             <strong>点击或拖拽图片替换主页壁纸</strong>
-            <span>支持 4K 原图（最大 4 MiB）或自动叠动态 SVG 特效</span>
+            <span>支持 4K 原图（最大 4 MiB）或自动叠手绘动态 SVG 特效</span>
           </div>
           <input id="home-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden />
         </div>
@@ -232,10 +437,11 @@
           <label class="field">
             <span>动态 SVG 特效模式</span>
             <select id="select-home-effect">
+              <option value="hand-drawn">🖍️ 手绘暖光 + 掉帧星芒 + 吉祥物（推荐）</option>
               <option value="none">🖼️ 纯 4K 静态原图（最清晰，支持 4 MiB）</option>
-              <option value="cyber-rain">⚡ 赛博流光雨 + 霓虹扫描线（动态 SVG）</option>
-              <option value="singularity">✨ 奇点星环 + 闪烁星芒 + 光尘（动态 SVG）</option>
-              <option value="starlight">🌠 梦幻闪烁星芒 + 呼吸极光（动态 SVG）</option>
+              <option value="cyber-rain">⚡ 赛博流光雨（动态 SVG）</option>
+              <option value="singularity">✨ 奇点星环（动态 SVG）</option>
+              <option value="starlight">🌠 梦幻星芒（动态 SVG）</option>
             </select>
           </label>
           <label class="slider-field">
@@ -246,14 +452,12 @@
       </section>
 
       <section class="card">
-        <div class="section-head">
-          <h2>聊天背景（Chat）</h2>
-        </div>
+        <div class="section-head"><h2>聊天背景（Chat）</h2></div>
         <div class="sub-controls">
           <label class="field">
             <span>聊天页背景模式</span>
             <select id="select-chat-mode">
-              <option value="auto-orbital">🌌 自动匹配配色的星轨 + 角落动效徽章（护眼清晰）</option>
+              <option value="auto-orbital">🖍️ 自动匹配配色的手绘简底 + 你的自定义吉祥物</option>
               <option value="custom-image">🖼️ 自定义图片做聊天底图</option>
               <option value="none">🚫 纯色无背景</option>
             </select>
@@ -263,15 +467,12 @@
               <img id="chat-preview" class="thumb" alt="聊天壁纸预览" hidden />
               <div id="chat-empty" class="drop-empty">
                 <strong>点击或拖拽聊天底图</strong>
-                <span>建议不透明度 0.15–0.30，避免影响代码阅读</span>
+                <span>建议不透明度 0.15–0.28，正文清晰护眼</span>
               </div>
               <input id="chat-file" type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" hidden />
             </div>
             <div id="chat-upload-info" class="hint-line"></div>
-            <label class="check-row">
-              <input id="check-chatcol" type="checkbox" checked />
-              <span>保留角落动态徽章与底部微光</span>
-            </label>
+            <label class="check-row"><input id="check-chatcol" type="checkbox" checked /><span>同时保留角落手绘徽章与你的吉祥物</span></label>
           </div>
           <label class="slider-field">
             <span>聊天不透明度：<strong id="val-chat-opacity">0.95</strong></span>

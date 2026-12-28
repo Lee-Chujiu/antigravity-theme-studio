@@ -1,8 +1,8 @@
 {
   "name": "antigravity-theme-studio",
   "displayName": "Antigravity Theme Studio · 4K 主题工坊",
-  "version": "1.0.0",
-  "description": "All-in-one Antigravity 4K Ultra-HD Wallpaper Gallery, animated SVG cyberpunk & deep-space themes, Gemini-chan Elements trilogy, and a built-in Sidebar DIY Theme Studio.",
+  "version": "2.0.0",
+  "description": "All-in-one Antigravity theme & wallpaper studio featuring a Claude-inspired hand-drawn editorial UI with stepped stop-motion animations, 12 WCAG-AA themes (including Gemini-chan Elements), 8 curated 4K Spotlight wallpapers with story cards, an open Mascot & Desktop Studio (presets, 12x12 2-frame pixel painter, custom image upload), live usage radar, and a dual-mode Web Account + direct API micro-chat hub.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Lee-Chujiu",
@@ -12,7 +12,7 @@
   "repository": "https://github.com/Lee-Chujiu/antigravity-theme-studio",
   "suggestedPrompts": [
     "Open the 4K DIY Theme Studio in the side panel",
-    "Add a new 4K wallpaper theme to Antigravity Theme Studio",
-    "Help me customize colors and animated SVG effects in my theme"
+    "Design a custom mascot and desktop layout in Antigravity Theme Studio",
+    "Add a new 4K wallpaper with a Spotlight story to Antigravity Theme Studio"
   ]
 }

@@ -1,12 +1,12 @@
+import { execFile } from 'node:child_process';
 import {
   copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync
 } from 'node:fs';
-import { execFile } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SidecarApp, Response } from 'sidecar_sdk';
-import { buildAstroSvgGroup } from './astro.mjs';
+import { buildMascotSvgGroup, DEFAULT_PIXEL_A, DEFAULT_PIXEL_B } from './mascot.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '../..');
@@ -17,11 +17,13 @@ const THUMBS_DIR = join(WALLPAPERS_DIR, 'thumbs');
 const GALLERY_MANIFEST = join(ASSETS_DIR, 'wallpapers.json');
 const RUNTIME_DIR = join(PLUGIN_ROOT, '.runtime');
 const PREFS_FILE = join(RUNTIME_DIR, 'prefs.json');
-mkdirSync(RUNTIME_DIR, { recursive: true });
+const MASCOT_FILE = join(RUNTIME_DIR, 'mascot.json');
+const SECRETS_FILE = join(RUNTIME_DIR, 'secrets.json');
 
 mkdirSync(THEMES_DIR, { recursive: true });
 mkdirSync(WALLPAPERS_DIR, { recursive: true });
 mkdirSync(THUMBS_DIR, { recursive: true });
+mkdirSync(RUNTIME_DIR, { recursive: true });
 
 const MAX_SVG_BYTES = 512 * 1024;
 const MAX_RASTER_BYTES = 4 * 1024 * 1024;
@@ -44,6 +46,27 @@ const MIME = {
   '.jpeg': 'image/jpeg'
 };
 const NO_STORE = { 'Cache-Control': 'no-store' };
+
+const DEFAULT_MASCOT = {
+  preset: 'doodle',
+  name: '炭笔小灵',
+  motionMode: 'action', // 'action' | 'boil' | 'still'
+  showInMainWindow: true,
+  position: 'bottom-left', // 'bottom-left' | 'bottom-right' | 'top-right'
+  scale: 1,
+  paperGrain: 'soft', // 'none' | 'soft' | 'rich'
+  quotes: [
+    '停下来看看今天这张壁纸的故事吧 ✦',
+    '写累了就歇一分钟，我帮你看着额度',
+    '手绘掉帧的感觉是不是很温柔？',
+    '去「🐾 吉祥物」里可以把我画成任何样子！',
+    '今天也一起慢慢写出漂亮代码～',
+    '点左上角可以打开壁纸聚焦故事卡 📍'
+  ],
+  pixelFrameA: DEFAULT_PIXEL_A,
+  pixelFrameB: DEFAULT_PIXEL_B,
+  customImageRel: ''
+};
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), { status, contentType: MIME['.json'], headers: NO_STORE });
@@ -76,21 +99,13 @@ function sanitizeId(raw) {
   return /^[a-z0-9][a-z0-9-_]{0,47}$/.test(id) ? id : '';
 }
 
-function isHex6(v) {
-  return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim());
-}
-
-function isHex6or8(v) {
-  return typeof v === 'string' && /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim());
-}
+function isHex6(v) { return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.trim()); }
+function isHex6or8(v) { return typeof v === 'string' && /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim()); }
 
 function stripJsonComments(text) {
-  let out = '';
-  let inStr = false;
-  let esc = false;
+  let out = '', inStr = false, esc = false;
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
+    const ch = text[i], next = text[i + 1];
     if (inStr) {
       out += ch;
       if (esc) esc = false;
@@ -99,25 +114,14 @@ function stripJsonComments(text) {
       continue;
     }
     if (ch === '"') { inStr = true; out += ch; continue; }
-    if (ch === '/' && next === '/') {
-      while (i < text.length && text[i] !== '\n') i++;
-      out += '\n';
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      i += 2;
-      while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++;
-      i++;
-      continue;
-    }
+    if (ch === '/' && next === '/') { while (i < text.length && text[i] !== '\n') i++; out += '\n'; continue; }
+    if (ch === '/' && next === '*') { i += 2; while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i++; i++; continue; }
     out += ch;
   }
   return out.replace(/,\s*([}\]])/g, '$1');
 }
 
-function readJsonFile(filePath) {
-  return JSON.parse(stripJsonComments(readFileSync(filePath, 'utf8')));
-}
+function readJsonFile(filePath) { return JSON.parse(stripJsonComments(readFileSync(filePath, 'utf8'))); }
 
 function safeAssetPath(relSrc) {
   if (typeof relSrc !== 'string' || !relSrc || relSrc.includes('..') || relSrc.startsWith('/') || relSrc.startsWith('\\')) return null;
@@ -145,6 +149,28 @@ function assetToDataUrl(relSrc) {
   }
 }
 
+/* ---------- Mascot config persistence ---------- */
+function readMascotConfig() {
+  let saved = {};
+  try { saved = JSON.parse(readFileSync(MASCOT_FILE, 'utf8')); } catch {}
+  const cfg = {
+    ...DEFAULT_MASCOT,
+    ...saved,
+    quotes: Array.isArray(saved.quotes) && saved.quotes.length ? saved.quotes : DEFAULT_MASCOT.quotes,
+    pixelFrameA: Array.isArray(saved.pixelFrameA) && saved.pixelFrameA.length === 12 ? saved.pixelFrameA : DEFAULT_MASCOT.pixelFrameA,
+    pixelFrameB: Array.isArray(saved.pixelFrameB) && saved.pixelFrameB.length === 12 ? saved.pixelFrameB : DEFAULT_MASCOT.pixelFrameB
+  };
+  cfg.customImageDataUrl = cfg.customImageRel ? assetToDataUrl(cfg.customImageRel) : '';
+  return cfg;
+}
+
+function mascotPositionCoords(pos) {
+  if (pos === 'bottom-right') return { x: 808, y: 782 };
+  if (pos === 'top-right') return { x: 804, y: 82 };
+  return { x: 32, y: 782 };
+}
+
+/* ---------- Theme helpers ---------- */
 function findThemeFileById(targetId) {
   const files = readdirSync(THEMES_DIR).filter(f => f.endsWith('.json')).sort();
   for (const file of files) {
@@ -179,9 +205,7 @@ function detectChatMode(wallpapers) {
   if (!wallpapers?.chat?.src) return 'none';
   const src = wallpapers.chat.src;
   if (src.endsWith('.svg')) {
-    if (src.includes('gemini-chan/') || src.includes('chat-cyber-') || src.includes('chat-neon-') || src.includes('chat-skyline-')) {
-      return 'auto-orbital';
-    }
+    if (src.includes('gemini-chan/') || src.includes('chat-')) return 'auto-orbital';
     const full = safeAssetPath(src);
     if (full && existsSync(full)) {
       try {
@@ -200,7 +224,6 @@ function listThemes() {
       const data = readJsonFile(join(THEMES_DIR, file));
       const id = data.id || file.replace(/\.json$/i, '');
       const homeSrc = data.wallpapers?.home?.src || '';
-      const baseWebp = `assets/home-${id}.webp`;
       themes.push({
         id,
         file,
@@ -211,7 +234,7 @@ function listThemes() {
         wallpapers: data.wallpapers || {},
         meta: {
           homeEffect: detectHomeEffect(homeSrc),
-          hasBaseWebp: existsSync(join(PLUGIN_ROOT, baseWebp)),
+          hasBaseWebp: existsSync(join(PLUGIN_ROOT, `assets/home-${id}.webp`)),
           chatMode: detectChatMode(data.wallpapers),
           isGemini: homeSrc.includes('gemini-chan/'),
           is4kRaster: Boolean(homeSrc && !homeSrc.endsWith('.svg'))
@@ -245,11 +268,7 @@ function listGallery() {
     let sizeKB = 0;
     try { sizeKB = Math.round(statSync(full).size / 1024); } catch {}
     const thumbSrc = item.thumb && safeAssetPath(item.thumb) && existsSync(safeAssetPath(item.thumb)) ? item.thumb : item.src;
-    result.push({
-      ...item,
-      sizeKB,
-      thumbDataUrl: assetToDataUrl(thumbSrc)
-    });
+    result.push({ ...item, sizeKB, thumbDataUrl: assetToDataUrl(thumbSrc) });
   }
   return result;
 }
@@ -264,116 +283,63 @@ function validateSvgText(text) {
   return null;
 }
 
-function buildAnimatedHomeSvg({ base64, mime, width, height, effect, primary, accent, bg }) {
+function buildAnimatedHomeSvg({ base64, mime, width, height, effect, primary, accent, bg, fg, mascot }) {
   const w = Math.max(320, Math.min(2560, Math.round(Number(width) || 1344)));
   const h = Math.max(240, Math.min(1800, Math.round(Number(height) || 756)));
-  const p = isHex6(primary) ? primary : '#2FD4F0';
-  const a = isHex6(accent) ? accent : '#B48CFF';
-  const b = isHex6(bg) ? bg : '#0B0F1A';
+  const p = isHex6(primary) ? primary : '#DE7356';
+  const a = isHex6(accent) ? accent : '#E5B567';
+  const b = isHex6(bg) ? bg : '#1B1917';
+  const f = isHex6(fg) ? fg : '#EFE9DF';
   const cx = (w * 0.5).toFixed(1);
   const cy = (h * 0.34).toFixed(1);
   const r1 = (Math.min(w, h) * 0.24).toFixed(1);
-  const r2 = (Math.min(w, h) * 0.30).toFixed(1);
 
   let overlayDefs = '';
   let overlayStyle = '';
   let overlayBody = '';
 
-  if (effect === 'singularity') {
-    const ticks = [];
-    for (let i = 0; i < 48; i++) {
-      const ang = (i * 7.5) * Math.PI / 180;
-      const major = i % 4 === 0;
-      const rr1 = Number(r1) - (major ? 12 : 7);
-      const rr2 = Number(r1);
-      const x1 = (Number(cx) + Math.cos(ang) * rr1).toFixed(1);
-      const y1 = (Number(cy) + Math.sin(ang) * rr1).toFixed(1);
-      const x2 = (Number(cx) + Math.cos(ang) * rr2).toFixed(1);
-      const y2 = (Number(cy) + Math.sin(ang) * rr2).toFixed(1);
-      ticks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? p : a}" stroke-opacity="${major ? 0.52 : 0.22}" stroke-width="${major ? 1.2 : 0.75}"/>`);
-    }
+  if (effect === 'hand-drawn') {
+    overlayDefs = `<radialGradient id="diy-warm" cx="50%" cy="32%" r="55%"><stop offset="0%" stop-color="${p}" stop-opacity="0.2"/><stop offset="65%" stop-color="${a}" stop-opacity="0.07"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
+    overlayStyle = `
+      .st-glow { animation: sg 4.2s steps(4, end) infinite; }
+      .st-spark { animation: ss 3.4s steps(3, end) infinite; }
+      @keyframes sg { 0%,100% { opacity:0.42; } 50% { opacity:0.92; } }
+      @keyframes ss { 0%,100% { opacity:0.22; } 50% { opacity:0.95; } }`;
+    const mascotMarkup = mascot ? buildMascotSvgGroup({ mascot, x: Math.round(w * 0.72), y: Math.round(h * 0.48), accent: p, accent2: a, ink: f, dark: b, cls: 'hdm' }) : '';
+    overlayBody = `
+      <rect class="st-glow" width="${w}" height="${h}" fill="url(#diy-warm)"/>
+      <g class="st-spark" stroke="${f}" stroke-width="1.5" stroke-linecap="round" opacity="0.65">
+        <path d="M${(w * 0.16).toFixed(0)} ${(h * 0.18).toFixed(0)} v14 m-7 -7 h14"/>
+        <path d="M${(w * 0.84).toFixed(0)} ${(h * 0.22).toFixed(0)} v14 m-7 -7 h14" stroke="${p}"/>
+        <path d="M${(w * 0.52).toFixed(0)} ${(h * 0.11).toFixed(0)} v10 m-5 -5 h10" stroke="${a}"/>
+      </g>
+      ${mascotMarkup}`;
+  } else if (effect === 'singularity') {
     overlayDefs = `<radialGradient id="diy-aura" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${p}" stop-opacity="0.18"/><stop offset="65%" stop-color="${a}" stop-opacity="0.09"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
     overlayStyle = `
-      .spin-cw  { animation: spin 46s linear infinite; transform-origin: ${cx}px ${cy}px; }
-      .spin-ccw { animation: spin-rev 60s linear infinite; transform-origin: ${cx}px ${cy}px; }
-      .breathe  { animation: breathe 5.8s ease-in-out infinite; transform-origin: ${cx}px ${cy}px; }
-      .blink    { animation: blink 4.8s ease-in-out infinite; }
-      .rise     { animation: rise 15s linear infinite; }
+      .spin-cw { animation: spin 46s steps(48, end) infinite; transform-origin: ${cx}px ${cy}px; }
+      .breathe { animation: breathe 5.4s steps(4, end) infinite; transform-origin: ${cx}px ${cy}px; }
       @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      @keyframes spin-rev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-      @keyframes breathe { 0%,100% { opacity: 0.4; transform: scale(0.96); } 50% { opacity: 0.9; transform: scale(1.04); } }
-      @keyframes blink { 0%,18%,82%,100% { opacity: 0.16; transform: scale(0.75); } 50% { opacity: 0.96; transform: scale(1.1); } }
-      @keyframes rise { 0% { transform: translateY(35px); opacity: 0; } 14% { opacity: 0.85; } 80% { opacity: 0.45; } 100% { transform: translateY(-260px); opacity: 0; } }`;
+      @keyframes breathe { 0%,100% { opacity: 0.42; } 50% { opacity: 0.9; } }`;
     overlayBody = `
       <circle class="breathe" cx="${cx}" cy="${cy}" r="${r1}" fill="url(#diy-aura)"/>
       <g class="spin-cw" fill="none">
-        <circle cx="${cx}" cy="${cy}" r="${r1}" stroke="${p}" stroke-opacity="0.3" stroke-width="1.1" stroke-dasharray="32 14 8 14"/>
-        ${ticks.join('')}
-        <circle cx="${(Number(cx) + Number(r1)).toFixed(1)}" cy="${cy}" r="3.4" fill="${p}" fill-opacity="0.9"/>
-      </g>
-      <g class="spin-ccw" fill="none">
-        <circle cx="${cx}" cy="${cy}" r="${r2}" stroke="${a}" stroke-opacity="0.22" stroke-width="1.1" stroke-dasharray="62 20 14 20"/>
-        <circle cx="${cx}" cy="${(Number(cy) - Number(r2)).toFixed(1)}" r="3.2" fill="#FDE68A" fill-opacity="0.88"/>
-      </g>
-      ${[
-        [0.12, 0.14, 8, p, 4.7, -1.1], [0.28, 0.10, 7, '#FFFFFF', 5.4, -2.5],
-        [0.72, 0.12, 8.5, a, 4.9, -0.7], [0.87, 0.18, 7.5, p, 5.8, -3.1],
-        [0.19, 0.34, 6.5, '#FDE68A', 5.2, -1.9], [0.82, 0.36, 7.2, '#FFFFFF', 4.6, -2.8]
-      ].map(([rx, ry, sr, col, dur, del]) => {
-        const sx = (w * rx).toFixed(1), sy = (h * ry).toFixed(1), q = (sr * 0.16).toFixed(1);
-        return `<g class="blink" style="transform-origin:${sx}px ${sy}px;animation-duration:${dur}s;animation-delay:${del}s"><path d="M${sx},${(Number(sy) - sr).toFixed(1)} Q${(Number(sx) + Number(q)).toFixed(1)},${(Number(sy) - Number(q)).toFixed(1)} ${(Number(sx) + sr).toFixed(1)},${sy} Q${(Number(sx) + Number(q)).toFixed(1)},${(Number(sy) + Number(q)).toFixed(1)} ${sx},${(Number(sy) + sr).toFixed(1)} Q${(Number(sx) - Number(q)).toFixed(1)},${(Number(sy) + Number(q)).toFixed(1)} ${(Number(sx) - sr).toFixed(1)},${sy} Q${(Number(sx) - Number(q)).toFixed(1)},${(Number(sy) - Number(q)).toFixed(1)} ${sx},${(Number(sy) - sr).toFixed(1)} Z" fill="${col}"/></g>`;
-      }).join('')}
-      ${[0.14, 0.28, 0.42, 0.58, 0.72, 0.86].map((rx, idx) => {
-        const mx = (w * rx).toFixed(1), my = (h * 0.84).toFixed(1);
-        const col = idx % 2 === 0 ? p : a;
-        return `<g class="rise" style="animation-duration:${(11 + idx * 1.4).toFixed(1)}s;animation-delay:${(-idx * 2.1).toFixed(1)}s"><circle cx="${mx}" cy="${my}" r="2.4" fill="${col}" fill-opacity="0.78"/></g>`;
-      }).join('')}`;
-  } else if (effect === 'starlight') {
-    overlayDefs = `<radialGradient id="diy-glow-top" cx="50%" cy="20%" r="55%"><stop offset="0%" stop-color="${p}" stop-opacity="0.18"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
-    overlayStyle = `
-      .breathe { animation: breathe 6.4s ease-in-out infinite; }
-      .blink   { animation: blink 5s ease-in-out infinite; }
-      .rise    { animation: rise 14s linear infinite; }
-      @keyframes breathe { 0%,100% { opacity: 0.45; } 50% { opacity: 0.95; } }
-      @keyframes blink { 0%,16%,84%,100% { opacity: 0.14; transform: scale(0.72); } 50% { opacity: 0.98; transform: scale(1.12); } }
-      @keyframes rise { 0% { transform: translateY(35px); opacity: 0; } 15% { opacity: 0.82; } 80% { opacity: 0.42; } 100% { transform: translateY(-280px); opacity: 0; } }`;
-    overlayBody = `
-      <rect class="breathe" width="${w}" height="${h}" fill="url(#diy-glow-top)"/>
-      ${[
-        [0.09, 0.14, 9, '#FFFFFF', 4.6, -0.8], [0.22, 0.24, 7.5, p, 5.5, -2.4],
-        [0.36, 0.11, 8, a, 4.9, -1.2], [0.51, 0.08, 7, '#FDE68A', 6.1, -3.5],
-        [0.66, 0.16, 9.5, p, 4.8, -2.0], [0.79, 0.11, 7.5, '#FFFFFF', 5.3, -0.4],
-        [0.91, 0.22, 8.5, a, 5.9, -3.8], [0.15, 0.48, 7, a, 5.1, -1.6],
-        [0.86, 0.45, 7.5, p, 4.7, -2.9]
-      ].map(([rx, ry, sr, col, dur, del]) => {
-        const sx = (w * rx).toFixed(1), sy = (h * ry).toFixed(1), q = (sr * 0.16).toFixed(1);
-        return `<g class="blink" style="transform-origin:${sx}px ${sy}px;animation-duration:${dur}s;animation-delay:${del}s"><path d="M${sx},${(Number(sy) - sr).toFixed(1)} Q${(Number(sx) + Number(q)).toFixed(1)},${(Number(sy) - Number(q)).toFixed(1)} ${(Number(sx) + sr).toFixed(1)},${sy} Q${(Number(sx) + Number(q)).toFixed(1)},${(Number(sy) + Number(q)).toFixed(1)} ${sx},${(Number(sy) + sr).toFixed(1)} Q${(Number(sx) - Number(q)).toFixed(1)},${(Number(sy) + Number(q)).toFixed(1)} ${(Number(sx) - sr).toFixed(1)},${sy} Q${(Number(sx) - Number(q)).toFixed(1)},${(Number(sy) - Number(q)).toFixed(1)} ${sx},${(Number(sy) - sr).toFixed(1)} Z" fill="${col}"/></g>`;
-      }).join('')}
-      ${[0.12, 0.26, 0.40, 0.54, 0.68, 0.82, 0.92].map((rx, idx) => {
-        const mx = (w * rx).toFixed(1), my = (h * 0.86).toFixed(1);
-        const col = idx % 2 === 0 ? p : a;
-        return `<g class="rise" style="animation-duration:${(10.5 + idx * 1.3).toFixed(1)}s;animation-delay:${(-idx * 1.9).toFixed(1)}s"><polygon points="${mx},${Number(my) - 4} ${Number(mx) + 3},${my} ${mx},${Number(my) + 4} ${Number(mx) - 3},${my}" fill="${col}" fill-opacity="0.72"/></g>`;
-      }).join('')}`;
-  } else if (effect === 'cyber-rain') {
-    overlayDefs = `<linearGradient id="diy-scan" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p}" stop-opacity="0"/><stop offset="50%" stop-color="${p}" stop-opacity="0.16"/><stop offset="100%" stop-color="${a}" stop-opacity="0"/></linearGradient>`;
-    overlayStyle = `
-      .scan { animation: scan 7s linear infinite; }
-      .drop { animation: drop 3.8s linear infinite; }
-      .pulse { animation: pulse 4.5s ease-in-out infinite; }
-      @keyframes scan { 0% { transform: translateY(-60px); opacity: 0; } 12% { opacity: 0.9; } 85% { opacity: 0.7; } 100% { transform: translateY(${h}px); opacity: 0; } }
-      @keyframes drop { 0% { transform: translateY(-60px); opacity: 0; } 15% { opacity: 0.72; } 85% { opacity: 0.5; } 100% { transform: translateY(${h}px); opacity: 0; } }
-      @keyframes pulse { 0%,100% { opacity: 0.28; } 50% { opacity: 0.9; } }`;
-    overlayBody = `
-      <rect class="scan" x="0" y="0" width="${w}" height="46" fill="url(#diy-scan)"/>
-      ${[0.06, 0.14, 0.23, 0.34, 0.45, 0.56, 0.67, 0.76, 0.85, 0.93].map((rx, idx) => {
-        const x = (w * rx).toFixed(1);
-        const len = 30 + (idx % 3) * 18;
-        const col = idx % 2 === 0 ? p : a;
-        return `<line class="drop" x1="${x}" y1="0" x2="${x}" y2="${len}" stroke="${col}" stroke-width="1.35" stroke-linecap="round" style="animation-duration:${(2.6 + (idx % 4) * 0.75).toFixed(2)}s;animation-delay:${(-idx * 0.65).toFixed(2)}s"/>`;
-      }).join('')}
-      <g class="pulse" fill="none" stroke="${p}" stroke-width="1.4">
-        <path d="M28 62 V28 H64 M${w - 28} 62 V28 H${w - 64}"/>
+        <circle cx="${cx}" cy="${cy}" r="${r1}" stroke="${p}" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="28 12 6 12"/>
+        <circle cx="${(Number(cx) + Number(r1)).toFixed(1)}" cy="${cy}" r="3.4" fill="${p}"/>
       </g>`;
+  } else if (effect === 'starlight') {
+    overlayStyle = `.blink { animation: blink 4.4s steps(3, end) infinite; } @keyframes blink { 0%,100% { opacity: 0.2; } 50% { opacity: 0.96; } }`;
+    overlayBody = [
+      [0.12, 0.14, 8, '#FFFFFF'], [0.34, 0.11, 7, p], [0.68, 0.16, 9, a], [0.88, 0.20, 7, '#FFFFFF']
+    ].map(([rx, ry, sr, col], idx) => {
+      const sx = (w * rx).toFixed(1), sy = (h * ry).toFixed(1);
+      return `<g class="blink" style="animation-delay:${-idx * 1.1}s" stroke="${col}" stroke-width="1.5" stroke-linecap="round"><path d="M${sx} ${(Number(sy) - sr).toFixed(1)} v${sr * 2} M${(Number(sx) - sr).toFixed(1)} ${sy} h${sr * 2}"/></g>`;
+    }).join('');
+  } else if (effect === 'cyber-rain') {
+    overlayStyle = `.drop { animation: drop 3.2s steps(10, end) infinite; } @keyframes drop { 0% { transform: translateY(-50px); opacity:0; } 20% { opacity:0.7; } 85% { opacity:0.4; } 100% { transform: translateY(${h}px); opacity:0; } }`;
+    overlayBody = [0.08, 0.21, 0.37, 0.54, 0.71, 0.86].map((rx, idx) =>
+      `<line class="drop" x1="${(w * rx).toFixed(1)}" y1="0" x2="${(w * rx - 10).toFixed(1)}" y2="34" stroke="${idx % 2 ? a : p}" stroke-width="1.4" stroke-linecap="round" style="animation-delay:${-idx * 0.55}s"/>`
+    ).join('');
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" data-diy-effect="${escapeXml(effect)}">
@@ -389,127 +355,77 @@ function buildAnimatedHomeSvg({ base64, mime, width, height, effect, primary, ac
     </mask>
     <style>
       .vp-narrow { display: none; }
-      @media (max-aspect-ratio: 4/3) {
-        .vp-wide { display: none; }
-        .vp-narrow { display: inline; }
-      }
+      @media (max-aspect-ratio: 4/3) { .vp-wide { display: none; } .vp-narrow { display: inline; } }
       ${overlayStyle}
-      @media (prefers-reduced-motion: reduce) {
-        * { animation: none !important; }
-      }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
     </style>
     <g id="home-scene">
       <image href="data:${mime};base64,${base64}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>
       ${overlayBody}
     </g>
   </defs>
-  <svg class="vp-wide" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin slice">
-    <use href="#home-scene"/>
-  </svg>
-  <svg class="vp-narrow" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin meet">
-    <use href="#home-scene" mask="url(#narrow-fade-mask)"/>
-  </svg>
+  <svg class="vp-wide" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin slice"><use href="#home-scene"/></svg>
+  <svg class="vp-narrow" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin meet"><use href="#home-scene" mask="url(#narrow-fade-mask)"/></svg>
 </svg>
 `;
 }
 
-function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg }) {
-  const p = isHex6(primary) ? primary : '#2FD4F0';
-  const a = isHex6(accent) ? accent : '#B48CFF';
-  const w = isHex6(warning) ? warning : '#F5C26B';
-  const b = isHex6(bg) ? bg : '#0B0F1A';
-  const f = isHex6(fg) ? fg : '#D8E2F4';
-  const badgeTop = escapeXml(String(id || 'DIY').toUpperCase().slice(0, 12));
-  const badgeSub = escapeXml(String(label || 'STUDIO').slice(0, 14));
+function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg, mascot }) {
+  const p = isHex6(primary) ? primary : '#DE7356';
+  const a = isHex6(accent) ? accent : '#E5A27C';
+  const w = isHex6(warning) ? warning : '#E5B567';
+  const b = isHex6(bg) ? bg : '#1B1917';
+  const f = isHex6(fg) ? fg : '#EFE9DF';
+  const badgeTop = escapeXml(String(id || 'STUDIO').toUpperCase().slice(0, 12));
+  const badgeSub = escapeXml(String(label || 'HAND-DRAWN').slice(0, 14));
+  const mCfg = mascot || readMascotConfig();
+  const pos = mascotPositionCoords(mCfg.position);
+  const mascotGroup = buildMascotSvgGroup({ mascot: mCfg, x: pos.x, y: pos.y, accent: p, accent2: a, ink: f, dark: b, cls: 'dccm' });
+
+  const grainLayer = mCfg.paperGrain === 'none' ? '' : `
+  <filter id="ed-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter>
+  <rect width="1600" height="1000" filter="url(#ed-grain)" opacity="${mCfg.paperGrain === 'rich' ? '0.05' : '0.025'}"/>`;
 
   const chatSvg = `<svg xmlns="http://www.w3.org/2000/svg" data-diy-chat="auto-orbital" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <radialGradient id="dc-n1" cx="84%" cy="18%" r="54%">
-      <stop offset="0%" stop-color="${p}" stop-opacity="0.14"/>
-      <stop offset="48%" stop-color="${a}" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="dc-n2" cx="14%" cy="84%" r="50%">
-      <stop offset="0%" stop-color="${a}" stop-opacity="0.11"/>
-      <stop offset="52%" stop-color="${p}" stop-opacity="0.04"/>
-      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="dc-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${p}" stop-opacity="0.04"/>
-      <stop offset="50%" stop-color="${p}" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="${a}" stop-opacity="0.05"/>
-    </linearGradient>
-    <style>
-      .drift { animation: drift 16s ease-in-out infinite; }
-      .pulse { animation: pulse 9s ease-in-out infinite; }
-      @keyframes drift { 0%,100% { opacity: 0.78; } 50% { opacity: 1; } }
-      @keyframes pulse { 0%,100% { opacity: 0.52; } 50% { opacity: 1; } }
-      @media (prefers-reduced-motion: reduce) { .drift, .pulse { animation: none; } }
-    </style>
+    <radialGradient id="dc-n1" cx="84%" cy="18%" r="54%"><stop offset="0%" stop-color="${p}" stop-opacity="0.12"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dc-n2" cx="14%" cy="84%" r="50%"><stop offset="0%" stop-color="${a}" stop-opacity="0.09"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1600" height="1000" fill="url(#dc-n1)"/>
   <rect width="1600" height="1000" fill="url(#dc-n2)"/>
-  <g class="drift" fill="none" stroke-linecap="round">
-    <ellipse cx="1260" cy="310" rx="710" ry="235" transform="rotate(-22 1260 310)" stroke="url(#dc-ring)" stroke-width="1.3"/>
-    <ellipse cx="1260" cy="310" rx="540" ry="175" transform="rotate(-22 1260 310)" stroke="${a}" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="8 12"/>
-    <ellipse cx="300" cy="790" rx="540" ry="170" transform="rotate(-18 300 790)" stroke="${a}" stroke-opacity="0.1" stroke-width="1"/>
+  ${grainLayer}
+  <g fill="none" stroke="${p}" stroke-opacity="0.18" stroke-width="1.3" stroke-linecap="round">
+    <path d="M1080 180 C1240 120 1440 185 1540 320" stroke-dasharray="9 7"/>
+    <path d="M1140 240 C1280 190 1430 240 1510 350" stroke="${a}" stroke-opacity="0.15"/>
+    <path d="M60 760 C180 690 360 710 470 840" stroke-dasharray="6 8"/>
   </g>
-  <g class="pulse">
-    <circle cx="945" cy="196" r="3" fill="${p}" fill-opacity="0.45"/>
-    <circle cx="1478" cy="382" r="2.8" fill="${a}" fill-opacity="0.42"/>
-    <circle cx="122" cy="705" r="2.8" fill="${w}" fill-opacity="0.38"/>
-  </g>
-  <g stroke-linecap="round" stroke-opacity="0.22">
-    <line x1="74" y1="96" x2="74" y2="146" stroke="${p}" stroke-width="2.2"/>
-    <line x1="90" y1="108" x2="90" y2="146" stroke="${a}" stroke-width="1.8"/>
-    <line x1="106" y1="88" x2="106" y2="146" stroke="${w}" stroke-width="2.2"/>
+  <g stroke="${f}" stroke-opacity="0.14" stroke-width="1.2" fill="none" stroke-linecap="round">
+    <path d="M68 88 L68 124 M68 88 L104 88"/>
+    <path d="M1532 912 L1532 876 M1532 912 L1496 912"/>
   </g>
 </svg>
 `;
 
   const chatColSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">
   <defs>
-    <radialGradient id="dcc-glow" cx="50%" cy="100%" r="56%" fx="50%" fy="98%">
-      <stop offset="0%" stop-color="${p}" stop-opacity="0.15"/>
-      <stop offset="48%" stop-color="${a}" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
-    </radialGradient>
+    <radialGradient id="dcc-glow" cx="50%" cy="100%" r="56%" fx="50%" fy="98%"><stop offset="0%" stop-color="${p}" stop-opacity="0.13"/><stop offset="100%" stop-color="${b}" stop-opacity="0"/></radialGradient>
     <style>
-      .breathe { animation: breathe 6.6s ease-in-out infinite; transform-origin: 450px 850px; }
-      .orbit-cw { animation: spin 20s linear infinite; transform-origin: 716px 44px; }
-      .orbit-ccw { animation: spin-rev 13s linear infinite; transform-origin: 716px 44px; }
-      .star-blink { animation: blink 4.4s ease-in-out infinite; transform-origin: 848px 44px; }
-      .rise { animation: rise 13s linear infinite; }
-      @keyframes breathe { 0%,100% { opacity: 0.68; } 50% { opacity: 1; } }
-      @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      @keyframes spin-rev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-      @keyframes blink { 0%,15%,85%,100% { opacity: 0.16; transform: scale(0.76); } 50% { opacity: 0.96; transform: scale(1.08); } }
-      @keyframes rise { 0% { transform: translateY(35px); opacity: 0; } 16% { opacity: 0.72; } 78% { opacity: 0.4; } 100% { transform: translateY(-220px); opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+      .s-spark { animation: ss 3.8s steps(3, end) infinite; transform-origin: 848px 44px; }
+      @keyframes ss { 0%,100% { opacity:0.32; transform:rotate(0deg) scale(0.88); } 50% { opacity:0.95; transform:rotate(12deg) scale(1.06); } }
+      @media (prefers-reduced-motion: reduce) { .s-spark { animation:none; } }
     </style>
   </defs>
   <g>
-    <g class="orbit-cw">
-      <circle cx="716" cy="44" r="20" fill="none" stroke="${p}" stroke-opacity="0.4" stroke-width="0.95" stroke-dasharray="18 8 4 8"/>
-      <circle cx="736" cy="44" r="1.8" fill="${p}"/>
-    </g>
-    <g class="orbit-ccw">
-      <circle cx="716" cy="44" r="12" fill="none" stroke="${a}" stroke-opacity="0.44" stroke-width="0.9" stroke-dasharray="10 6"/>
-      <circle cx="716" cy="32" r="1.5" fill="${w}"/>
-    </g>
-    <circle cx="716" cy="44" r="4" fill="${p}" fill-opacity="0.88"/>
-    <text x="748" y="40" fill="${p}" fill-opacity="0.72" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" letter-spacing="1.2">${badgeTop}</text>
-    <text x="748" y="52" fill="${f}" fill-opacity="0.44" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">${badgeSub}</text>
-    <g class="star-blink">
-      <path d="M848,34 Q848,44 858,44 Q848,44 848,54 Q848,44 838,44 Q848,44 848,34 Z" fill="${p}"/>
+    <circle cx="716" cy="44" r="16" fill="none" stroke="${p}" stroke-opacity="0.42" stroke-width="1.35" stroke-dasharray="12 5"/>
+    <circle cx="716" cy="44" r="4" fill="${p}" fill-opacity="0.86"/>
+    <text x="742" y="40" fill="${p}" fill-opacity="0.82" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.1">${badgeTop}</text>
+    <text x="742" y="52" fill="${f}" fill-opacity="0.48" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">${badgeSub}</text>
+    <g class="s-spark">
+      <path d="M848 34 L848 54 M838 44 L858 44 M841 37 L855 51 M855 37 L841 51" stroke="${w}" stroke-width="1.5" stroke-linecap="round"/>
     </g>
   </g>
-  <ellipse class="breathe" cx="450" cy="862" rx="435" ry="125" fill="url(#dcc-glow)"/>
-  ${buildAstroSvgGroup({ x: 34, y: 770, px: 3, visor: p, accent: a, cls: 'dccastro' })}
-  ${[160, 290, 420, 560, 700, 810].map((x, i) => `
-    <g class="rise" style="animation-duration:${10 + i * 1.4}s;animation-delay:${-i * 2.3}s">
-      <circle cx="${x}" cy="792" r="2.2" fill="${i % 2 === 0 ? p : a}" fill-opacity="0.64"/>
-    </g>`).join('')}
+  <ellipse cx="450" cy="862" rx="430" ry="120" fill="url(#dcc-glow)"/>
+  ${mascotGroup}
 </svg>
 `;
   return { chatSvg, chatColSvg };
@@ -533,21 +449,14 @@ function saveUploadedAsset({ prefix, id, upload, effect, palette }) {
   const ext = extMap[mime];
   if (!ext) throw new Error('仅支持 PNG / JPG / WebP / SVG 格式');
   const rawBuf = Buffer.from(base64, 'base64');
-  if (rawBuf.length > MAX_RASTER_BYTES) {
-    throw new Error(`图片超过 4 MiB 限制（当前 ${(rawBuf.length / 1024 / 1024).toFixed(2)} MiB）`);
-  }
+  if (rawBuf.length > MAX_RASTER_BYTES) throw new Error(`图片超过 4 MiB 限制（当前 ${(rawBuf.length / 1024 / 1024).toFixed(2)} MiB）`);
 
   if (prefix === 'home' && effect && effect !== 'none' && effect !== 'custom-svg') {
-    if (mime === 'image/webp') {
-      writeAtomic(join(ASSETS_DIR, `home-${id}.webp`), rawBuf);
-    }
+    if (mime === 'image/webp') writeAtomic(join(ASSETS_DIR, `home-${id}.webp`), rawBuf);
     const svgText = buildAnimatedHomeSvg({
-      base64, mime,
-      width: upload.width, height: upload.height,
-      effect,
-      primary: palette.primary,
-      accent: palette.link,
-      bg: palette.background
+      base64, mime, width: upload.width, height: upload.height, effect,
+      primary: palette.primary, accent: palette.link, bg: palette.background, fg: palette.foreground,
+      mascot: readMascotConfig()
     });
     const svgErr = validateSvgText(svgText);
     if (svgErr) throw new Error(svgErr);
@@ -561,7 +470,7 @@ function saveUploadedAsset({ prefix, id, upload, effect, palette }) {
   return rel;
 }
 
-/* ---------- Usage radar via the official Antigravity CLI (`agy usage --json`) ---------- */
+/* ---------- Official agy CLI Usage Radar ---------- */
 const USAGE_TTL_MS = 3 * 60 * 1000;
 let usageCache = null;
 let usageInflight = null;
@@ -620,22 +529,243 @@ async function readUsage(force) {
   try { return await usageInflight; } finally { usageInflight = null; }
 }
 
-/* ---------- Tiny persisted prefs (stardust counter etc.) ---------- */
+/* ---------- Prefs & Local Secrets (API Micro-Chat) ---------- */
 function readPrefs() {
   try { return JSON.parse(readFileSync(PREFS_FILE, 'utf8')); } catch { return {}; }
 }
 function writePrefs(patch) {
   const next = { ...readPrefs() };
   if (Number.isFinite(Number(patch?.stardust))) next.stardust = Math.max(0, Math.min(1e7, Math.floor(Number(patch.stardust))));
+  if (patch?.studioPaper === 'dark' || patch?.studioPaper === 'light') next.studioPaper = patch.studioPaper;
+  if (Array.isArray(patch?.webLinks)) {
+    next.webLinks = patch.webLinks.slice(0, 8).map(l => ({
+      name: String(l?.name || '').trim().slice(0, 20),
+      url: String(l?.url || '').trim().slice(0, 300)
+    })).filter(l => l.name && /^https?:\/\//i.test(l.url));
+  }
   writeAtomic(PREFS_FILE, JSON.stringify(next, null, 2));
   return next;
 }
 
+function readSecretsRaw() {
+  const envKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+  let stored = {};
+  try { stored = JSON.parse(readFileSync(SECRETS_FILE, 'utf8')); } catch {}
+  return {
+    provider: stored.provider === 'openai' ? 'openai' : 'gemini',
+    apiKey: String(stored.apiKey || envKey || '').trim(),
+    fromEnv: !stored.apiKey && Boolean(envKey),
+    model: String(stored.model || (stored.provider === 'openai' ? 'gpt-4o-mini' : 'gemini-4-hydrogen')).trim(),
+    baseUrl: String(stored.baseUrl || '').trim(),
+    systemPrompt: String(stored.systemPrompt || '你是一个简洁、友好、擅长编程与创意问答的中文助手。').trim()
+  };
+}
+
+function readChatConfigPublic() {
+  const raw = readSecretsRaw();
+  const k = raw.apiKey;
+  const maskedKey = k ? (k.length > 10 ? `${k.slice(0, 4)}••••${k.slice(-4)}` : '••••••') : '';
+  return {
+    provider: raw.provider,
+    hasKey: Boolean(k),
+    fromEnv: raw.fromEnv,
+    maskedKey,
+    model: raw.model,
+    baseUrl: raw.baseUrl,
+    systemPrompt: raw.systemPrompt
+  };
+}
+
+function saveChatConfig(data) {
+  const prev = readSecretsRaw();
+  const provider = data?.provider === 'openai' ? 'openai' : 'gemini';
+  let apiKey = prev.apiKey;
+  if (data?.clearKey) apiKey = '';
+  else if (typeof data?.apiKey === 'string' && data.apiKey.trim()) apiKey = data.apiKey.trim();
+
+  const next = {
+    provider,
+    apiKey,
+    model: String(data?.model || (provider === 'openai' ? 'gpt-4o-mini' : 'gemini-4-hydrogen')).trim().slice(0, 100),
+    baseUrl: String(data?.baseUrl || '').trim().replace(/\/+$/, '').slice(0, 240),
+    systemPrompt: String(data?.systemPrompt || prev.systemPrompt).trim().slice(0, 600)
+  };
+  writeAtomic(SECRETS_FILE, JSON.stringify(next, null, 2));
+  return jsonResponse({ ok: true, chatConfig: readChatConfigPublic() });
+}
+
+function extractGeminiInteractionText(json) {
+  const parts = [];
+  if (Array.isArray(json?.steps)) {
+    for (const st of json.steps) {
+      if (st?.type === 'model_output' && Array.isArray(st.content)) {
+        for (const c of st.content) if (c?.type === 'text' && typeof c.text === 'string') parts.push(c.text);
+      }
+    }
+  }
+  if (!parts.length && Array.isArray(json?.outputs)) {
+    for (const o of json.outputs) if (o?.type === 'text' && typeof o.text === 'string') parts.push(o.text);
+  }
+  if (!parts.length && typeof json?.output_text === 'string') parts.push(json.output_text);
+  return parts.join('\n').trim();
+}
+
+async function handleApiChatSend(data) {
+  const t0 = Date.now();
+  const cfg = readSecretsRaw();
+  if (!cfg.apiKey) return jsonResponse({ error: '请先点「⚙ API 设置」填入你的 API Key' }, 400);
+
+  const messages = Array.isArray(data?.messages) ? data.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()).slice(-20) : [];
+  if (!messages.length) return jsonResponse({ error: '请输入要发送的消息' }, 400);
+
+  try {
+    if (cfg.provider === 'openai') {
+      const root = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+      const url = root.endsWith('/chat/completions') ? root : `${root}/chat/completions`;
+      const payload = {
+        model: cfg.model,
+        messages: [
+          ...(cfg.systemPrompt ? [{ role: 'system', content: cfg.systemPrompt }] : []),
+          ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.text }))
+        ]
+      };
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+        body: JSON.stringify(payload)
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) return jsonResponse({ error: json?.error?.message || `API 错误 (${resp.status})` }, 400);
+      const reply = String(json?.choices?.[0]?.message?.content || '').trim();
+      if (!reply) return jsonResponse({ error: '模型返回为空' }, 502);
+      return jsonResponse({ ok: true, reply, model: cfg.model, elapsedMs: Date.now() - t0 });
+    }
+
+    // Official Gemini API: try Interactions API first, fall back cleanly to generateContent for proxies/older models
+    const base = (cfg.baseUrl || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
+    const lastUser = messages[messages.length - 1].text;
+    const prevId = typeof data?.previousInteractionId === 'string' && data.previousInteractionId ? data.previousInteractionId : null;
+
+    const interBody = {
+      model: cfg.model,
+      input: prevId ? lastUser : messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.text}`).join('\n\n'),
+      ...(prevId ? { previous_interaction_id: prevId } : {}),
+      ...(cfg.systemPrompt && !prevId ? { system_instruction: cfg.systemPrompt } : {})
+    };
+    const interRes = await fetch(`${base}/v1beta/interactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.apiKey },
+      body: JSON.stringify(interBody)
+    });
+    if (interRes.ok) {
+      const json = await interRes.json().catch(() => ({}));
+      const reply = extractGeminiInteractionText(json);
+      if (reply) return jsonResponse({ ok: true, reply, interactionId: json.id || null, model: cfg.model, elapsedMs: Date.now() - t0 });
+    }
+
+    // Fallback to classic generateContent (compatible with proxies & all Gemini models)
+    const gcUrl = `${base}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
+    const gcBody = {
+      ...(cfg.systemPrompt ? { system_instruction: { parts: [{ text: cfg.systemPrompt }] } } : {}),
+      contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] }))
+    };
+    const gcRes = await fetch(gcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.apiKey },
+      body: JSON.stringify(gcBody)
+    });
+    const gcJson = await gcRes.json().catch(() => ({}));
+    if (!gcRes.ok) return jsonResponse({ error: gcJson?.error?.message || `Gemini API 错误 (${gcRes.status})` }, 400);
+    const reply = (gcJson?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    if (!reply) return jsonResponse({ error: 'Gemini 返回为空' }, 502);
+    return jsonResponse({ ok: true, reply, model: cfg.model, elapsedMs: Date.now() - t0 });
+  } catch (err) {
+    return jsonResponse({ error: `网络请求失败：${err?.message || err}` }, 502);
+  }
+}
+
+/* ---------- Mascot Save & Main Window Sync ---------- */
+function saveMascot(data) {
+  try {
+    const prev = readMascotConfig();
+    const preset = ['doodle', 'astronaut', 'cat', 'ghost', 'pixel', 'custom'].includes(data?.preset) ? data.preset : prev.preset;
+    const name = String(data?.name || prev.name || '炭笔小灵').trim().slice(0, 20);
+    const motionMode = ['action', 'boil', 'still'].includes(data?.motionMode) ? data.motionMode : prev.motionMode;
+    const showInMainWindow = data?.showInMainWindow !== undefined ? Boolean(data.showInMainWindow) : prev.showInMainWindow;
+    const position = ['bottom-left', 'bottom-right', 'top-right'].includes(data?.position) ? data.position : prev.position;
+    const scale = Math.max(0.65, Math.min(1.5, Number(data?.scale ?? prev.scale) || 1));
+    const paperGrain = ['none', 'soft', 'rich'].includes(data?.paperGrain) ? data.paperGrain : prev.paperGrain;
+    const quotes = Array.isArray(data?.quotes)
+      ? data.quotes.map(s => String(s || '').trim().slice(0, 60)).filter(Boolean).slice(0, 20)
+      : prev.quotes;
+
+    const cleanGrid = g => Array.isArray(g) && g.length === 12
+      ? g.map(r => String(r || '.'.repeat(12)).slice(0, 12).padEnd(12, '.'))
+      : null;
+    const pixelFrameA = cleanGrid(data?.pixelFrameA) || prev.pixelFrameA;
+    const pixelFrameB = cleanGrid(data?.pixelFrameB) || prev.pixelFrameB;
+
+    let customImageRel = prev.customImageRel || '';
+    if (data?.clearCustomImage) {
+      customImageRel = '';
+    } else if (data?.customUpload?.base64) {
+      const mime = String(data.customUpload.mime || '').toLowerCase();
+      const extMap = { 'image/png': '.png', 'image/webp': '.webp', 'image/svg+xml': '.svg', 'image/jpeg': '.jpg' };
+      const ext = extMap[mime];
+      if (!ext) return jsonResponse({ error: '吉祥物图片仅支持 PNG / WebP / SVG / JPG' }, 400);
+      const buf = Buffer.from(String(data.customUpload.base64), 'base64');
+      if (buf.length > 180 * 1024) return jsonResponse({ error: '自定义吉祥物图片请控制在 180 KiB 以内（已自动压缩，如仍过大请换小图）' }, 400);
+      if (ext === '.svg') {
+        const err = validateSvgText(buf.toString('utf8'));
+        if (err) return jsonResponse({ error: err }, 400);
+      }
+      customImageRel = `assets/custom-mascot${ext}`;
+      writeAtomic(join(PLUGIN_ROOT, customImageRel), buf);
+    }
+
+    const toSave = { preset, name, motionMode, showInMainWindow, position, scale, paperGrain, quotes, pixelFrameA, pixelFrameB, customImageRel };
+    writeAtomic(MASCOT_FILE, JSON.stringify(toSave, null, 2));
+    const fullMascot = readMascotConfig();
+
+    // Optionally regenerate the target theme's chat/chatcol SVGs right away so the custom mascot appears in Antigravity main window!
+    if (data?.syncThemeId) {
+      const tid = sanitizeId(data.syncThemeId);
+      const found = findThemeFileById(tid);
+      if (found) {
+        const theme = found.data;
+        const { chatSvg, chatColSvg } = buildAutoChatSvgs({
+          id: theme.id, label: theme.label,
+          primary: theme.seeds?.primary, accent: theme.seeds?.link,
+          warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground,
+          mascot: fullMascot
+        });
+        const chatRel = `assets/chat-${theme.id}.svg`;
+        const colRel = `assets/chatcol-${theme.id}.svg`;
+        writeAtomic(join(PLUGIN_ROOT, colRel), chatColSvg);
+        theme.wallpapers = theme.wallpapers || {};
+        if (!theme.wallpapers.chat?.src || theme.wallpapers.chat.src.endsWith('.svg')) {
+          writeAtomic(join(PLUGIN_ROOT, chatRel), chatSvg);
+          theme.wallpapers.chat = { src: chatRel, rendering: 'auto', opacity: theme.wallpapers.chat?.opacity ?? 0.95 };
+        }
+        theme.wallpapers.chatColumn = { src: colRel, rendering: 'auto', opacity: 0.94 };
+        writeAtomic(found.fullPath, JSON.stringify(theme, null, 2) + '\n');
+      }
+    }
+
+    return jsonResponse({ ok: true, mascot: fullMascot, state: listState() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '保存吉祥物配置失败' }, 400);
+  }
+}
+
+/* ---------- Core Studio State & Theme/Gallery Actions ---------- */
 function listState() {
   return {
     pluginDir: 'antigravity-theme-studio',
     themes: listThemes(),
-    gallery: listGallery()
+    gallery: listGallery(),
+    mascot: readMascotConfig(),
+    chatConfig: readChatConfigPublic()
   };
 }
 
@@ -644,25 +774,19 @@ function getThemePreview(data) {
   if (!id) return { homeDataUrl: '', chatDataUrl: '' };
   const found = findThemeFileById(id);
   if (!found) return { homeDataUrl: '', chatDataUrl: '' };
-  return {
-    id,
-    homeDataUrl: assetToDataUrl(found.data.wallpapers?.home?.src || ''),
-    chatDataUrl: assetToDataUrl(found.data.wallpapers?.chat?.src || '')
-  };
+  return { id, homeDataUrl: assetToDataUrl(found.data.wallpapers?.home?.src || ''), chatDataUrl: assetToDataUrl(found.data.wallpapers?.chat?.src || '') };
 }
 
 function applyGalleryWallpaper(data) {
   try {
     const wallpaperId = sanitizeId(data?.wallpaperId);
     const targetThemeId = sanitizeId(data?.themeId);
-    const surface = String(data?.surface || 'home'); // 'home-4k' | 'home-svg' | 'chat'
+    const surface = String(data?.surface || 'home-4k');
     const syncPalette = Boolean(data?.syncPalette);
-    const effect = String(data?.effect || 'cyber-rain');
+    const effect = String(data?.effect || 'hand-drawn');
 
-    const gallery = readGalleryManifest();
-    const wp = gallery.find(item => item.id === wallpaperId);
+    const wp = readGalleryManifest().find(item => item.id === wallpaperId);
     if (!wp) return jsonResponse({ error: '未找到该壁纸' }, 404);
-
     const found = findThemeFileById(targetThemeId);
     if (!found) return jsonResponse({ error: '目标主题不存在' }, 404);
 
@@ -676,40 +800,28 @@ function applyGalleryWallpaper(data) {
     }
 
     if (surface === 'home-4k') {
-      theme.wallpapers.home = {
-        src: wp.src,
-        rendering: 'auto',
-        opacity: Number(theme.wallpapers.home?.opacity ?? 0.96)
-      };
+      theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: Number(theme.wallpapers.home?.opacity ?? 0.96) };
       if (syncPalette) {
         const { chatSvg, chatColSvg } = buildAutoChatSvgs({
-          id: theme.id, label: theme.label,
-          primary: theme.seeds?.primary, accent: theme.seeds?.link,
+          id: theme.id, label: theme.label, primary: theme.seeds?.primary, accent: theme.seeds?.link,
           warning: theme.seeds?.warning, bg: theme.seeds?.background, fg: theme.seeds?.foreground
         });
         writeAtomic(join(ASSETS_DIR, `chat-${theme.id}.svg`), chatSvg);
         writeAtomic(join(ASSETS_DIR, `chatcol-${theme.id}.svg`), chatColSvg);
         theme.wallpapers.chat = { src: `assets/chat-${theme.id}.svg`, rendering: 'auto', opacity: 0.95 };
-        theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.92 };
+        theme.wallpapers.chatColumn = { src: `assets/chatcol-${theme.id}.svg`, rendering: 'auto', opacity: 0.94 };
       }
     } else if (surface === 'home-svg') {
-      if (wp.animatedSvg && safeAssetPath(wp.animatedSvg) && existsSync(safeAssetPath(wp.animatedSvg)) && (!data?.forceEffect || effect === wp.defaultEffect)) {
+      if (wp.animatedSvg && safeAssetPath(wp.animatedSvg) && existsSync(safeAssetPath(wp.animatedSvg))) {
         theme.wallpapers.home = { src: wp.animatedSvg, rendering: 'auto', opacity: 0.96 };
       } else if (data?.svgUpload?.base64) {
-        const src = saveUploadedAsset({
-          prefix: 'home', id: theme.id, upload: data.svgUpload, effect, palette: theme.seeds || {}
-        });
+        const src = saveUploadedAsset({ prefix: 'home', id: theme.id, upload: data.svgUpload, effect, palette: theme.seeds || {} });
         theme.wallpapers.home = { src, rendering: 'auto', opacity: 0.96 };
       } else {
-        // Fallback to native 4K if no compact WebP payload supplied
         theme.wallpapers.home = { src: wp.src, rendering: 'auto', opacity: 0.96 };
       }
     } else if (surface === 'chat') {
-      theme.wallpapers.chat = {
-        src: wp.src,
-        rendering: 'auto',
-        opacity: Number(data?.chatOpacity ?? 0.22)
-      };
+      theme.wallpapers.chat = { src: wp.src, rendering: 'auto', opacity: Number(data?.chatOpacity ?? 0.22) };
     }
 
     writeAtomic(found.fullPath, JSON.stringify(theme, null, 2) + '\n');
@@ -733,15 +845,11 @@ function addGalleryWallpaper(data) {
     const extMap = { 'image/webp': '.webp', 'image/png': '.png', 'image/jpeg': '.jpg', 'image/jpg': '.jpg' };
     const ext = extMap[mime];
     if (!ext) return jsonResponse({ error: '壁纸库仅支持 WebP / PNG / JPG' }, 400);
-
     const rawBuf = Buffer.from(base64, 'base64');
-    if (rawBuf.length > MAX_RASTER_BYTES) {
-      return jsonResponse({ error: `壁纸超过 4 MiB 上限（当前 ${(rawBuf.length / 1024 / 1024).toFixed(2)} MiB）` }, 400);
-    }
+    if (rawBuf.length > MAX_RASTER_BYTES) return jsonResponse({ error: `壁纸超过 4 MiB 上限` }, 400);
 
     const relSrc = `assets/wallpapers/${id}${ext}`;
     writeAtomic(join(PLUGIN_ROOT, relSrc), rawBuf);
-
     let relThumb = relSrc;
     if (data?.thumbBase64) {
       relThumb = `assets/wallpapers/thumbs/${id}.webp`;
@@ -750,14 +858,16 @@ function addGalleryWallpaper(data) {
 
     const gallery = readGalleryManifest().filter(item => item.id !== id);
     gallery.unshift({
-      id,
-      title,
-      category,
+      id, title, category,
       resolution: `${Number(data?.width) || 3840}×${Number(data?.height) || 2160}`,
-      custom: true,
-      src: relSrc,
-      thumb: relThumb,
-      defaultEffect: 'cyber-rain'
+      custom: true, src: relSrc, thumb: relThumb, defaultEffect: 'hand-drawn',
+      story: {
+        location: String(data?.story?.location || '个人珍藏 · 本地导入').slice(0, 40),
+        mood: String(data?.story?.mood || '专属定制 · 4K').slice(0, 32),
+        time: String(data?.story?.time || '随时欣赏').slice(0, 32),
+        blurb: String(data?.story?.blurb || '用户通过 DIY 主题工坊拖入收藏的 4K 高清壁纸。点下方可随时编辑这张壁纸背后的故事。').slice(0, 220),
+        credit: '用户自定义收藏'
+      }
     });
     writeGalleryManifest(gallery);
     return jsonResponse({ ok: true, id, state: listState() });
@@ -766,16 +876,34 @@ function addGalleryWallpaper(data) {
   }
 }
 
+function updateGalleryStory(data) {
+  try {
+    const id = sanitizeId(data?.id);
+    const gallery = readGalleryManifest();
+    const item = gallery.find(w => w.id === id);
+    if (!item) return jsonResponse({ error: '未找到该壁纸' }, 404);
+    item.story = {
+      location: String(data?.location || item.story?.location || '').trim().slice(0, 48),
+      mood: String(data?.mood || item.story?.mood || '').trim().slice(0, 36),
+      time: String(data?.time || item.story?.time || '').trim().slice(0, 36),
+      blurb: String(data?.blurb || item.story?.blurb || '').trim().slice(0, 240),
+      credit: String(data?.credit || item.story?.credit || '').trim().slice(0, 60)
+    };
+    writeGalleryManifest(gallery);
+    return jsonResponse({ ok: true, state: listState() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '保存故事失败' }, 400);
+  }
+}
+
 function deleteGalleryWallpaper(data) {
   try {
     const id = sanitizeId(data?.id);
-    if (!id) return jsonResponse({ error: '无效的壁纸 ID' }, 400);
     const gallery = readGalleryManifest();
     const item = gallery.find(w => w.id === id);
     if (!item) return jsonResponse({ error: '未找到该壁纸' }, 404);
     if (!item.custom) return jsonResponse({ error: '内置 4K 精选壁纸不支持删除' }, 400);
-    const next = gallery.filter(w => w.id !== id);
-    writeGalleryManifest(next);
+    writeGalleryManifest(gallery.filter(w => w.id !== id));
     const full = safeAssetPath(item.src);
     if (full && existsSync(full)) try { unlinkSync(full); } catch {}
     const thumbFull = item.thumb ? safeAssetPath(item.thumb) : null;
@@ -788,35 +916,28 @@ function deleteGalleryWallpaper(data) {
 
 function createThemeFromGallery(data) {
   try {
-    const wallpaperId = sanitizeId(data?.wallpaperId);
-    const gallery = readGalleryManifest();
-    const wp = gallery.find(w => w.id === wallpaperId);
+    const wp = readGalleryManifest().find(w => w.id === sanitizeId(data?.wallpaperId));
     if (!wp) return jsonResponse({ error: '未找到该壁纸' }, 404);
-
     const suffix = Math.floor(10 + Math.random() * 89);
-    const id = sanitizeId(`${wallpaperId}-4k-${suffix}`);
+    const id = sanitizeId(`${wp.id}-theme-${suffix}`);
     const label = `${wp.title} · 4K`;
     const seeds = wp.palette?.seeds || {
-      background: '#0B0F1A', foreground: '#D8E2F4', primary: '#2FD4F0', primaryForeground: '#05131B',
-      codeForeground: '#7AE8FF', sidebar: '#070A13', card: '#121828', homeGlow: '#2FD4F026',
-      border: '#8B7CF624', cardBorder: '#2FD4F033', link: '#5CC8FF', success: '#4AE3B5', warning: '#F5C26B', error: '#FF6B8B'
+      background: '#1B1917', foreground: '#EFE9DF', primary: '#DE7356', primaryForeground: '#19120E',
+      codeForeground: '#F0A882', sidebar: '#151311', card: '#24211E', homeGlow: '#DE735626',
+      border: '#C8B9A626', cardBorder: '#DE735638', link: '#E5A27C', success: '#6BBF8E', warning: '#E5B567', error: '#E57373'
     };
     const { chatSvg, chatColSvg } = buildAutoChatSvgs({
       id, label, primary: seeds.primary, accent: seeds.link, warning: seeds.warning, bg: seeds.background, fg: seeds.foreground
     });
     writeAtomic(join(ASSETS_DIR, `chat-${id}.svg`), chatSvg);
     writeAtomic(join(ASSETS_DIR, `chatcol-${id}.svg`), chatColSvg);
-
     const themeObj = {
-      id,
-      label,
-      mode: wp.palette?.mode === 'light' ? 'light' : 'dark',
-      seeds,
+      id, label, mode: wp.palette?.mode === 'light' ? 'light' : 'dark', seeds,
       ...(wp.palette?.syntax ? { syntax: wp.palette.syntax } : {}),
       wallpapers: {
         home: { src: wp.src, rendering: 'auto', opacity: 0.96 },
         chat: { src: `assets/chat-${id}.svg`, rendering: 'auto', opacity: 0.95 },
-        chatColumn: { src: `assets/chatcol-${id}.svg`, rendering: 'auto', opacity: 0.92 }
+        chatColumn: { src: `assets/chatcol-${id}.svg`, rendering: 'auto', opacity: 0.94 }
       }
     };
     writeAtomic(join(THEMES_DIR, `${id}.json`), JSON.stringify(themeObj, null, 2) + '\n');
@@ -830,12 +951,9 @@ function saveTheme(data) {
   try {
     const id = sanitizeId(data?.id);
     if (!id) return jsonResponse({ error: '主题 ID 仅支持小写字母、数字、连字符和下划线' }, 400);
-
     const label = String(data?.label || '').trim();
     if (!label) return jsonResponse({ error: '请填写主题显示名称' }, 400);
-    if (RESERVED_LABELS.has(label.toLowerCase())) {
-      return jsonResponse({ error: `"${label}" 是内置保留名称，请换一个自定义名称` }, 400);
-    }
+    if (RESERVED_LABELS.has(label.toLowerCase())) return jsonResponse({ error: `"${label}" 是内置保留名称` }, 400);
 
     const mode = String(data?.mode || 'dark').toLowerCase() === 'light' ? 'light' : 'dark';
     const found = findThemeFileById(id);
@@ -844,41 +962,31 @@ function saveTheme(data) {
 
     const rawSeeds = data?.seeds || {};
     const seeds = {};
-    for (const k of ['background', 'foreground', 'primary', 'primaryForeground', 'codeForeground']) {
-      if (isHex6(rawSeeds[k])) seeds[k] = rawSeeds[k].trim();
-    }
-    for (const k of ['sidebar', 'card', 'homeGlow', 'border', 'cardBorder', 'link', 'success', 'warning', 'error', 'sidebarStrong', 'cardStrong', 'borderStrong', 'cardBorderStrong']) {
-      if (isHex6or8(rawSeeds[k])) seeds[k] = rawSeeds[k].trim();
-    }
-    if (!seeds.background || !seeds.foreground || !seeds.primary) {
-      return jsonResponse({ error: '背景色、文字色、主色必须是有效的 #RRGGBB 色号' }, 400);
-    }
+    for (const k of ['background', 'foreground', 'primary', 'primaryForeground', 'codeForeground']) if (isHex6(rawSeeds[k])) seeds[k] = rawSeeds[k].trim();
+    for (const k of ['sidebar', 'card', 'homeGlow', 'border', 'cardBorder', 'link', 'success', 'warning', 'error', 'sidebarStrong', 'cardStrong', 'borderStrong', 'cardBorderStrong']) if (isHex6or8(rawSeeds[k])) seeds[k] = rawSeeds[k].trim();
+    if (!seeds.background || !seeds.foreground || !seeds.primary) return jsonResponse({ error: '背景色、文字色、主色必须是有效的 #RRGGBB' }, 400);
 
     const syntax = {};
-    const rawSyntax = data?.syntax || existing?.syntax || {};
-    for (const [k, v] of Object.entries(rawSyntax)) {
-      if (isHex6(v)) syntax[k] = v.trim();
-    }
+    for (const [k, v] of Object.entries(data?.syntax || existing?.syntax || {})) if (isHex6(v)) syntax[k] = v.trim();
 
     const wallpapers = {};
     const homeOpacity = Math.max(0.05, Math.min(1, Number(data?.homeOpacity ?? existing?.wallpapers?.home?.opacity ?? 0.96) || 0.96));
     const chatOpacity = Math.max(0.05, Math.min(1, Number(data?.chatOpacity ?? existing?.wallpapers?.chat?.opacity ?? 0.95) || 0.95));
-    const homeEffect = String(data?.homeEffect || 'singularity');
+    const homeEffect = String(data?.homeEffect || 'hand-drawn');
     const chatMode = String(data?.chatMode || 'auto-orbital');
 
     if (data?.clearHome) {
       // omitted
     } else if (data?.homeUpload?.base64) {
-      const src = saveUploadedAsset({ prefix: 'home', id, upload: data.homeUpload, effect: homeEffect, palette: seeds });
-      wallpapers.home = { src, rendering: 'auto', opacity: Number(homeOpacity.toFixed(2)) };
+      wallpapers.home = { src: saveUploadedAsset({ prefix: 'home', id, upload: data.homeUpload, effect: homeEffect, palette: seeds }), rendering: 'auto', opacity: Number(homeOpacity.toFixed(2)) };
     } else if (data?.rewrapHomeEffect && existsSync(join(ASSETS_DIR, `home-${id}.webp`))) {
       if (homeEffect === 'none') {
         wallpapers.home = { src: `assets/home-${id}.webp`, rendering: 'auto', opacity: Number(homeOpacity.toFixed(2)) };
       } else {
         const b64 = readFileSync(join(ASSETS_DIR, `home-${id}.webp`)).toString('base64');
         const svgText = buildAnimatedHomeSvg({
-          base64: b64, mime: 'image/webp', width: 1344, height: 756,
-          effect: homeEffect, primary: seeds.primary, accent: seeds.link, bg: seeds.background
+          base64: b64, mime: 'image/webp', width: 1344, height: 756, effect: homeEffect,
+          primary: seeds.primary, accent: seeds.link, bg: seeds.background, fg: seeds.foreground, mascot: readMascotConfig()
         });
         const svgErr = validateSvgText(svgText);
         if (svgErr) return jsonResponse({ error: svgErr }, 400);
@@ -897,35 +1005,31 @@ function saveTheme(data) {
         if (existing.wallpapers.chatColumn?.src) wallpapers.chatColumn = existing.wallpapers.chatColumn;
       } else {
         const { chatSvg, chatColSvg } = buildAutoChatSvgs({
-          id, label, primary: seeds.primary, accent: seeds.link || '#B48CFF',
-          warning: seeds.warning || '#F5C26B', bg: seeds.background, fg: seeds.foreground
+          id, label, primary: seeds.primary, accent: seeds.link || '#E5A27C', warning: seeds.warning || '#E5B567', bg: seeds.background, fg: seeds.foreground
         });
         writeAtomic(join(ASSETS_DIR, `chat-${id}.svg`), chatSvg);
         writeAtomic(join(ASSETS_DIR, `chatcol-${id}.svg`), chatColSvg);
         wallpapers.chat = { src: `assets/chat-${id}.svg`, rendering: 'auto', opacity: Number(chatOpacity.toFixed(2)) };
-        wallpapers.chatColumn = { src: `assets/chatcol-${id}.svg`, rendering: 'auto', opacity: 0.92 };
+        wallpapers.chatColumn = { src: `assets/chatcol-${id}.svg`, rendering: 'auto', opacity: 0.94 };
       }
     } else if (chatMode === 'custom-image') {
       if (data?.chatUpload?.base64) {
-        const src = saveUploadedAsset({ prefix: 'chat', id, upload: data.chatUpload, effect: 'none', palette: seeds });
-        wallpapers.chat = { src, rendering: 'auto', opacity: Number(chatOpacity.toFixed(2)) };
+        wallpapers.chat = { src: saveUploadedAsset({ prefix: 'chat', id, upload: data.chatUpload, effect: 'none', palette: seeds }), rendering: 'auto', opacity: Number(chatOpacity.toFixed(2)) };
       } else if (existing?.wallpapers?.chat?.src && safeAssetPath(existing.wallpapers.chat.src)) {
         wallpapers.chat = { src: existing.wallpapers.chat.src, rendering: 'auto', opacity: Number(chatOpacity.toFixed(2)) };
       }
       if (data?.keepChatColumn !== false) {
         const { chatColSvg } = buildAutoChatSvgs({
-          id, label, primary: seeds.primary, accent: seeds.link || '#B48CFF',
-          warning: seeds.warning || '#F5C26B', bg: seeds.background, fg: seeds.foreground
+          id, label, primary: seeds.primary, accent: seeds.link || '#E5A27C', warning: seeds.warning || '#E5B567', bg: seeds.background, fg: seeds.foreground
         });
         writeAtomic(join(ASSETS_DIR, `chatcol-${id}.svg`), chatColSvg);
-        wallpapers.chatColumn = { src: `assets/chatcol-${id}.svg`, rendering: 'auto', opacity: 0.9 };
+        wallpapers.chatColumn = { src: `assets/chatcol-${id}.svg`, rendering: 'auto', opacity: 0.92 };
       }
     }
 
     const themeObj = { id, label, mode, seeds };
     if (Object.keys(syntax).length > 0) themeObj.syntax = syntax;
     if (Object.keys(wallpapers).length > 0) themeObj.wallpapers = wallpapers;
-
     writeAtomic(targetPath, JSON.stringify(themeObj, null, 2) + '\n');
     return jsonResponse({ ok: true, id, state: listState() });
   } catch (err) {
@@ -939,9 +1043,7 @@ function cloneTheme(data) {
     const newId = sanitizeId(data?.newId);
     const newLabel = String(data?.newLabel || '').trim();
     if (!sourceId || !newId) return jsonResponse({ error: '无效的主题 ID' }, 400);
-    if (!newLabel || RESERVED_LABELS.has(newLabel.toLowerCase())) {
-      return jsonResponse({ error: '请输入合法且非保留的新主题名称' }, 400);
-    }
+    if (!newLabel || RESERVED_LABELS.has(newLabel.toLowerCase())) return jsonResponse({ error: '请输入合法的新主题名称' }, 400);
     const found = findThemeFileById(sourceId);
     if (!found) return jsonResponse({ error: '源主题不存在' }, 404);
     const dstPath = join(THEMES_DIR, `${newId}.json`);
@@ -952,9 +1054,7 @@ function cloneTheme(data) {
     cloned.label = newLabel;
     const srcWebp = join(ASSETS_DIR, `home-${sourceId}.webp`);
     const dstWebp = join(ASSETS_DIR, `home-${newId}.webp`);
-    if (existsSync(srcWebp) && !existsSync(dstWebp)) {
-      copyFileSync(srcWebp, dstWebp);
-    }
+    if (existsSync(srcWebp) && !existsSync(dstWebp)) copyFileSync(srcWebp, dstWebp);
     writeAtomic(dstPath, JSON.stringify(cloned, null, 2) + '\n');
     return jsonResponse({ ok: true, id: newId, state: listState() });
   } catch (err) {
@@ -966,8 +1066,7 @@ function deleteTheme(data) {
   try {
     const id = sanitizeId(data?.id);
     if (!id) return jsonResponse({ error: '无效的主题 ID' }, 400);
-    const themes = listThemes();
-    if (themes.length <= 1) return jsonResponse({ error: '至少保留 1 套主题' }, 400);
+    if (listThemes().length <= 1) return jsonResponse({ error: '至少保留 1 套主题' }, 400);
     const found = findThemeFileById(id);
     if (!found) return jsonResponse({ error: '主题不存在' }, 404);
     unlinkSync(found.fullPath);
@@ -980,19 +1079,25 @@ function deleteTheme(data) {
 const app = new SidecarApp();
 app.page('/', staticFile('./index.html'));
 app.api('/styles.css', staticFile('./styles.css'), 'GET');
-app.api('/app.js', staticFile('./app.js'), 'GET');
 app.api('/fx.js', staticFile('./fx.js'), 'GET');
 app.api('/companion.js', staticFile('./companion.js'), 'GET');
+app.api('/app.js', staticFile('./app.js'), 'GET');
+app.api('/api/state', () => jsonResponse(listState()), 'GET');
 app.api('/api/usage', async data => jsonResponse(await readUsage(data?.force === '1' || data?.force === true)), 'GET');
 app.api('/api/prefs', () => jsonResponse(readPrefs()), 'GET');
 app.api('/api/prefs', data => jsonResponse(writePrefs(data)), 'POST');
-app.api('/api/state', () => jsonResponse(listState()), 'GET');
+app.api('/api/mascot', () => jsonResponse(readMascotConfig()), 'GET');
+app.api('/api/mascot/save', data => saveMascot(data), 'POST');
+app.api('/api/chat/config', () => jsonResponse(readChatConfigPublic()), 'GET');
+app.api('/api/chat/config', data => saveChatConfig(data), 'POST');
+app.api('/api/chat/send', async data => await handleApiChatSend(data), 'POST');
 app.api('/api/theme/preview', data => jsonResponse(getThemePreview(data)), 'POST');
 app.api('/api/theme/save', data => saveTheme(data), 'POST');
 app.api('/api/theme/clone', data => cloneTheme(data), 'POST');
 app.api('/api/theme/delete', data => deleteTheme(data), 'POST');
 app.api('/api/gallery/apply', data => applyGalleryWallpaper(data), 'POST');
 app.api('/api/gallery/add', data => addGalleryWallpaper(data), 'POST');
+app.api('/api/gallery/story', data => updateGalleryStory(data), 'POST');
 app.api('/api/gallery/delete', data => deleteGalleryWallpaper(data), 'POST');
 app.api('/api/gallery/create-theme', data => createThemeFromGallery(data), 'POST');
 

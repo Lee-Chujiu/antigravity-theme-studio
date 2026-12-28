@@ -2,12 +2,12 @@
 
 This repository uses a dual-license structure:
 
-- **Original code, Sidebar DIY Theme Studio, install scripts, Cyber/Sci-Fi theme configs, and original 4K wallpapers** (`sidecars/`, `scripts/`, `assets/wallpapers/`, `assets/*cyber*`, `assets/*neon-rain*`, `assets/*skyline*`, `assets/logo.svg`, `themes/01-*` through `themes/04-*`): licensed under the **MIT License** (see [LICENSE](LICENSE)).
-- **Bundled Gemini-chan Elements themes & artwork** (`themes/05-gemini-carbon.json`, `themes/06-gemini-neon.json`, `themes/07-gemini-helium.json`, and all files under `assets/gemini-chan/`): sourced from **[OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)**.
+- **Original code, Sidebar DIY Theme Studio, install scripts, Open Mascot Studio, original themes (`themes/00-*` through `themes/07-*`), and original 4K wallpapers** (`sidecars/`, `scripts/`, `assets/wallpapers/`, `assets/*atelier*`, `assets/*cyber*`, `assets/*neon-rain*`, `assets/*skyline*`, `assets/*lofoten*`, `assets/*golden-hour*`, `assets/*kyoto*`, `assets/logo.svg`, `previews/`): licensed under the **MIT License** (see [LICENSE](LICENSE)).
+- **Bundled Gemini-chan Elements themes & artwork** (`themes/08-gemini-carbon.json`, `themes/09-gemini-neon.json`, `themes/10-gemini-helium.json`, and all files under `assets/gemini-chan/`): sourced from **[OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)**.
 
 ---
 
-## Gemini-chan Elements (`assets/gemini-chan/`, `themes/05..07-gemini-*.json`)
+## Gemini-chan Elements (`assets/gemini-chan/`, `themes/08..10-gemini-*.json`)
 
 - **Original Repository**: https://github.com/OrangeOrcaDraws/gemini-chan-theme
 - **Author**: [@OrangeOrcaDraws](https://x.com/OrangeOrcaDraws)

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <radialGradient id="ecc-g" cx="50%" cy="100%" r="54%" fx="50%" fy="98%"><stop offset="0%" stop-color="#5CE1B8" stop-opacity="0.13"/><stop offset="100%" stop-color="#0B1016" stop-opacity="0"/></radialGradient>
+    <style>
+      .s-spark { animation: ss 3.6s steps(3, end) infinite; transform-origin: 846px 44px; }
+      @keyframes ss { 0%,100% { opacity:0.35; transform:rotate(0deg) scale(0.88); } 50% { opacity:0.95; transform:rotate(12deg) scale(1.06); } }
+      @media (prefers-reduced-motion: reduce) { .s-spark { animation:none; } }
+    </style>
+  </defs>
+  <g>
+    <circle cx="716" cy="44" r="16" fill="none" stroke="#5CE1B8" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="12 5"/>
+    <circle cx="716" cy="44" r="4" fill="#5CE1B8" fill-opacity="0.82"/>
+    <text x="742" y="40" fill="#5CE1B8" fill-opacity="0.82" font-family="Georgia, serif" font-size="10.5" letter-spacing="1.1">LOFOTEN</text>
+    <text x="742" y="52" fill="#E2EDF2" fill-opacity="0.48" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.8" letter-spacing="0.8">68°N AURORA</text>
+    <g class="s-spark">
+      <path d="M846 34 L846 54 M836 44 L856 44 M839 37 L853 51 M853 37 L839 51" stroke="#5CE1B8" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+  <ellipse cx="450" cy="862" rx="420" ry="118" fill="url(#ecc-g)"/>
+  <g class="edcol-wrap" transform="translate(32 790)">
+    <style>
+      .edcol-f1 { animation: edcol-a 1.4s steps(1, end) infinite; }
+      .edcol-f2 { animation: edcol-b 1.4s steps(1, end) infinite; }
+      .edcol-blink { animation: edcol-eye 4.8s steps(1, end) infinite; }
+      @keyframes edcol-a { 0%,49% { opacity:1; } 50%,100% { opacity:0; } }
+      @keyframes edcol-b { 0%,49% { opacity:0; } 50%,100% { opacity:1; } }
+      @keyframes edcol-eye { 0%,93%,100% { opacity:1; } 94%,98% { opacity:0.1; } }
+      @media (prefers-reduced-motion: reduce) { .edcol-f1 { animation:none; opacity:1; } .edcol-f2 { animation:none; opacity:0; } .edcol-blink { animation:none; } }
+    </style>
+    <ellipse cx="26" cy="54" rx="18" ry="4" fill="#5CE1B8" fill-opacity="0.22"/>
+    <g class="edcol-f1" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 36 C9 22 15 11 26 11 C37 11 43 21 41 35 C40 43 35 48 26 48 C17 48 13 43 12 36 Z" fill="#5CE1B8" stroke="#E2EDF2" stroke-width="2.2"/>
+      <path d="M18 47 L17 53 M34 47 L35 53 M11 30 L5 26 M41 30 L47 27" stroke="#E2EDF2" stroke-width="2.2"/>
+      <path d="M26 4 L26 9 M38 7 L35 11 M14 8 L17 12" stroke="#E2EDF2" stroke-width="1.6" stroke-opacity="0.8"/>
+    </g>
+    <g class="edcol-f2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.6 35.4 C9.4 21.5 15.5 11.6 26.2 10.6 C37.5 10.8 42.6 21.4 40.6 35.6 C39.6 43.4 34.8 47.6 25.8 48.2 C16.8 47.8 13.4 42.6 12.6 35.4 Z" fill="#5CE1B8" stroke="#E2EDF2" stroke-width="2.2"/>
+      <path d="M18 47 L16.5 52.5 M34 47 L35.5 52.5 M11 29.5 L4.5 24.5 M41 29.5 L47.5 25.5" stroke="#E2EDF2" stroke-width="2.2"/>
+      <path d="M26.4 3.5 L26 8.5 M39 6.5 L35.5 10.5 M13.5 7.5 L16.5 11.5" stroke="#E2EDF2" stroke-width="1.6" stroke-opacity="0.85"/>
+    </g>
+    <g class="edcol-blink" fill="#0B1016">
+      <circle cx="21" cy="27" r="2.4"/>
+      <circle cx="31.5" cy="27" r="2.4"/>
+    </g>
+    <path d="M23.5 33.5 Q26.5 36 29.5 33.5" fill="none" stroke="#0B1016" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+</svg>
