@@ -11,7 +11,7 @@
     },
     {
       name: '赛博雨夜粉', mode: 'dark',
-      seeds: { background: '#090614', card: '#140D26', sidebar: '#06040D', foreground: '#F0E9FF', primary: '#FF3D9A', primaryForeground: '#0A0312', codeForeground: '#5EEAD4', link: '#38BDF8', success: '#4ADE80', warning: '#FBBF24', error: '#FB7185' },
+      seeds: { background: '#090614', card: '#140D26', sidebar: '#06040D', foreground: '#F0E9FF', primary: '#FF4DA6', primaryForeground: '#0A0312', codeForeground: '#5EEAD4', link: '#38BDF8', success: '#4ADE80', warning: '#FBBF24', error: '#FB7185' },
       syntax: { comment: '#8572A6', keyword: '#FF6EC7', function: '#38BDF8', string: '#5EEAD4', number: '#FBBF24', className: '#C084FC', property: '#7DD3FC', tag: '#FF4DA6' }
     },
     {
@@ -34,7 +34,6 @@
   const COLOR_KEYS = ['background', 'card', 'sidebar', 'foreground', 'primary', 'primaryForeground', 'codeForeground', 'link'];
 
   let state = { themes: [], gallery: [] };
-  let activeTab = 'gallery';
   let activeCategory = '全部';
   let selectedWpId = null;
   let activeThemeId = null;
@@ -59,24 +58,42 @@
     return data;
   }
 
+  /* Dynamically tint the entire Studio UI to the currently previewed/applied theme seeds! */
+  function applyStudioLiveColors(seeds) {
+    if (!seeds) return;
+    const root = document.documentElement.style;
+    if (seeds.background) root.setProperty('--studio-bg', seeds.background);
+    if (seeds.card) root.setProperty('--studio-surface', seeds.card);
+    if (seeds.foreground) root.setProperty('--studio-fg', seeds.foreground);
+    if (seeds.primary) root.setProperty('--studio-accent', seeds.primary);
+    if (seeds.primaryForeground) root.setProperty('--studio-accent-fg', seeds.primaryForeground);
+    if (seeds.link) root.setProperty('--studio-accent2', seeds.link);
+  }
+
+  function flashEl(el) {
+    if (!el) return;
+    el.classList.remove('flash-ok');
+    void el.offsetWidth;
+    el.classList.add('flash-ok');
+  }
+
   let toastTimer;
   function showToast(msg, isErr = false) {
     const el = $('toast');
     el.textContent = msg;
     el.className = `toast${isErr ? ' error' : ''}`;
     el.hidden = false;
+    flashEl(el);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 4500);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
   }
 
   function switchTab(tab) {
-    activeTab = tab;
     $('tab-gallery').classList.toggle('active', tab === 'gallery');
     $('tab-editor').classList.toggle('active', tab === 'editor');
     $('panel-gallery').hidden = tab !== 'gallery';
     $('panel-editor').hidden = tab !== 'editor';
   }
-
   $('tab-gallery').onclick = () => switchTab('gallery');
   $('tab-editor').onclick = () => switchTab('editor');
 
@@ -145,6 +162,60 @@
     else { img.removeAttribute('src'); img.hidden = true; empty.hidden = false; }
   }
 
+  function getTargetTheme() {
+    const tid = $('gallery-target-theme').value;
+    return state.themes.find(t => t.id === tid) || state.themes[0];
+  }
+
+  function renderTargetStatus(theme) {
+    if (!theme) return;
+    applyStudioLiveColors(theme.seeds);
+
+    const homeSrc = theme.wallpapers?.home?.src || '';
+    const chatSrc = theme.wallpapers?.chat?.src || '';
+    const matchedHomeWp = state.gallery.find(w => w.src === homeSrc || w.animatedSvg === homeSrc);
+    const matchedChatWp = state.gallery.find(w => w.src === chatSrc);
+
+    const img = $('status-home-img');
+    const empty = $('status-home-empty');
+    if (matchedHomeWp?.thumbDataUrl) {
+      img.src = matchedHomeWp.thumbDataUrl;
+      img.hidden = false;
+      empty.hidden = true;
+    } else {
+      img.hidden = true;
+      empty.hidden = false;
+      empty.textContent = homeSrc ? 'SVG' : '无图';
+    }
+
+    if (!homeSrc) {
+      $('status-home-label').textContent = '纯色无壁纸';
+    } else if (matchedHomeWp) {
+      const modeTag = homeSrc === matchedHomeWp.src ? '4K 超清' : '动态 SVG';
+      $('status-home-label').textContent = `${matchedHomeWp.title} (${modeTag})`;
+    } else {
+      $('status-home-label').textContent = homeSrc.replace(/^assets\//, '');
+    }
+
+    if (!chatSrc) {
+      $('status-chat-label').textContent = '纯色无背景';
+    } else if (matchedChatWp) {
+      $('status-chat-label').textContent = `${matchedChatWp.title} (${Math.round((theme.wallpapers.chat.opacity ?? 0.22) * 100)}%)`;
+    } else {
+      $('status-chat-label').textContent = '清爽星轨 + 角落徽章';
+    }
+
+    const s = theme.seeds || {};
+    const swatchPairs = [
+      ['底', s.background || '#0B0F1A'],
+      ['主', s.primary || '#2FD4F0'],
+      ['辅', s.link || '#B48CFF']
+    ];
+    $('status-swatches').innerHTML = swatchPairs.map(([k, hex]) =>
+      `<span class="swatch-chip"><span class="pill-dot" style="background:${hex};width:8px;height:8px"></span>${k} ${hex}</span>`
+    ).join('');
+  }
+
   /* ==================== GALLERY RENDERING ==================== */
   function renderGallery() {
     const targetSel = $('gallery-target-theme');
@@ -152,6 +223,12 @@
     targetSel.innerHTML = state.themes.map(t => `<option value="${t.id}">${t.label} (${t.mode})</option>`).join('');
     if (prevTarget && state.themes.some(t => t.id === prevTarget)) targetSel.value = prevTarget;
     else if (activeThemeId && state.themes.some(t => t.id === activeThemeId)) targetSel.value = activeThemeId;
+
+    const targetTheme = getTargetTheme();
+    renderTargetStatus(targetTheme);
+
+    const homeSrc = targetTheme?.wallpapers?.home?.src || '';
+    const chatSrc = targetTheme?.wallpapers?.chat?.src || '';
 
     const cats = ['全部', ...new Set(state.gallery.map(w => w.category || '其他'))];
     if (!cats.includes(activeCategory)) activeCategory = '全部';
@@ -167,10 +244,21 @@
 
     $('gallery-grid').innerHTML = filtered.map(w => {
       const sel = w.id === selectedWpId;
+      const is4kHome = homeSrc === w.src;
+      const isSvgHome = Boolean(w.animatedSvg && homeSrc === w.animatedSvg);
+      const isChat = chatSrc === w.src;
+      const hasActive = is4kHome || isSvgHome || isChat;
       const is4k = String(w.resolution || '').startsWith('3840') || String(w.resolution || '').includes('4K');
-      return `<button type="button" class="wp-card${sel ? ' selected' : ''}" data-wp="${w.id}">
+
+      const badges = [];
+      if (is4kHome) badges.push('<span class="wp-active-badge">✓ 4K 主页</span>');
+      if (isSvgHome) badges.push('<span class="wp-active-badge svg-badge">✓ 动态主页</span>');
+      if (isChat) badges.push('<span class="wp-active-badge chat-badge">✓ 聊天底图</span>');
+
+      return `<button type="button" class="wp-card${sel ? ' selected' : ''}${hasActive ? ' has-active' : ''}" data-wp="${w.id}">
         <div class="wp-thumb-wrap">
           <img src="${w.thumbDataUrl}" alt="${w.title}" loading="lazy" />
+          ${badges.length ? `<div class="wp-status-badges">${badges.join('')}</div>` : ''}
           <span class="wp-res-badge">${is4k ? '4K' : 'HD'}</span>
         </div>
         <div class="wp-info">
@@ -183,7 +271,16 @@
     $('gallery-grid').querySelectorAll('.wp-card').forEach(card => {
       card.onclick = () => {
         selectedWpId = card.dataset.wp;
+        const wp = state.gallery.find(w => w.id === selectedWpId);
+        // Live instant color preview of the clicked wallpaper's palette!
+        if (wp?.palette?.seeds && $('gallery-sync-palette').checked) {
+          applyStudioLiveColors(wp.palette.seeds);
+        }
         renderGallery();
+        // Keep preview tint if user clicked a wallpaper with its own palette
+        if (wp?.palette?.seeds && $('gallery-sync-palette').checked) {
+          applyStudioLiveColors(wp.palette.seeds);
+        }
       };
     });
 
@@ -193,20 +290,42 @@
       dock.hidden = false;
       $('dock-title').textContent = selected.title;
       $('dock-meta').textContent = `${selected.resolution || '3840×2160'} · ${selected.sizeKB} KiB`;
+      $('dock-color-dot').style.background = selected.palette?.seeds?.primary || 'var(--accent)';
       $('btn-delete-wp').hidden = !selected.custom;
+
+      const is4kHome = homeSrc === selected.src;
+      const isSvgHome = Boolean(selected.animatedSvg && homeSrc === selected.animatedSvg);
+      const isChat = chatSrc === selected.src;
+
+      const b4k = $('btn-apply-4k');
+      b4k.classList.toggle('is-applied', is4kHome);
+      b4k.textContent = is4kHome ? '✓ 当前 4K 超清主页' : '⚡ 设为 4K 超清主页';
+
+      const bSvg = $('btn-apply-svg');
+      bSvg.classList.toggle('is-applied', isSvgHome);
+      bSvg.textContent = isSvgHome ? '✓ 当前动态特效主页' : '✨ 设为动态特效主页';
+
+      const bChat = $('btn-apply-chat');
+      bChat.classList.toggle('is-applied', isChat);
+      bChat.textContent = isChat ? '✓ 当前聊天底图' : '💬 设为聊天底图';
     } else {
       dock.hidden = true;
     }
   }
 
-  async function applySelectedWallpaper(surface) {
+  $('gallery-target-theme').onchange = () => {
+    renderGallery();
+    flashEl($('target-status'));
+  };
+
+  async function applySelectedWallpaper(surface, clickedBtn) {
     const wp = state.gallery.find(w => w.id === selectedWpId);
     const themeId = $('gallery-target-theme').value;
     if (!wp || !themeId) return;
+    if (clickedBtn) clickedBtn.disabled = true;
     try {
       let svgUpload = null;
       if (surface === 'home-svg' && !wp.animatedSvg && wp.thumbDataUrl) {
-        // Generate compact WebP for animated SVG embedding from thumbnail/source if custom
         const img = await loadImage(wp.thumbDataUrl);
         const canvas = document.createElement('canvas');
         canvas.width = Math.min(1344, img.naturalWidth || 1280);
@@ -227,28 +346,77 @@
       renderGallery();
       renderThemeList();
       if (activeThemeId === themeId) await selectTheme(themeId);
+
+      // Strong visual feedback!
+      const pill = $('live-sync-pill');
+      pill.textContent = '✓ 已写入生效';
+      pill.classList.add('applied');
+      setTimeout(() => { pill.textContent = '已同步预览'; pill.classList.remove('applied'); }, 3200);
+      flashEl(clickedBtn);
+      flashEl($('target-status'));
+
       const label = state.themes.find(t => t.id === themeId)?.label || themeId;
-      showToast(`已将「${wp.title}」热应用到主题「${label}」！`);
+      const modeName = surface === 'home-4k' ? '4K 超清主页' : surface === 'home-svg' ? '动态特效主页' : '聊天底图';
+      showToast(`✓ 已把「${wp.title}」设为「${label}」的${modeName}！去 Settings > Appearance > Preset 点一下该主题即可刷新主界面。`);
     } catch (err) {
       showToast(err.message, true);
+    } finally {
+      if (clickedBtn) clickedBtn.disabled = false;
     }
   }
 
-  $('btn-apply-4k').onclick = () => applySelectedWallpaper('home-4k');
-  $('btn-apply-svg').onclick = () => applySelectedWallpaper('home-svg');
-  $('btn-apply-chat').onclick = () => applySelectedWallpaper('chat');
-  $('btn-create-from-wp').onclick = async () => {
-    if (!selectedWpId) return;
+  $('btn-apply-4k').onclick = e => applySelectedWallpaper('home-4k', e.currentTarget);
+  $('btn-apply-svg').onclick = e => applySelectedWallpaper('home-svg', e.currentTarget);
+  $('btn-apply-chat').onclick = e => applySelectedWallpaper('chat', e.currentTarget);
+
+  $('btn-reset-chat').onclick = async e => {
+    const btn = e.currentTarget;
+    const t = getTargetTheme();
+    if (!t) return;
+    btn.disabled = true;
     try {
-      const res = await api('/api/gallery/create-theme', { wallpaperId: selectedWpId });
+      const res = await api('/api/theme/save', {
+        id: t.id,
+        label: t.label,
+        mode: t.mode,
+        seeds: t.seeds,
+        syntax: t.syntax,
+        homeOpacity: t.wallpapers?.home?.opacity ?? 0.96,
+        chatMode: 'auto-orbital',
+        chatOpacity: 0.95,
+        regenerateChatAuto: true
+      });
       state = res.state;
       renderGallery();
       renderThemeList();
-      showToast(`已创建 4K 独立主题「${res.label}」，可在 Settings > Appearance > Preset 直接切换！`);
+      flashEl($('target-status'));
+      showToast(`✓ 已将「${t.label}」的聊天背景恢复为清爽星轨 + 角落动效徽章！`);
     } catch (err) {
       showToast(err.message, true);
+    } finally {
+      btn.disabled = false;
     }
   };
+
+  $('btn-create-from-wp').onclick = async e => {
+    if (!selectedWpId) return;
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const res = await api('/api/gallery/create-theme', { wallpaperId: selectedWpId });
+      state = res.state;
+      $('gallery-target-theme').value = res.id;
+      renderGallery();
+      renderThemeList();
+      flashEl($('target-status'));
+      showToast(`✓ 已新建独立 4K 主题「${res.label}」，现在可直接去 Settings > Appearance > Preset 切换！`);
+    } catch (err) {
+      showToast(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
   $('btn-delete-wp').onclick = async () => {
     if (!selectedWpId) return;
     try {
@@ -277,8 +445,9 @@
         setMode(p.mode);
         for (const k of COLOR_KEYS) setColor(k, p.seeds[k]);
         currentSyntax = { ...p.syntax };
+        applyStudioLiveColors(p.seeds);
         updateContrastUI();
-        showToast(`已套用「${p.name}」配色，点底部保存生效`);
+        showToast(`已预览「${p.name}」配色，点底部保存写入`);
       };
     });
   }
@@ -324,6 +493,7 @@
     const defaults = theme.mode === 'light' ? PALETTE_PRESETS[4].seeds : PALETTE_PRESETS[0].seeds;
     for (const k of COLOR_KEYS) setColor(k, theme.seeds?.[k] || defaults[k]);
     currentSyntax = { ...(theme.syntax || {}) };
+    applyStudioLiveColors(theme.seeds || defaults);
     updateContrastUI();
 
     $('select-home-effect').value = ['singularity', 'starlight', 'cyber-rain', 'none'].includes(initialHomeEffect) ? initialHomeEffect : 'none';
@@ -369,6 +539,7 @@
     setMode('dark');
     for (const k of COLOR_KEYS) setColor(k, PALETTE_PRESETS[1].seeds[k]);
     currentSyntax = { ...PALETTE_PRESETS[1].syntax };
+    applyStudioLiveColors(PALETTE_PRESETS[1].seeds);
     updateContrastUI();
     $('select-home-effect').value = 'none';
     $('select-chat-mode').value = 'auto-orbital';
@@ -474,7 +645,7 @@
       selectedWpId = res.id;
       activeCategory = '全部';
       renderGallery();
-      showToast(`已将「${baseTitle}」(${mainWp.width}×${mainWp.height}, ${mainWp.sizeKB} KiB) 收入 4K 壁纸库！`);
+      showToast(`✓ 已将「${baseTitle}」(${mainWp.width}×${mainWp.height}, ${mainWp.sizeKB} KiB) 收入 4K 壁纸库！`);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -503,8 +674,12 @@
 
   for (const k of COLOR_KEYS) {
     const picker = $('c-' + k), text = $('t-' + k);
-    picker.oninput = () => { text.value = picker.value.toUpperCase(); updateContrastUI(); };
-    text.oninput = () => { if (/^#[0-9a-fA-F]{6}$/.test(text.value.trim())) { picker.value = text.value.trim().toUpperCase(); updateContrastUI(); } };
+    const onLiveColor = () => {
+      updateContrastUI();
+      applyStudioLiveColors(getColors());
+    };
+    picker.oninput = () => { text.value = picker.value.toUpperCase(); onLiveColor(); };
+    text.oninput = () => { if (/^#[0-9a-fA-F]{6}$/.test(text.value.trim())) { picker.value = text.value.trim().toUpperCase(); onLiveColor(); } };
   }
   $('mode-dark').onclick = () => setMode('dark');
   $('mode-light').onclick = () => setMode('light');
@@ -512,6 +687,7 @@
     const pri = $('c-primary').value;
     setColor('primaryForeground', contrastRatio('#05131B', pri) >= contrastRatio('#FFFFFF', pri) ? '#05131B' : '#FFFFFF');
     updateContrastUI();
+    applyStudioLiveColors(getColors());
   };
   $('range-home-opacity').oninput = e => { $('val-home-opacity').textContent = Number(e.target.value).toFixed(2); };
   $('range-chat-opacity').oninput = e => { $('val-chat-opacity').textContent = Number(e.target.value).toFixed(2); };
@@ -537,7 +713,7 @@
       state = res.state;
       renderGallery();
       await selectTheme(res.id);
-      showToast(`已复制出「${newLabel}」`);
+      showToast(`✓ 已复制出「${newLabel}」`);
     } catch (err) { showToast(err.message, true); }
   };
   $('btn-delete').onclick = async () => {
@@ -576,7 +752,8 @@
       state = res.state;
       renderGallery();
       await selectTheme(res.id);
-      showToast(`已保存「${label}」并热刷新！`);
+      flashEl(btn);
+      showToast(`✓ 已保存「${label}」！去 Settings > Appearance > Preset 点选即可应用到主界面。`);
     } catch (err) { showToast(err.message, true); }
     finally { btn.disabled = false; }
   };

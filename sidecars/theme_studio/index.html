@@ -8,11 +8,12 @@
   <script src="/preload.js"></script>
 </head>
 <body>
+  <div id="accent-beam" class="accent-beam"></div>
   <main class="studio">
     <header class="top-bar">
       <div>
         <h1>4K 主题工坊</h1>
-        <p class="subtitle">4K 超清壁纸库 · 多主题集合体 · 热更新</p>
+        <p class="subtitle">4K 超清壁纸库 · 多主题集合体 · 实时预览</p>
       </div>
       <div class="tab-switch">
         <button id="tab-gallery" class="tab-btn active" type="button">🖼️ 4K 壁纸库</button>
@@ -27,16 +28,40 @@
       <section class="card">
         <div class="section-head">
           <h2>快捷换壁纸目标主题</h2>
-          <span class="tag-pill">热刷新</span>
+          <span id="live-sync-pill" class="tag-pill">已同步预览</span>
         </div>
         <label class="field">
-          <span>选你当前正在用的主题，点下方壁纸即可直接热切换</span>
+          <span>选择要修改的目标主题（点下方壁纸即时写入）</span>
           <select id="gallery-target-theme"></select>
         </label>
+
+        <!-- Live Current Theme Status Strip -->
+        <div id="target-status" class="status-strip">
+          <div class="status-thumb-box">
+            <img id="status-home-img" alt="当前主页" hidden />
+            <span id="status-home-empty" class="status-empty">无图</span>
+          </div>
+          <div class="status-details">
+            <div class="status-row">
+              <span class="status-k">当前主页</span>
+              <strong id="status-home-label" class="status-v">—</strong>
+            </div>
+            <div class="status-row">
+              <span class="status-k">聊天背景</span>
+              <strong id="status-chat-label" class="status-v">—</strong>
+            </div>
+            <div class="status-swatches" id="status-swatches"></div>
+          </div>
+        </div>
+
         <label class="check-row">
           <input id="gallery-sync-palette" type="checkbox" checked />
-          <span>换壁纸时自动同步该壁纸的推荐配色（WCAG AA）</span>
+          <span>换壁纸时同时切换该壁纸的推荐配色（WCAG AA）</span>
         </label>
+
+        <div class="host-tip">
+          💡 <strong>让主窗口立刻生效：</strong>Antigravity 不会自动替你切换已激活预设；写入后在左侧 <strong>Settings &gt; Appearance &gt; Preset</strong> 重新点选该主题（或在 <strong>Plugins</strong> 点 <strong>Apply</strong>）即可立即看到主界面变身！
+        </div>
       </section>
 
       <section class="card">
@@ -50,13 +75,17 @@
         <!-- Selected Wallpaper Quick Action Dock -->
         <div id="gallery-actions" class="action-dock" hidden>
           <div class="dock-head">
-            <strong id="dock-title">未选择壁纸</strong>
+            <div class="dock-title-wrap">
+              <span id="dock-color-dot" class="pill-dot"></span>
+              <strong id="dock-title">未选择壁纸</strong>
+            </div>
             <span id="dock-meta" class="muted-mini"></span>
           </div>
           <div class="dock-buttons">
-            <button id="btn-apply-4k" class="btn btn-primary" type="button">⚡ 设为 4K 超清主页</button>
-            <button id="btn-apply-svg" class="btn btn-ghost" type="button">✨ 设为动态特效主页</button>
-            <button id="btn-apply-chat" class="btn btn-ghost" type="button">💬 设为聊天底图</button>
+            <button id="btn-apply-4k" class="btn btn-action" type="button">⚡ 设为 4K 超清主页</button>
+            <button id="btn-apply-svg" class="btn btn-action" type="button">✨ 设为动态特效主页</button>
+            <button id="btn-apply-chat" class="btn btn-action" type="button">💬 设为聊天底图</button>
+            <button id="btn-reset-chat" class="btn btn-ghost" type="button">🌌 聊天改回清爽星轨</button>
             <button id="btn-create-from-wp" class="btn btn-ghost" type="button">➕ 生成独立新主题</button>
             <button id="btn-delete-wp" class="btn btn-danger" type="button" hidden>🗑️ 删除</button>
           </div>
@@ -203,7 +232,7 @@
 
       <footer class="save-bar">
         <button id="btn-save" class="btn btn-primary btn-full" type="button">💾 保存并热更新当前主题</button>
-        <p class="apply-tip">首次切换请在 <strong>Settings &gt; Appearance &gt; Preset</strong> 点选；已启用主题改图/改色自动热更新</p>
+        <p class="apply-tip">保存后在 <strong>Settings &gt; Appearance &gt; Preset</strong> 点选该主题即可应用到主界面</p>
       </footer>
     </div>
   </main>
