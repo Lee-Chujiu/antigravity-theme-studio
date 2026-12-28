@@ -1,8 +1,11 @@
-# Antigravity Theme Studio v2.9 — Daily 4K Feed, Star Favorites & Authentic Busy Clawd
+# Antigravity Theme Studio v3.0 — Chujiu Edition (Daily 4K Feed & Authentic Busy Clawd)
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · **Author: [Lee-Chujiu (初九)](https://github.com/Lee-Chujiu)** · **License: [CC BY-NC-SA 4.0](LICENSE) (Non-Commercial)**
 
-An open-source **Google Antigravity** all-in-one customization plugin crafted in a **warm-paper hand-inked editorial style** with **stepped stop-motion animations**. All **Zero-Server Daily 4K Wallpapers + Permanent Star Favorites**, 13 built-in 4K Spotlight wallpapers, Elements Atelier themes, optional model-driven switching, custom mascots, and color tweaks converge onto **ONE unified live canvas preset — `DIY 主题工坊`** (paired Dark & Light, plus 3 classic **Gemini · Carbon / Neon / Helium** presets = 5 clean presets total). Powered by the authentic MIT-licensed **Busy Clawd** pixel engine in both the side panel and a clean Windows transparent floating widget, alongside an **Analog Quota Dial + Local Steps & Token Ledger (`K/M` & `亿/万`)**, **Focus Pomodoro**, and **Web / API / Scratchpad Workspace**.
+> **Original Author**: **[Lee-Chujiu (初九)](https://github.com/Lee-Chujiu)**  
+> **License Notice**: All original code, hand-inked UI, Windows floating widget shell, Daily 4K engine, and original themes/wallpapers are licensed under **[CC BY-NC-SA 4.0](LICENSE)** (Attribution-NonCommercial-ShareAlike 4.0). Free for personal use and learning; **strictly prohibited from commercial resale, paid bundles, or monetization**, and attribution to `Lee-Chujiu (初九)` must be preserved.
+
+An open-source **Google Antigravity** all-in-one customization plugin crafted by **Lee-Chujiu (初九)** in a **warm-paper hand-inked editorial style** with **vermilion signature seal colophons** and **stepped stop-motion animations**. All **Zero-Server Daily 4K Wallpapers + Permanent Star Favorites**, 13 built-in 4K Spotlight wallpapers, Elements Atelier themes, optional model-driven switching, custom mascots, and color tweaks converge onto **ONE unified live canvas preset — `DIY 主题工坊`** (paired Dark & Light, plus 3 classic **Gemini · Carbon / Neon / Helium** presets = 5 clean presets total). Powered by the authentic MIT-licensed **Busy Clawd** pixel engine in both the side panel and a clean Windows transparent floating widget, alongside an **Analog Quota Dial + Local Steps & Token Ledger (`K/M` & `亿/万`)**, **Focus Pomodoro**, and **Web / API / Scratchpad Workspace**.
 
 ---
 
@@ -180,11 +183,11 @@ git -C ~/.gemini/config/plugins/antigravity-theme-studio pull
 
 ---
 
-## License & Credits
+## License & Author Attribution
 
-This project uses a dual-license model (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
+This project uses a multi-license structure (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
 
-- **Original code, Sidebar DIY Theme Studio, Windows Floating Widget shell, Open Mascot Studio, scripts, and original 4K themes & wallpapers**: **MIT License** — Copyright (c) 2026 Lee-Chujiu.
+- **Original code, Sidebar DIY Theme Studio UI, Windows Floating Widget shell, Daily 4K & Favorites engine, Open Mascot Studio, scripts, and original 4K themes & wallpapers**: **[CC BY-NC-SA 4.0](LICENSE)** (Attribution-NonCommercial-ShareAlike 4.0 International) — Copyright (c) 2026 **[Lee-Chujiu (初九)](https://github.com/Lee-Chujiu)**. Free for personal use; commercial use is strictly prohibited and attribution must be retained.
 - **Bundled Busy Clawd Pixel Engine (`sidecars/theme_studio/clawd-engine.mjs`, `clawd-bundle.js`)**: Sourced from **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)** under the **MIT License** — Copyright (c) 2026 samyin999.
 - **Bundled Gemini-chan Elements (`assets/gemini-chan/`, `themes/08..10-gemini-*.json`)**: Sourced from [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme).
   - Theme configs & SVG animation code: **MIT License** (OrangeOrcaDraws).

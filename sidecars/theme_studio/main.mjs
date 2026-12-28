@@ -1,3 +1,5 @@
+// Antigravity Theme Studio — Copyright (c) 2026 Lee-Chujiu (初九)
+// Licensed under CC BY-NC-SA 4.0 (Non-Commercial, Attribution Required): https://github.com/Lee-Chujiu/antigravity-theme-studio
 import { execFile, spawn } from 'node:child_process';
 import {
   copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync
@@ -70,10 +72,10 @@ const DEFAULT_MASCOT = {
   quotes: [
     '停下来看看今天这张壁纸的故事吧。',
     '写累了就歇一分钟，我帮你看着额度。',
-    '手绘掉帧的感觉是不是很温柔？',
-    '去「🐾 吉祥物」里可以把我画成任何样子！',
+    '这套工坊是初九（Lee-Chujiu）手绘打造的，免费开源自用、禁止商用喔。',
+    '去「吉祥物」里可以把我画成任何样子！',
     '今天也一起慢慢写出漂亮代码～',
-    '点左上角可以打开壁纸聚焦故事卡 📍'
+    '点左上角可以打开壁纸聚焦故事卡'
   ],
   pixelFrameA: DEFAULT_PIXEL_A,
   pixelFrameB: DEFAULT_PIXEL_B,
@@ -497,9 +499,9 @@ export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg,
     </radialGradient>
     <style>
       .dcc-breathe { animation: dcc-b 7.5s ease-in-out infinite; transform-origin: 450px 850px; }
-      .dcc-ring1 { animation: dcc-spin 28s steps(36, end) infinite; transform-origin: 726px 44px; }
-      .dcc-ring2 { animation: dcc-spin-r 18s steps(24, end) infinite; transform-origin: 726px 44px; }
-      .s-spark { animation: ss 4.2s steps(3, end) infinite; transform-origin: 848px 44px; }
+      .dcc-ring1 { animation: dcc-spin 28s steps(36, end) infinite; transform-origin: 688px 44px; }
+      .dcc-ring2 { animation: dcc-spin-r 18s steps(24, end) infinite; transform-origin: 688px 44px; }
+      .s-spark { animation: ss 4.2s steps(3, end) infinite; transform-origin: 874px 44px; }
       .r-far  { animation: rise-far 15s linear infinite; }
       .r-tall { animation: rise-tall 12.2s linear infinite; }
       .r-mid  { animation: rise-mid 9.8s linear infinite; }
@@ -518,17 +520,23 @@ export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg,
     </style>
   </defs>
 
-  <!-- Top-right editorial hand-inked seal emblem -->
+  <!-- Top-right editorial hand-inked seal emblem & Lee-Chujiu (初九) vermilion colophon chop -->
   <g>
-    <circle class="dcc-ring1" cx="726" cy="44" r="21" fill="none" stroke="${p}" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="10 5 3 5"/>
-    <circle class="dcc-ring2" cx="726" cy="44" r="13" fill="none" stroke="${a}" stroke-opacity="0.44" stroke-width="1.0" stroke-dasharray="6 4"/>
-    <circle cx="726" cy="44" r="3.4" fill="${p}" fill-opacity="0.88"/>
-    <text x="756" y="40" fill="${p}" fill-opacity="0.86" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.2">${badgeTop}</text>
-    <text x="756" y="52" fill="${f}" fill-opacity="0.52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">${badgeSub}</text>
-    <g class="s-spark">
-      <path d="M848 34 Q848 44 858 44 Q848 44 848 54 Q848 44 838 44 Q848 44 848 34 Z" fill="${p}" fill-opacity="0.85"/>
+    <circle class="dcc-ring1" cx="688" cy="44" r="21" fill="none" stroke="${p}" stroke-opacity="0.34" stroke-width="1.15" stroke-dasharray="10 5 3 5"/>
+    <circle class="dcc-ring2" cx="688" cy="44" r="13" fill="none" stroke="${a}" stroke-opacity="0.44" stroke-width="1.0" stroke-dasharray="6 4"/>
+    <circle cx="688" cy="44" r="3.4" fill="${p}" fill-opacity="0.88"/>
+    <text x="718" y="39" fill="${p}" fill-opacity="0.86" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.2">${badgeTop}</text>
+    <text x="718" y="51" fill="${f}" fill-opacity="0.54" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">BY LEE-CHUJIU · 初九</text>
+    <!-- Hand-carved vermilion chop seal (初九) -->
+    <g transform="translate(836, 30)" opacity="0.82">
+      <rect x="0" y="0" width="26" height="26" rx="3.2" fill="${p}" fill-opacity="0.86"/>
+      <rect x="2.2" y="2.2" width="21.6" height="21.6" rx="1.8" fill="none" stroke="${b}" stroke-opacity="0.65" stroke-width="0.9"/>
+      <text x="13" y="16.5" text-anchor="middle" fill="${b}" font-family="'Source Han Serif SC','Songti SC',SimSun,serif" font-size="10.2" font-weight="700">初九</text>
     </g>
-    <circle cx="859" cy="36" r="1.4" fill="${w}" fill-opacity="0.72"/>
+    <g class="s-spark">
+      <path d="M874 34 Q874 44 884 44 Q874 44 874 54 Q874 44 864 44 Q874 44 874 34 Z" fill="${p}" fill-opacity="0.85"/>
+    </g>
+    <circle cx="885" cy="36" r="1.4" fill="${w}" fill-opacity="0.72"/>
   </g>
 
   <!-- Soft bottom lamp aura + 11 rising hand-drawn ink motes above composer -->

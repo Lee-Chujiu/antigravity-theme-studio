@@ -14,7 +14,13 @@
       <div class="brand-row">
         <div class="brand-text">
           <h1>主题工坊</h1>
-          <span class="subtitle">暖纸手绘 · 4K 壁纸 · 伙伴</span>
+          <button id="btn-author-seal" class="author-seal-btn" type="button" title="作者：Lee-Chujiu · 初九（点击查看藏书票与非商用协议）" aria-label="关于作者 Lee-Chujiu 初九">
+            <svg class="author-seal-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="seal-bg" d="M 3.2 2.9 Q 12.1 2.4 20.8 3.1 Q 21.4 11.8 20.9 20.9 Q 12.2 21.5 3.1 20.8 Q 2.6 12.0 3.2 2.9 Z" />
+              <text class="seal-char" x="12" y="15.8" text-anchor="middle">初九</text>
+            </svg>
+          </button>
+          <span class="subtitle">暖纸手绘 · 4K 壁纸 · 初九制</span>
         </div>
         <div class="header-icon-actions">
           <!-- 桌面悬浮窗 = 手绘画中画浮出小窗 (3 帧重绘) -->
@@ -199,6 +205,30 @@
     </header>
 
     <div id="toast" class="toast" hidden></div>
+
+    <!-- 作者藏书票名片（点击页眉朱砂「初九」方印或页脚署名展开） -->
+    <section id="author-bookplate" class="author-bookplate" hidden aria-label="开发者名片与版权声明">
+      <div class="bookplate-top">
+        <svg class="bookplate-chop" viewBox="0 0 48 48" aria-hidden="true">
+          <path class="seal-bg" d="M 4.4 4.1 Q 24.0 3.2 43.6 4.5 Q 44.5 24.2 43.7 43.8 Q 23.8 44.6 4.2 43.6 Q 3.4 24.0 4.4 4.1 Z" />
+          <path class="seal-inner-frame" d="M 7.5 7.5 Q 24.0 6.8 40.5 7.6 L 40.4 40.5 Q 24.0 41.2 7.4 40.4 Z" />
+          <text class="chop-ch" x="16.5" y="21.5" text-anchor="middle">初</text>
+          <text class="chop-ch" x="31.5" y="21.5" text-anchor="middle">九</text>
+          <text class="chop-ch" x="16.5" y="36.5" text-anchor="middle">制</text>
+          <text class="chop-ch" x="31.5" y="36.5" text-anchor="middle">印</text>
+        </svg>
+        <div class="bookplate-meta">
+          <div class="bookplate-name">Lee-Chujiu · 初九</div>
+          <div class="bookplate-role">Antigravity Theme Studio 原创作者</div>
+          <p class="bookplate-license">本插件原创代码、手绘界面与 4K 壁纸采用 <strong>CC BY-NC-SA 4.0</strong> 协议发布：免费供个人使用与学习，<strong>严禁商用、倒卖或付费整合包</strong>，分发须保留作者署名。</p>
+        </div>
+      </div>
+      <div class="bookplate-actions">
+        <button id="btn-author-github" class="btn btn-secondary btn-xs" type="button">打开 GitHub 主页</button>
+        <button id="btn-author-copy" class="btn-tertiary" type="button">复制仓库地址</button>
+        <button id="btn-author-close" class="btn-tertiary muted-link" type="button">收起</button>
+      </div>
+    </section>
 
     <!-- 主窗口主题生效状态条（单行安静提示，零边框卡片） -->
     <div id="host-theme-strip" class="host-theme-strip" hidden>
@@ -747,6 +777,13 @@
           <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
         </button>
       </section>
+
+      <footer class="author-colophon">
+        <button id="btn-author-colophon" class="colophon-btn" type="button" title="点击查看作者藏书票与 CC BY-NC-SA 4.0 非商用声明">
+          <span class="colophon-seal">初九制</span>
+          <span>Designed by <strong>Lee-Chujiu · 初九</strong> · CC BY-NC-SA 4.0 非商用开源</span>
+        </button>
+      </footer>
     </div>
 
     <!-- ==================== TAB 1: 4K WALLPAPER GALLERY (暖纸手绘版) ==================== -->

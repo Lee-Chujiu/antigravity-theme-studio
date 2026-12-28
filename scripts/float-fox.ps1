@@ -1,4 +1,6 @@
-﻿param(
+﻿# Antigravity Theme Studio — Windows Floating Busy Clawd Widget
+# Copyright (c) 2026 Lee-Chujiu (初九) · CC BY-NC-SA 4.0 (Non-Commercial): https://github.com/Lee-Chujiu/antigravity-theme-studio
+param(
   [string]$CapturePreviewDir = ''
 )
 
@@ -338,8 +340,18 @@ $StudioXaml = @'
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock x:Name="HdrTitle" Text="主题工坊" FontFamily="Songti SC, SimSun, Serif" FontSize="16" FontWeight="Bold" VerticalAlignment="Bottom" />
-          <TextBlock x:Name="HdrSub" Text="Clawd 桌面悬浮台" FontFamily="Microsoft YaHei UI" FontSize="11" Margin="7,0,0,1" VerticalAlignment="Bottom" />
+          <TextBlock x:Name="HdrTitle" Text="主题工坊" FontFamily="Songti SC, SimSun, Serif" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+          <Button x:Name="BtnAuthorSeal" Cursor="Hand" Margin="5,1,0,0" Padding="4,1" FontFamily="Songti SC, SimSun, Serif" FontSize="9.5" FontWeight="Bold" BorderThickness="0" ToolTip="作者：Lee-Chujiu · 初九（点击查看作者藏书票与 CC BY-NC-SA 4.0 非商用声明）">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+              </ControlTemplate>
+            </Button.Template>
+            初九
+          </Button>
+          <TextBlock x:Name="HdrSub" Text="by Lee-Chujiu" FontFamily="Microsoft YaHei UI" FontSize="10.5" Margin="5,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="BtnTokUnit" Content="单位:K/M" Cursor="Hand" Margin="0,0,6,0" Padding="4,1" FontSize="11" BorderThickness="0" Background="Transparent" ToolTip="切换 Token 单位：K/M 或 亿/万" />
@@ -396,10 +408,27 @@ $StudioXaml = @'
         </StackPanel>
       </Border>
 
-      <!-- Feedback Toast -->
-      <Border x:Name="ToastBar" Grid.Row="3" Visibility="Collapsed" Margin="0,0,0,5" Padding="8,4" CornerRadius="6" BorderThickness="1">
-        <TextBlock x:Name="ToastText" FontFamily="Microsoft YaHei UI" FontSize="11" TextWrapping="Wrap" />
-      </Border>
+      <!-- Feedback Toast & Author Bookplate Drawer -->
+      <StackPanel Grid.Row="3">
+        <Border x:Name="AuthorCard" Visibility="Collapsed" Margin="0,0,0,6" Padding="8,6" CornerRadius="6" BorderThickness="2,1,1,1">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock x:Name="AuthorCardTitle" Text="Lee-Chujiu · 初九（原创开发者）" FontFamily="Songti SC, SimSun, Serif" FontSize="12" FontWeight="Bold" />
+              <TextBlock x:Name="AuthorCardLicense" Text="CC BY-NC-SA 4.0 · 免费开源自用 · 严禁商用倒卖" FontFamily="Microsoft YaHei UI" FontSize="10" Margin="0,2,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
+              <Button x:Name="BtnAuthorGitHub" Content="GitHub 主页" Cursor="Hand" Padding="7,3" FontSize="10.5" BorderThickness="1" Background="Transparent" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border x:Name="ToastBar" Visibility="Collapsed" Margin="0,0,0,5" Padding="8,4" CornerRadius="6" BorderThickness="1">
+          <TextBlock x:Name="ToastText" FontFamily="Microsoft YaHei UI" FontSize="11" TextWrapping="Wrap" />
+        </Border>
+      </StackPanel>
 
       <!-- 3-Tab 4K Gallery (今日 4K | 我的收藏 | 内置) + Quick Switch Grid -->
       <Grid Grid.Row="4">
@@ -442,13 +471,13 @@ $StudioXaml = @'
         </StackPanel>
       </Border>
 
-      <!-- Footer: Auto-Launch & Daily Auto-4K quick toggles -->
+      <!-- Footer: Auto-Launch, Daily Auto-4K & Author Colophon -->
       <Grid Grid.Row="6" Margin="0,4,0,0">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="BtnAutoFloat" Content="随反重力自启：关" Cursor="Hand" Margin="0,0,10,0" Padding="0" FontSize="10" BorderThickness="0" Background="Transparent" ToolTip="开启后每次重启打开 Antigravity 自动弹出桌面 Clawd" />
+          <Button x:Name="BtnAutoFloat" Content="随反重力自启：关" Cursor="Hand" Margin="0,0,8,0" Padding="0" FontSize="10" BorderThickness="0" Background="Transparent" ToolTip="开启后每次重启打开 Antigravity 自动弹出桌面 Clawd" />
           <Button x:Name="BtnAutoDaily" Content="每日自动换4K：关" Cursor="Hand" Padding="0" FontSize="10" BorderThickness="0" Background="Transparent" ToolTip="开启后每天首次打开自动换今日最新 4K 鲜图" />
         </StackPanel>
-        <TextBlock x:Name="FooterHint" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="9.5" Text="右键 Clawd 可退出" />
+        <Button x:Name="FooterHint" Content="初九制 · 非商用" Cursor="Hand" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="0" FontFamily="Microsoft YaHei UI" FontSize="9.5" BorderThickness="0" Background="Transparent" ToolTip="Lee-Chujiu（初九）· CC BY-NC-SA 4.0 免费开源、禁止商用（右键 Clawd 可退出）" />
       </Grid>
     </Grid>
   </Border>
@@ -569,6 +598,11 @@ function Apply-ThemePalette {
   (Find-El $StudioWin 'LblCostume').Foreground = $p.Ink
   (Find-El $StudioWin 'LblElem').Foreground = $p.Ink
   (Find-El $StudioWin 'FooterHint').Foreground = $p.Muted
+  $seal = Find-El $StudioWin 'BtnAuthorSeal'; $seal.Background = $p.PriBg; $seal.Foreground = $p.PriFg
+  $ac = Find-El $StudioWin 'AuthorCard'; $ac.Background = $p.Surface; $ac.BorderBrush = $p.Accent
+  (Find-El $StudioWin 'AuthorCardTitle').Foreground = $p.Ink
+  (Find-El $StudioWin 'AuthorCardLicense').Foreground = $p.Muted
+  $agh = Find-El $StudioWin 'BtnAuthorGitHub'; $agh.Foreground = $p.Ink; $agh.BorderBrush = $p.Line
   $sh = Find-El $StudioWin 'BtnShuffle'; $sh.Background = $p.PriBg; $sh.Foreground = $p.PriFg
   foreach ($bn in @('BtnWorkDemo','BtnSquad','BtnPlane','BtnCocoa','BtnElemFold','BtnAutoModel','BtnOnlineNext')) {
     (Find-El $StudioWin $bn).Foreground = $p.Ink
@@ -1183,11 +1217,29 @@ $ctx.Items.Add((& $addMI '在 Windows 桌面生成快捷图标' {
   }
 })) | Out-Null
 $ctx.Items.Add((New-Object System.Windows.Controls.Separator)) | Out-Null
+$ctx.Items.Add((& $addMI '如何打开详细面板？（点右上角 + 号或输 /theme-studio）' {
+  Show-Toast '打开详细面板：点 Antigravity 右上角「+」→ DIY 主题工坊，或对话框输入 /theme-studio' 6
+})) | Out-Null
+$ctx.Items.Add((& $addMI '关于作者：Lee-Chujiu · 初九（CC BY-NC-SA 4.0 非商用）' {
+  try { Start-Process 'https://github.com/Lee-Chujiu/antigravity-theme-studio' } catch {}
+  Show-Toast '原创作者：Lee-Chujiu（初九）· 免费开源禁止商用' 4
+})) | Out-Null
+$ctx.Items.Add((New-Object System.Windows.Controls.Separator)) | Out-Null
 $ctx.Items.Add((& $addMI '退出桌面悬浮 Clawd' { Exit-FloatApp })) | Out-Null
 $FoxRoot.ContextMenu = $ctx
 
 # Studio buttons
 (Find-El $StudioWin 'BtnClose').Add_Click({ $StudioWin.Hide(); Update-StatusPill })
+$toggleAuthorCard = {
+  $ac = Find-El $StudioWin 'AuthorCard'
+  $ac.Visibility = if ($ac.Visibility -eq 'Visible') { 'Collapsed' } else { 'Visible' }
+}
+(Find-El $StudioWin 'BtnAuthorSeal').Add_Click($toggleAuthorCard)
+(Find-El $StudioWin 'FooterHint').Add_Click($toggleAuthorCard)
+(Find-El $StudioWin 'BtnAuthorGitHub').Add_Click({
+  try { Start-Process 'https://github.com/Lee-Chujiu/antigravity-theme-studio' } catch {}
+  Show-Toast '已打开作者 Lee-Chujiu（初九）的 GitHub 主页' 3
+})
 (Find-El $StudioWin 'BtnTabDaily').Add_Click({
   $State.GalleryTab = 'daily'
   if (-not $State.OnlineLoaded) { Load-OnlineFeed $false } else { Rebuild-WallpaperGrid }
@@ -1396,14 +1448,15 @@ if ($isCapture) {
   Render-ClawdParts $parts1
   Save-VisualPng (Find-El $FoxWin 'FoxRoot') 356 124 (Join-Path $CapturePreviewDir 'v29_float_clawd_pirates.png')
 
-  # 3. Expanded Mini Studio Popover on 「今日 4K」 Tab (live Bing + Wallhaven 4K thumbs + Star icons + Auto toggles!)
+  # 3. Expanded Mini Studio Popover on 「今日 4K」 Tab with 「初九」 Vermilion Seal & Author Card!
   $State.Paper = 'dark'; $State.Costume = 'pirates'; $State.ElemExpanded = $false; $State.GalleryTab = 'daily'; $State.AutoLaunch = $true; $State.AutoDaily = $true
   Load-OnlineFeed $false $true
   Apply-ThemePalette; Update-TelemetryUI
-  Show-Toast '今日 4K 鲜图已更新 · 点星标永久收藏不清空' 10
-  Save-VisualPng (Find-El $StudioWin 'StudioFrame') 348 552 (Join-Path $CapturePreviewDir 'v29_float_studio_daily4k.png')
+  (Find-El $StudioWin 'AuthorCard').Visibility = 'Visible'
+  (Find-El $StudioWin 'ToastBar').Visibility = 'Collapsed'
+  Save-VisualPng (Find-El $StudioWin 'StudioFrame') 348 552 (Join-Path $CapturePreviewDir 'v30_float_studio_author.png')
 
-  Write-Output 'V29_CAPTURE_DONE'
+  Write-Output 'V30_CAPTURE_DONE'
   exit 0
 }
 
@@ -1481,7 +1534,7 @@ $frameTimer.Start()
 
 # System Tray Icon (terracotta pixel Clawd)
 $Script:Tray = New-Object System.Windows.Forms.NotifyIcon
-$Script:Tray.Text = 'Antigravity Busy Clawd 悬浮窗（左键开迷你工坊）'
+$Script:Tray.Text = '主题工坊 Busy Clawd · by Lee-Chujiu (初九) · 非商用'
 $bmp = New-Object System.Drawing.Bitmap(16, 16)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.Clear([System.Drawing.Color]::Transparent)

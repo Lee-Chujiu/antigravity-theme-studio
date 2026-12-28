@@ -2,8 +2,8 @@
 
 This repository uses a multi-license structure for its bundled third-party assets and modules:
 
-- **Original code, Sidebar DIY Theme Studio, Windows Floating Widget shell, install scripts, Open Mascot Studio, original themes (`themes/00-*`), and original 4K wallpapers** (`sidecars/`, `scripts/`, `assets/wallpapers/`, `assets/*atelier*`, `assets/*cyber*`, `assets/*neon-rain*`, `assets/*skyline*`, `assets/*lofoten*`, `assets/*golden-hour*`, `assets/*kyoto*`, `assets/logo.svg`, `previews/`): licensed under the **MIT License** (see [LICENSE](LICENSE)).
-- **Bundled Busy Clawd Pixel Mascot Engine & Wardrobe** (`sidecars/theme_studio/clawd-engine.mjs`, `sidecars/theme_studio/clawd-bundle.js`): bundled from **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)** under the **MIT License**.
+- **Original code, Sidebar DIY Theme Studio, Windows Floating Widget shell, Daily 4K & Favorites engine, install scripts, Open Mascot Studio, original themes (`themes/00-*`), and original 4K wallpapers** (`sidecars/`, `scripts/`, `assets/wallpapers/`, `assets/*atelier*`, `assets/*cyber*`, `assets/*neon-rain*`, `assets/*skyline*`, `assets/*lofoten*`, `assets/*golden-hour*`, `assets/*kyoto*`, `assets/logo.svg`, `previews/`): licensed under **CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International)** — Copyright (c) 2026 **Lee-Chujiu (初九)** (see [LICENSE](LICENSE)). Free for personal use; commercial use is prohibited without written permission.
+- **Bundled Busy Clawd Pixel Mascot Engine & Wardrobe** (`sidecars/theme_studio/clawd-engine.mjs`, `sidecars/theme_studio/clawd-bundle.js`): bundled from **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)** under the **MIT License** (its original MIT terms remain intact below).
 - **Bundled Gemini-chan Elements themes & artwork** (`themes/08-gemini-carbon.json`, `themes/09-gemini-neon.json`, `themes/10-gemini-helium.json`, and all files under `assets/gemini-chan/`): sourced from **[OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)**.
 
 ---

@@ -2287,6 +2287,151 @@ html.panel-paused .mini-fox-svg .f1 {
   gap: 6px 12px;
   padding-top: 2px;
 }
+
+/* =====================================================================
+ *  Author Vermilion Chop Seal & Editorial Bookplate (Lee-Chujiu · 初九)
+ * ===================================================================== */
+.author-seal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.08s ease;
+}
+.author-seal-btn:hover {
+  transform: rotate(-4deg) scale(1.06);
+}
+.author-seal-btn:active {
+  transform: translateY(1px);
+}
+.author-seal-svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+.author-seal-svg .seal-bg,
+.bookplate-chop .seal-bg {
+  fill: var(--btn-primary-bg);
+}
+.author-seal-svg .seal-char {
+  fill: var(--btn-primary-fg);
+  font-family: var(--font-serif);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.author-bookplate {
+  margin-bottom: 10px;
+  padding: 10px 11px;
+  border-left: 2.5px solid var(--btn-primary-bg);
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bookplate-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.bookplate-chop {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: block;
+}
+.bookplate-chop .seal-inner-frame {
+  fill: none;
+  stroke: var(--btn-primary-fg);
+  stroke-width: 1.1;
+  opacity: 0.72;
+}
+.bookplate-chop .chop-ch {
+  fill: var(--btn-primary-fg);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bookplate-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bookplate-name {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.bookplate-role {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.bookplate-license {
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.48;
+  color: var(--ink);
+}
+.bookplate-license strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bookplate-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.author-colophon {
+  padding-top: 6px;
+  border-top: 1px dotted var(--rule);
+  display: flex;
+  justify-content: center;
+}
+.colophon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.colophon-btn:hover {
+  color: var(--ink);
+}
+.colophon-btn strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.colophon-seal {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
 .wp-status-badges { position: absolute; top: 5px; left: 5px; display: flex; flex-wrap: wrap; gap: 3px; }
 .wp-active-badge {
   font-size: 9.5px;

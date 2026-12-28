@@ -61,8 +61,9 @@
   const DEFAULT_QUOTES = [
     '停下来歇口气，看看今天这张壁纸的故事吧。',
     '写累了就抬头活动一下，额度我帮你看着。',
+    '这套工坊是初九（Lee-Chujiu）亲手打造的，免费开源自用、禁止商用喔。',
     '点我和迷你分身都能打招呼，点「装扮」给全队换衣服！',
-    '点右上角「壁纸故事」可以翻看每张 4K 壁纸的来历。',
+    '点顶部的「初九」朱砂小印，可以翻开作者藏书票和 GitHub 主页。',
     '今天也慢慢写出干净漂亮的代码。'
   ];
   const CLING_QUOTES = ['黏住你的鼠标啦！', '抓稳了，带我到处逛逛。', '慢点慢点，帽子要吹飞啦！'];
@@ -1245,6 +1246,29 @@
 
   if ($('btn-gemini-pane')) $('btn-gemini-pane').onclick = () => openWebSidePane('https://gemini.google.com/app', 'Gemini');
   if ($('btn-gemini-ext')) $('btn-gemini-ext').onclick = () => openExternalUrl('https://gemini.google.com/app');
+
+  /* ---------- Author Vermilion Chop & Bookplate Card (Lee-Chujiu · 初九) ---------- */
+  const AUTHOR_REPO_URL = 'https://github.com/Lee-Chujiu/antigravity-theme-studio';
+  function toggleAuthorBookplate(force) {
+    const card = $('author-bookplate');
+    if (!card) return;
+    const open = typeof force === 'boolean' ? force : card.hidden;
+    card.hidden = !open;
+    if (open) {
+      FX.sound('pop');
+      say('这是作者 Lee-Chujiu（初九）的藏书票，感谢喜欢这套工坊！', 2600);
+    }
+  }
+  if ($('btn-author-seal')) $('btn-author-seal').onclick = () => toggleAuthorBookplate();
+  if ($('btn-author-colophon')) $('btn-author-colophon').onclick = () => toggleAuthorBookplate(true);
+  if ($('btn-author-close')) $('btn-author-close').onclick = () => toggleAuthorBookplate(false);
+  if ($('btn-author-github')) $('btn-author-github').onclick = () => openExternalUrl(AUTHOR_REPO_URL);
+  if ($('btn-author-copy')) {
+    $('btn-author-copy').onclick = async () => {
+      const ok = await copyText(AUTHOR_REPO_URL);
+      toast(ok ? '已复制仓库链接：github.com/Lee-Chujiu/antigravity-theme-studio' : '复制失败', !ok);
+    };
+  }
   $('web-shortcuts')?.querySelectorAll('[data-url]').forEach(btn => {
     btn.onclick = () => openWebSidePane(btn.dataset.url, btn.textContent.trim());
   });

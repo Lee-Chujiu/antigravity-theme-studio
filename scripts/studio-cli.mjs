@@ -1,3 +1,5 @@
+// Antigravity Theme Studio CLI — Copyright (c) 2026 Lee-Chujiu (初九)
+// Licensed under CC BY-NC-SA 4.0 (Non-Commercial, Attribution Required): https://github.com/Lee-Chujiu/antigravity-theme-studio
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +72,13 @@ function buildChatColSvg(theme) {
     ? buildMascotSvgGroup({ mascot, primary, accent, bg, fg, canvasWidth: 960, canvasHeight: 900, customImageDataUrl: '' })
     : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" width="960" height="900" preserveAspectRatio="xMidYMax slice">
+  <g transform="translate(792, 26)" opacity="0.76">
+    <text x="108" y="13" text-anchor="end" fill="${fg}" fill-opacity="0.52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" letter-spacing="0.8">BY LEE-CHUJIU · 初九</text>
+    <text x="108" y="24" text-anchor="end" fill="${primary}" fill-opacity="0.62" font-family="Georgia, serif" font-size="7.4" letter-spacing="0.6">CC BY-NC-SA 4.0</text>
+    <rect x="116" y="0" width="26" height="26" rx="3.2" fill="${primary}" fill-opacity="0.86"/>
+    <rect x="118.2" y="2.2" width="21.6" height="21.6" rx="1.8" fill="none" stroke="${bg}" stroke-opacity="0.65" stroke-width="0.9"/>
+    <text x="129" y="16.5" text-anchor="middle" fill="${bg}" font-family="'Source Han Serif SC','Songti SC',SimSun,serif" font-size="10.2" font-weight="700">初九</text>
+  </g>
   <g opacity="0.22">
     <path d="M24 868 Q 220 864 460 868 T 936 865" fill="none" stroke="${primary}" stroke-width="1.2" stroke-linecap="round"/>
   </g>

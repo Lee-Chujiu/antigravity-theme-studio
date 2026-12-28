@@ -46,17 +46,17 @@
     "home": {
       "src": "assets/wallpapers/atelier-sketch-4k.webp",
       "rendering": "auto",
-      "opacity": 0.94
+      "opacity": 0.96
     },
     "chat": {
-      "src": "assets/chat-elem-atelier-dark.svg",
+      "src": "assets/wallpapers/atelier-sketch-4k.webp",
       "rendering": "auto",
-      "opacity": 0.95
+      "opacity": 0.28
     },
     "chatColumn": {
-      "src": "assets/chatcol-elem-atelier-dark.svg",
+      "src": "assets/chatcol-diy-studio.svg",
       "rendering": "auto",
-      "opacity": 0.94
+      "opacity": 0.92
     }
   }
 }

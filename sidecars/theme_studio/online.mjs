@@ -1,3 +1,5 @@
+// Antigravity Theme Studio — Daily 4K & Favorites Engine
+// Copyright (c) 2026 Lee-Chujiu (初九) · CC BY-NC-SA 4.0 (Non-Commercial): https://github.com/Lee-Chujiu/antigravity-theme-studio
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 

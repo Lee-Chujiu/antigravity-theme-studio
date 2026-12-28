@@ -1,28 +1,69 @@
-MIT License
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
 
-Copyright (c) 2026 Lee-Chujiu
+Copyright (c) 2026 Lee-Chujiu (初九)
+Official Repository: https://github.com/Lee-Chujiu/antigravity-theme-studio
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+===============================================================================
+PLAIN-LANGUAGE SUMMARY / 协议摘要（中文与英文）
+===============================================================================
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+本项目原创代码、UI 界面、悬浮窗壳、脚本、原创主题与原创 4K 壁纸均采用
+**CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享 4.0 国际许可协议）** 发布：
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. 必须署名 (Attribution - BY)
+   - 使用、分享或二次修改本项目时，必须显著保留原作者署名 **Lee-Chujiu（初九）**、
+     本许可声明以及原始仓库链接（https://github.com/Lee-Chujiu/antigravity-theme-studio）。
+   - 不得抹除或伪造界面中的作者印记与版权声明。
 
----
+2. 严禁商用 (NonCommercial - NC)
+   - 未经作者 Lee-Chujiu（初九）书面许可，**禁止将本项目及其衍生作品用于任何商业目的**，
+     包括但不限于：直接或变相售卖、打包进付费教程/会员/整合包、作为商业软件或
+     SaaS 服务组件分发、或用于商业引流变现。
+   - 欢迎个人开发者免费下载、自用、学习交流与非营利开源共建。
 
-Note on Third-Party Artwork:
-Third-party artwork included under `assets/gemini-chan/` is NOT covered by the
-MIT License above. See `THIRD_PARTY_NOTICES.md` for full attribution and its
-CC BY-NC-SA 4.0 license terms.
+3. 相同方式共享 (ShareAlike - SA)
+   - 若你基于本项目进行了修改、二次创作或再分发，衍生作品必须继续采用相同的
+     CC BY-NC-SA 4.0 协议开源发布。
+
+===============================================================================
+LEGAL CODE SUMMARY & REFERENCE (CC BY-NC-SA 4.0)
+===============================================================================
+
+By exercising the Licensed Rights (defined in the full CC BY-NC-SA 4.0 Legal Code),
+You accept and agree to be bound by the terms and conditions of the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International Public License.
+
+Full Official Legal Code:
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Human-Readable Deed:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+Under the terms of CC BY-NC-SA 4.0:
+- You are free to Share (copy and redistribute the material in any medium or format)
+  and Adapt (remix, transform, and build upon the material) for NON-COMMERCIAL
+  purposes only.
+- Attribution: You must give appropriate credit to Lee-Chujiu (初九), provide a link
+  to the original repository (https://github.com/Lee-Chujiu/antigravity-theme-studio)
+  and this license, and indicate if changes were made.
+- NonCommercial: You may not use the material for commercial purposes — meaning
+  primarily intended for or directed toward commercial advantage or monetary
+  compensation.
+- ShareAlike: If you remix, transform, or build upon the material, you must
+  distribute your contributions under the same CC BY-NC-SA 4.0 license.
+- No Warranties: Unless otherwise separately undertaken by the Licensor, the
+  Licensed Material is offered as-is and as-available, without warranties of any kind.
+
+For commercial licensing inquiries, contact the author via GitHub:
+https://github.com/Lee-Chujiu
+
+===============================================================================
+THIRD-PARTY COMPONENTS NOTICE
+===============================================================================
+
+Third-party open-source components and artwork bundled in this repository remain
+governed by their respective upstream licenses (see THIRD_PARTY_NOTICES.md):
+- `sidecars/theme_studio/clawd-engine.mjs` & `clawd-bundle.js`:
+  samyin999/busy-clawd — MIT License, Copyright (c) 2026 samyin999.
+- `assets/gemini-chan/` & `themes/08..10-gemini-*.json`:
+  OrangeOrcaDraws/gemini-chan-theme — MIT (config/code) & CC BY-NC-SA 4.0 (artwork).
