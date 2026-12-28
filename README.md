@@ -1,18 +1,76 @@
-# Antigravity Theme Studio v2.3 — Elements Atelier, 4K Wallpapers & Hand-Inked Studio
+# Antigravity Theme Studio v2.6 — Warm-Paper 4K Studio & Busy Desk Fox Squad
 
 **English** · [简体中文](README.zh-CN.md)
 
-An open-source **Google Antigravity** all-in-one customization plugin crafted in a **warm-paper hand-inked editorial style** with **stepped stop-motion animations**. It bundles **19 WCAG-AA themes** (including the cohesive **Elements Atelier** periodic series with **optional automatic model-driven switching** via official hooks), **13 curated 4K (`3840×2160`) Spotlight wallpapers**, a **38-frame Hand-Inked Desk Fox** companion with Focus Pomodoro, a bespoke **Analog Dial + Woodblock Quota Instrument**, an **Open Mascot Studio**, and a **Web / API / Scratchpad Workspace**.
-
-> **About the two screens in Antigravity:** This page is Antigravity's built-in **Plugin Detail & Management card** (enabling/disabling the plugin & reading docs), while **`DIY 主题工坊`** in the right auxiliary panel (or `/theme-studio`) is the live interactive studio panel. Apply **`Elements · 随模型换装`** or **`Atelier · 手绘炭纸`** in **Settings > Appearance > Preset** to activate the main-window themes.
+An open-source **Google Antigravity** all-in-one customization plugin crafted in a **warm-paper hand-inked editorial style** with **stepped stop-motion animations**. All 4K wallpapers, Elements Atelier themes, optional model-driven switching, custom mascots, and color tweaks converge onto **ONE unified live canvas preset — `DIY 主题工坊`** (paired Dark & Light, plus 3 classic **Gemini · Carbon / Neon / Helium** presets = 5 clean presets total). It bundles **13 curated 4K (`3840×2160`) Spotlight wallpapers**, a live-reactive **Busy Desk Fox Squad**, an **Analog Quota Dial + Local Steps & Token Ledger**, a **Focus Pomodoro Timer**, and a **Web / API / Scratchpad Workspace**.
 
 ---
 
-## What's New in v2.3
+## 30-Second Quick Start (3 Steps)
 
-- **Cohesive Elements Atelier Series (`01 H` · `02 He` · `06 C` · `10 Ne` · `∞ Or` · `At`)**: 5 brand-new matching arched-window editorial gouache 4K illustrations paired with authentic atomic electron-shell seals (`1`, `2`, `2,4`, `2,8`, `3,6`) and real visible emission spectrum bars in the Chat layers.
-- **Optional Automatic Model-Driven Theme Switching**: Toggle **随模型换装** ON in the Cockpit and select Preset **`Elements · 随模型换装`** (paired Dark & Light). Switching between Gemini 4 Hydrogen, Helium, Carbon, Neon, Orchestrator, and Claude automatically morphs the main window via official Antigravity lifecycle hooks (`hooks.json`).
-- **Compact Single-Screen Editorial Cockpit**: Bespoke semi-circular **Analog Quota Dial** + **10-block Woodblock Ink Meter** with daily pace insights, **Focus Pomodoro Timer (`25/15/5m`)**, **Pocket Ink Scratchpad (`便签`)**, and **live main-window theme sync indicator**.
+> **Two surfaces in Antigravity:** The **Plugin Detail card** only handles enabling/disabling and docs. The real interactive studio is **`DIY 主题工坊`** in the right auxiliary pane (or `/theme-studio`).
+
+1. **Install & Enable**: Clone this repo into your Antigravity plugins folder (see [Installation](#installation)) and make sure it is enabled.
+2. **Bind the Live Canvas Once (One-Time Setup)**:
+   - Open **Settings > Appearance > Preset** → select **`DIY 主题工坊`** (also available under Light mode).
+   - Set **Contrast** on the same screen to **`Default`** (*Note: `Strong` contrast places a 55% dark veil over chat wallpapers*).
+3. **Customize Freely in the Side Panel**:
+   - Click **`+`** in the right auxiliary pane and open **`DIY 主题工坊`** (or type `/theme-studio`).
+   - Every 4K wallpaper, Elements tile, model auto-sync, custom mascot, and color adjustment writes directly into **`DIY 主题工坊`** — no juggling dozens of presets.
+
+---
+
+## How It Works
+
+```text
+┌────────────────────────────┐          ┌──────────────────────────────────────────┐
+│  Antigravity Plugin Card   │          │       Right Aux Pane · DIY 主题工坊       │
+│  (Enable / Disable / Docs) │          │  Cockpit · 4K Gallery · Mascot · Colors  │
+└────────────────────────────┘          └────────────────────┬─────────────────────┘
+                                                             │ Live sync (Dark & Light mode-locked)
+                                                             ▼
+┌────────────────────────────┐          ┌──────────────────────────────────────────┐
+│  Official hooks.json       ├─────────▶│  Single Live Canvas: DIY 主题工坊         │
+│  · Active model → Elements │          │  + 3 Classic Gemini · Carbon/Neon/Helium │
+│  · Tools/Subagents → Fox   │          └────────────────────┬─────────────────────┘
+└────────────────────────────┘                               │ Selected once in Settings > Preset
+                                                             ▼
+                                        ┌──────────────────────────────────────────┐
+                                        │        Antigravity Main Window           │
+                                        │   4K Home Wallpaper + Calm Chat Layer    │
+                                        └──────────────────────────────────────────┘
+```
+
+---
+
+## What's New in v2.6: Busy Desk Fox Squad (Inspired by busy-clawd)
+
+- **Mirrors Live Agent Activity**: Driven by official Antigravity `hooks.json` lifecycle hooks and local session state — sits at its laptop typing when the Agent writes code/runs commands, puts on round ink glasses when reading/searching files, and leaps up to wave when a turn completes.
+- **Spawns Mini Subagent Foxes**: Whenever Antigravity launches child subagents (`invoke_subagent` / `swarm`), up to 3 **Mini Desk Foxes** carrying tiny laptops pop up along the horizon to work alongside the main fox, then pack up automatically when subagents stop.
+- **Stepped Paper Airplane on Messages**: Sending inter-agent messages (`send_message` / subagent dispatch / relay-to-Antigravity) launches an 8-frame stepped hand-drawn paper airplane soaring across the horizon.
+- **Nightcap & Warm Cocoa on Quota Depletion**: When weekly or 5-hour quota drops to `≤ 5%`, the Desk Fox puts on a striped sleeping nightcap and cradles a steaming mug of cocoa (right-click the **`小队`** button anytime to preview).
+- **Whole-Squad Costumes**: Click **`装扮`** to cycle 6 hand-inked costumes — **Classic Scarf / Wizard / Pirate / Detective / Chef / Astronaut** — dressing up both the main Desk Fox and every spawned Mini Subagent Fox together.
+- **Calm, Intentional Interaction**: Hovering never grabs your cursor; click ears to pet, click tail to tickle, click body to wave; drag, double-click, or click **`跟我走`** only when you explicitly want it to tag along (click anywhere or press `Esc` to drop it back).
+
+---
+
+## Highlights
+
+### 1. 13 Curated 4K Wallpapers + Windows Spotlight Story Cards
+- Includes the **5-piece Elements Atelier gouache series** (`01 H` / `02 He` / `06 C` / `10 Ne` / `∞ Or`) plus **Atelier Sketch**, **Lofoten Aurora Fjord**, **Golden Hour Portrait**, **Kyoto Rain Lanterns**, **Singularity**, **Neon Rain**, **Skyline Overdrive**, and **Cyber Sanctuary**.
+- Supports 1-click **`主页 + 聊天同换`** (Home + Chat together), independent Home/Chat application, calm hand-inked Chat fallback, and drag-and-drop local 4K PNG/JPG/WebP import with editable Spotlight story cards.
+
+### 2. Elements Atelier Series & Optional Model-Driven Switching
+- Six hand-inked periodic tiles (`01 H`, `02 He`, `06 C`, `10 Ne`, `∞ Or`, `At`) paired with authentic atomic electron-shell seals (`1`, `2`, `2,4`, `2,8`, `3,6`) and visible emission spectrum rulers in Chat SVGs.
+- Flip the optional **`随模型换装`** toggle ON in the Cockpit so switching models automatically morphs `DIY 主题工坊` to the matching element; leave it OFF to keep any manually picked wallpaper locked.
+
+### 3. Analog Quota Instrument + Local Steps & Token Ledger
+- **Semi-Circular Analog Dial + 10-Block Woodblock Meter**: Reads official `agy usage --json` for Gemini and Claude/GPT weekly + 5-hour quotas, reset timers, and daily pace guidance.
+- **Local Steps & Token Ledger (`今日` / `7 日` / `本会话`)**: Scans local Antigravity conversation transcripts (100% offline) to display tool/reply steps, fresh vs. cached tokens, cache hit ratio, a hand-inked activity sparkline, and Top 3 models.
+
+### 4. Open Mascot Studio & 3-in-1 Workspace
+- **Mascot Studio**: 4 presets + **12×12 two-frame pixel/doodle painter** + local PNG/WebP/SVG upload, custom quotes, and main-window chat-column placement/scale/paper-grain sync.
+- **Workspace Hub**: **Account Web Login** (open Gemini / Claude / ChatGPT right beside your chat with a prompt relay), **Direct API Micro-Chat** (official Gemini `v1beta/interactions` + OpenAI-compatible endpoints; API keys stored strictly in gitignored `.runtime/secrets.json`), **Pocket Ink Scratchpad**, and **Focus Pomodoro (`25 / 15 / 5m`)**.
 
 ---
 
@@ -36,49 +94,15 @@ An open-source **Google Antigravity** all-in-one customization plugin crafted in
 
 ---
 
-## What's New in v2.0
+## 5 Clean Built-In Theme Presets (WCAG AA Verified)
 
-### 1. Hand-Drawn Editorial UI & Stepped Stop-Motion
-- **Warm Charcoal & Warm Linen Paper Modes**: Defaults to warm charcoal paper (`#1B1917` / `#24211E` / `#EFE9DF` / terracotta `#DE7356`) with a 1-click toggle to warm linen paper (`#F4EFE6`), subtle SVG paper grain, hand-drawn card borders, and editorial serif headings.
-- **On-Demand Stepped Motion**: Calm by default while idle; comes alive with crisp cel-stepped stop-motion (`steps(2..4)` / ~7–11 FPS charcoal particles & warm marimba/kalimba acoustics) when you hover, poke the mascot, swap wallpapers, or chat.
-
-### 2. 8 Curated 4K Wallpapers + Windows Spotlight Story Card
-- Covers **Hand-Drawn Illustration**, **Nature Landscape** (Lofoten Aurora Fjord), **Cinematic Editorial Portrait** (Golden Hour Sea Breeze), **Humanistic Street Photography** (Kyoto Rain Lanterns), **Deep-Space Sci-Fi**, and **Cyberpunk Rain**.
-- **Spotlight Story Popover**: Dwell/hover (`~360 ms`) or click the `📍 聚焦故事` pin on the mascot stage to inspect the active wallpaper's location, mood, time of day, story blurb, and credit — or 1-click shuffle (`🎲 换一张 4K`) and apply (`⚡ 设为当前主页`). You can also edit or author stories for any wallpaper (including imported local 4K photos) right inside the **4K Gallery** tab.
-
-### 3. Open Mascot & Desktop Customization (`🐾 吉祥物`)
-- **4 Built-In Presets**: Charcoal Spark Spirit (`炭笔小灵`), Pixel Astronaut (`宇航员`), Ink Studio Cat (`画室黑猫`), and Starlight Ghost (`星尘幽灵`).
-- **12×12 Two-Frame Pixel / Doodle Painter**: Draw Frame A and Frame B directly in the sidebar with 1-click frame copy/swap to create your own stop-motion character.
-- **Custom Image Upload**: Import any local PNG, WebP, or SVG avatar.
-- **Full Personality & Main-Window Sync**: Customize the mascot's name, multi-line dialogue quotes, motion mode (`action` / `boil` / `still`), and main-window placement (show/hide in the chat column, `bottom-left` / `bottom-right` / `top-right`, `0.7×–1.45×` scale, paper grain intensity). Saving syncs your mascot straight into Antigravity's main-window theme SVGs.
-
-### 4. Dual-Mode Chat Hub (`🌐 账号网页版` + `🔑 API 微聊天`)
-- **Account Web Login (`🌐 账号网页版`)**: Opens **Gemini**, **Claude**, or **ChatGPT** directly in Antigravity's built-in auxiliary browser tab (using your own account login, plus external browser fallback) with a quick relay box to copy prompts or send them to the active Antigravity conversation.
-- **Direct API Micro-Chat (`🔑 API 微聊天`)**: Chat right inside the sidebar using either the **Official Gemini REST API** (`v1beta/interactions` with automatic `:generateContent` fallback) or any **OpenAI-compatible endpoint** (`/chat/completions`). Every assistant reply includes a 1-click `📤 转交反重力` button to hand results directly to Antigravity.
-- **Local-Only Key Security**: API keys are stored exclusively in `.runtime/secrets.json` (gitignored and never pushed to Git or exposed in theme files).
-
----
-
-## 12 Built-In Themes (10 Dark + 2 Light, WCAG AA Checked)
-
-| # | Theme | Mode | Category & Style |
+| File | Preset Name | Mode | Role |
 | --- | --- | --- | --- |
-| 00 | **Atelier · 手绘炭纸** | Dark | Claude-inspired warm charcoal sketchbook & terracotta accents (`#1B1917` / `#DE7356`) |
-| 00b | **Atelier · 宣纸手帐** | Light | Warm linen editorial sketchbook with vermilion ink (`#F4EFE6` / `#B24727`) |
-| 01 | **Cyber Horizon · 深空奇点** | Dark | Deep-space black hole singularity + Dyson orbital ring (`#0B0F1A` / `#2FD4F0`) |
-| 02 | **Neon Rain · 赛博雨巷** | Dark | Cyberpunk rainstorm canyon with magenta & cyan light blades (`#090713` / `#FF4DA6`) |
-| 03 | **Skyline Overdrive · 摩天超载** | Dark | Rain-soaked megacity arcologies & sky-lasers (`#070A14` / `#22D3EE`) |
-| 04 | **Cyber Sanctuary · 云端雨夜** | Dark | High-altitude rain-streaked observatory with warm amber glow (`#0A0D16` / `#F5C26B`) |
-| 05 | **Lofoten · 极光峡湾** | Dark | Norwegian arctic fjord, snowy peaks, aurora emerald & cozy cabin (`#0B1218` / `#5BE0B3`) |
-| 06 | **Golden Hour · 暮光海风** | Dark | Warm Mediterranean sunset editorial portrait & amber sea breeze (`#1A1412` / `#E89B63`) |
-| 07 | **Kyoto Rain · 祇园灯雨** | Dark | Rain-slicked Kyoto alleyway, warm paper lanterns & crimson lacquer (`#161213` / `#E06E55`) |
-| 08 | **Gemini · Carbon** | Dark | `06 C` Graphite & warm gold — from *Gemini-chan Elements* |
-| 09 | **Gemini · Neon** | Dark | `10 Ne` 640nm coral-neon & violet — from *Gemini-chan Elements* |
-| 10 | **Gemini · Helium** | Light | `02 He` Calm dove-gray & aurora blue — from *Gemini-chan Elements* |
-
-- **📡 Usage Radar**: Live Gemini and Claude/GPT weekly + 5-hour quota bars with reset countdowns via official `agy usage --json` (requires [Antigravity CLI](https://antigravity.google/docs/install)).
-- **🎨 Full Palette & Theme Editor**: Create, clone, edit, or delete up to 32 presets, tune 8 core colors with live **WCAG AA contrast checks**, and adjust Home/Chat wallpaper opacity.
-- **Drag & Drop Local 4K Importer**: Drop any local PNG/JPG/WebP into **4K Gallery** to auto-encode a 4K WebP + thumbnail permanently into your collection.
+| `00-diy-studio.json` | **DIY 主题工坊** | Dark | **Primary Live Canvas**: receives all dark 4K wallpapers, Elements, mascot & color edits |
+| `00b-diy-studio-light.json` | **DIY 主题工坊** | Light | **Paired Light Live Canvas**: automatically tracks your tweaks in Light mode |
+| `08-gemini-carbon.json` | **Gemini · Carbon** | Dark | Classic: `06 C` Graphite & warm gold — from *Gemini-chan Elements* |
+| `09-gemini-neon.json` | **Gemini · Neon** | Dark | Classic: `10 Ne` 640nm coral-neon & violet — from *Gemini-chan Elements* |
+| `10-gemini-helium.json` | **Gemini · Helium** | Light | Classic: `02 He` Calm dove-gray & aurora blue — from *Gemini-chan Elements* |
 
 ---
 
@@ -116,13 +140,14 @@ git -C ~/.gemini/config/plugins/antigravity-theme-studio pull
 
 ---
 
-## Usage in Antigravity
+## Troubleshooting FAQ
 
-1. Open **Plugins** (or **Settings > Appearance > Preset**) in Antigravity and click **Apply** on any theme under **Antigravity Theme Studio · 4K 主题工坊** (try **Atelier · 手绘炭纸** or **Atelier · 宣纸手帐** for the v2.0 hand-drawn look!).
-2. Open a **New Chat** to enjoy the full 4K Home wallpaper; enter any conversation to see your custom mascot & calm background in the chat column.
-3. Click **`+`** in the right auxiliary pane and open **DIY 主题工坊** to explore the 4 tabs: **🚀 驾驶舱** (Mascot + Spotlight + Usage + Dual Chat), **🖼️ 4K库**, **🐾 吉祥物**, and **🎨 主题**.
-   *(After editing/syncing a theme or mascot, re-select the theme in **Settings > Appearance > Preset** or click **Apply** on its plugin card to refresh the main window. If the side panel does not update after an upgrade, close & reopen it or restart Antigravity.)*
-4. Revert anytime under **Settings > Appearance > Preset > Default**.
+- **I clicked a wallpaper in the side panel, why didn't the main window change?**
+  Make sure **Settings > Appearance > Preset** is set to **`DIY 主题工坊`**. *(Note: disabling and re-enabling a plugin resets Antigravity's active Preset back to Default, so simply re-select `DIY 主题工坊` once after toggling.)*
+- **Home wallpaper shows up, but the chat background looks too dark?**
+  Set **Settings > Appearance > Contrast** to **`Default`** (`Strong` contrast adds a 55% dark scrim over chat wallpapers), and use **`主页 + 聊天同换`** in the Gallery.
+- **Main window didn't repaint immediately after a wallpaper swap?**
+  Antigravity Desktop does not reload on `Ctrl + R`. Briefly switching Preset to `Default` and back to **`DIY 主题工坊`** forces an immediate repaint.
 
 ---
 
@@ -130,7 +155,7 @@ git -C ~/.gemini/config/plugins/antigravity-theme-studio pull
 
 This project uses a dual-license model (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)):
 
-- **Original code, Sidebar DIY Theme Studio, Open Mascot Studio, scripts, and original 4K themes & wallpapers (`themes/00-*` through `themes/07-*`)**: **MIT License** — Copyright (c) 2026 Lee-Chujiu.
+- **Original code, Sidebar DIY Theme Studio, Busy Desk Fox Squad, Open Mascot Studio, scripts, and original 4K themes & wallpapers**: **MIT License** — Copyright (c) 2026 Lee-Chujiu.
 - **Bundled Gemini-chan Elements (`assets/gemini-chan/`, `themes/08..10-gemini-*.json`)**: Sourced from [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme).
   - Theme configs & SVG animation code: **MIT License** (OrangeOrcaDraws).
   - Gemini-chan character artwork & wallpapers: **CC BY-NC-SA 4.0** by [@OrangeOrcaDraws](https://x.com/OrangeOrcaDraws) (attribution required, non-commercial, share-alike). LLM-chan character concepts inspired by ZipZipPipe & the open LLM-chan community (CC BY-NC-SA 4.0).

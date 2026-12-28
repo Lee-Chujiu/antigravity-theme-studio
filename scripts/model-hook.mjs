@@ -31,7 +31,7 @@ function applyElementToLivingThemes(elementKey) {
 }
 
 try {
-  const raw = readFileSync(0, 'utf8');
+  const raw = readFileSync(0, 'utf8').replace(/^\uFEFF/, '');
   if (!raw.trim()) process.exit(0);
   const payload = JSON.parse(raw);
   const event = String(payload.hookEventName || '');
@@ -39,28 +39,65 @@ try {
   const rootId = payload.rootConversationId || payload.root_conversation_id || '';
   const parentId = payload.parentConversationId || payload.parent_conversation_id || '';
   const isChild = Boolean(parentId || payload.isSubagent === true || (rootId && convId && rootId !== convId));
-  if (isChild) process.exit(0);
 
   const prev = readJson(MODEL_STATE_FILE, {});
   const now = Date.now();
+  const toolName = String(payload.toolCall?.name || '').toLowerCase()
+    .replace(/^(?:client:|mcp:[^:]+:|default_api:|cortex_step_type_)+/, '');
+
+  // Prune stale subagents (> 60s without activity)
+  const subagents = {};
+  for (const [sid, info] of Object.entries(prev.subagents || {})) {
+    if (info && info.updatedAt && (now - info.updatedAt) < 60000) subagents[sid] = info;
+  }
+
+  // Child subagent event -> spawn/update/remove Mini Desk Fox without hijacking main model theme!
+  if (isChild) {
+    const key = convId || `child-${now}`;
+    if (event === 'Stop') {
+      delete subagents[key];
+    } else {
+      delete subagents.pending;
+      subagents[key] = { id: key, tool: toolName || 'thinking', updatedAt: now };
+    }
+    writeAtomic(MODEL_STATE_FILE, JSON.stringify({ ...prev, subagents, updatedAt: now }, null, 2) + '\n');
+    process.exit(0);
+  }
+
   const modelName = String(payload.modelName || '').trim();
   const resolvedElement = (event === 'SessionStart' || event === 'PreInvocation')
     ? (resolveElementFromModel(modelName) || prev.elementKey || 'atelier')
     : (prev.elementKey || 'atelier');
 
-  const toolName = String(payload.toolCall?.name || '').toLowerCase()
-    .replace(/^(?:client:|mcp:[^:]+:|default_api:|cortex_step_type_)+/, '');
-
   let workState = prev.workState || 'idle';
   if (event === 'PreInvocation' || event === 'PreToolUse' || event === 'PostToolUse') workState = 'running';
   else if (event === 'Stop' || event === 'SessionStart') workState = 'idle';
+
+  // Map tool to Desk Fox pose: reading/searching -> glasses peek; writing/running -> laptop coding
+  let workPhase = prev.workPhase || 'coding';
+  if (toolName) {
+    workPhase = /read|search|grep|find|list|view|fetch|doc/.test(toolName) ? 'peek' : 'coding';
+  }
+  let lastPaperPlaneAt = prev.lastPaperPlaneAt || 0;
+  if (event === 'PreToolUse' && /send_message|invoke_subagent|swarm/.test(toolName)) {
+    lastPaperPlaneAt = now;
+    if (/invoke_subagent|swarm/.test(toolName) && Object.keys(subagents).length === 0) {
+      subagents.pending = { id: 'pending', tool: 'spawn', updatedAt: now };
+    }
+  }
+  if (event === 'Stop') {
+    delete subagents.pending;
+  }
 
   const next = {
     conversationId: convId || prev.conversationId || '',
     modelName: modelName && modelName !== 'auto' ? modelName : (prev.modelName || ''),
     elementKey: resolvedElement,
     workState,
+    workPhase,
     tool: toolName || null,
+    subagents,
+    lastPaperPlaneAt,
     event,
     updatedAt: now
   };

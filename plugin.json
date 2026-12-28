@@ -1,8 +1,8 @@
 {
   "name": "antigravity-theme-studio",
   "displayName": "Antigravity Theme Studio · 4K 主题工坊",
-  "version": "2.5.0",
-  "description": "All-in-one Antigravity theme & wallpaper studio with ONE unified live canvas preset ('DIY 主题工坊' Dark & Light) + Gemini-chan trilogy: pick it once in Settings, then control 13 4K Spotlight wallpapers, the 6-element Elements Atelier series (01 H, 02 He, 06 C, 10 Ne, Orchestrator, Atelier) with optional automatic model-driven switching, 38-frame Desk Fox companion with Focus Pomodoro, Analog Dial + Woodblock Quota Instrument + Live Steps & Token Ledger, Open Mascot Studio, and Web/API/Scratchpad workspace.",
+  "version": "2.6.0",
+  "description": "All-in-one Antigravity theme & wallpaper studio featuring ONE unified 'DIY 主题工坊' live canvas + Gemini-chan trilogy, 13 4K Spotlight wallpapers, the 6-element Elements Atelier series with optional model-driven switching, an interactive Busy Desk Fox squad (mirrors coding/reading, pops up Mini Subagent Foxes with laptops, throws stepped paper planes on messages, wears a nightcap & sips warm cocoa when quota depletes, and swaps whole-squad costumes: Wizard/Pirate/Detective/Chef/Astronaut), Analog Quota Dial + Live Steps & Token Ledger, Focus Pomodoro, and Web/API/Scratchpad workspace.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Lee-Chujiu",

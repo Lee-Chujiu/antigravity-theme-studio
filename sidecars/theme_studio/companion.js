@@ -87,10 +87,13 @@
   let agentRunning = false;
   let agentWorkPhase = 'coding';
   let focusRunning = false;
+  let quotaDepleted = false;
+  let manualCocoa = false;
 
   function restingAnim() {
     if (agentRunning) return agentWorkPhase;
     if (focusRunning) return 'coding';
+    if (manualCocoa || quotaDepleted) return 'cocoa';
     return 'idle';
   }
 
@@ -560,6 +563,185 @@
     };
   }
 
+  /* =====================================================================
+   *  BUSY DESK FOX SQUAD: MINI SUBAGENT FOXES + FLYING PAPER PLANE + COSTUMES + COCOA
+   * ===================================================================== */
+  const COSTUMES = [
+    { key: 'none', label: '原版' },
+    { key: 'wizard', label: '巫师' },
+    { key: 'pirate', label: '海盗' },
+    { key: 'detective', label: '侦探' },
+    { key: 'chef', label: '主厨' },
+    { key: 'astronaut', label: '宇航' }
+  ];
+  let currentCostume = 'none';
+  let demoSquadCount = 0;
+  let liveSubagentCount = 0;
+  let lastSeenPlaneAt = 0;
+  let planeTimer = 0;
+
+  function buildMiniFoxSvg(idx) {
+    const delay = (idx * -0.11).toFixed(2);
+    return `<div class="mini-fox-wrap">
+      <svg class="mini-fox-svg anim-frames" viewBox="0 0 76 66" aria-hidden="true">
+        <g class="f f0" style="animation-delay:${delay}s">
+          <path class="fox-paper" d="M 26 49 C 16 52 10 46 11 38 C 11 32 16 30 20 33 C 22 37 20 43 27 46 Z" />
+          <path class="spot" d="M 12 37 C 12 33 17 31 20 34 Q 17 37 14 38 Z" />
+          <path class="ink" stroke-width="1.6" d="M 26 49 C 16 52 10 46 11 38 C 11 32 16 30 20 33 C 22 37 20 43 27 46" />
+          <path class="fox-paper" d="M 27 38 L 25 53 Q 34 56 42 53 L 40 38 Z" />
+          <path class="ink" stroke-width="1.65" d="M 27 38 L 25 53 Q 34 56 42 53 L 40 38" />
+          <path class="spot" d="M 27 39 Q 34 42 41 39 L 40 43 Q 34 45 28 42 Z" />
+          <path class="fox-paper" d="M 24 28 L 20 14 L 30 24 Q 34 23 38 24 L 47 14 L 44 28 L 48 33 L 45 36 Q 34 41 23 36 L 20 33 Z" />
+          <path class="ink" stroke-width="1.65" d="M 31 24 L 20 14 L 24 28 L 20 33 L 23 36 Q 34 41 45 36 L 48 33 L 44 28 L 47 14 L 37 24 Q 34 23 31 24" />
+          <circle class="ink-dot" cx="30" cy="31" r="1.4" /><circle class="ink-dot" cx="39" cy="31" r="1.4" />
+          <path class="ink" stroke-width="1.5" d="M 40 43 L 49 48 M 36 45 L 46 50" />
+          <!-- Mini laptop -->
+          <path class="fox-paper" d="M 45 53 L 64 53 L 60 49 L 47 49 Z M 58 49 L 64 36 L 68 37 L 62 53" />
+          <path class="spot" d="M 59 48 L 63 39 L 65 40 L 61 49 Z" opacity="0.7" />
+          <path class="ink" stroke-width="1.55" d="M 45 53 L 63 53 L 60 49 L 47 49 Z M 59 49 L 64 36 L 67 37 L 62 53" />
+          <path class="spark-accent" d="M 54 39 L 57 37" />
+        </g>
+        <g class="f f1" style="animation-delay:${delay}s">
+          <path class="fox-paper" d="M 26 48 C 16 51 10 44 11 36 C 12 30 17 28 20 32 C 22 36 20 42 27 45 Z" />
+          <path class="spot" d="M 12 36 C 13 31 17 29 20 33 Q 17 36 14 37 Z" />
+          <path class="ink" stroke-width="1.65" d="M 26 48 C 16 51 10 44 11 36 C 12 30 17 28 20 32 C 22 36 20 42 27 45" />
+          <path class="fox-paper" d="M 27 37 L 25 53 Q 34 55 42 53 L 40 37 Z" />
+          <path class="ink" stroke-width="1.6" d="M 27 37 L 25 53 Q 34 55 42 53 L 40 37" />
+          <path class="spot" d="M 27 38 Q 34 41 41 38 L 40 42 Q 34 44 28 41 Z" />
+          <path class="fox-paper" d="M 24 27 L 20 13 L 30 23 Q 34 22 38 23 L 47 13 L 44 27 L 48 32 L 45 35 Q 34 40 23 35 L 20 32 Z" />
+          <path class="ink" stroke-width="1.6" d="M 31 23 L 20 13 L 24 27 L 20 32 L 23 35 Q 34 40 45 35 L 48 32 L 44 27 L 47 13 L 37 23 Q 34 22 31 23" />
+          <circle class="ink-dot" cx="30" cy="30" r="1.4" /><circle class="ink-dot" cx="39" cy="30" r="1.4" />
+          <path class="ink" stroke-width="1.5" d="M 40 42 L 50 45 M 36 44 L 47 48" />
+          <path class="fox-paper" d="M 45 53 L 64 53 L 60 49 L 47 49 Z M 58 49 L 64 36 L 68 37 L 62 53" />
+          <path class="spot" d="M 59 48 L 63 39 L 65 40 L 61 49 Z" opacity="0.7" />
+          <path class="ink" stroke-width="1.6" d="M 45 53 L 63 53 L 60 49 L 47 49 Z M 59 49 L 64 36 L 67 37 L 62 53" />
+          <path class="spark-accent" d="M 53 36 L 56 33 M 56 41 L 58 40" />
+        </g>
+        <!-- Matching mini squad costumes -->
+        <g class="costume-layer">
+          <g class="costume-item costume-wizard">
+            <path class="fox-paper" d="M 19 22 Q 34 19 49 22 Q 42 25 34 24.5 Q 26 25 19 22 Z" />
+            <path class="fox-paper" d="M 26 21 Q 30 9 36 3 Q 39 9 42 21 Z" />
+            <path class="spot" d="M 27 21 Q 34 19 41 21 L 40 18 Q 34 16 28 18 Z" />
+            <path class="ink" stroke-width="1.5" d="M 19 22 Q 34 19 49 22 Q 42 25 34 24.5 Q 26 25 19 22 M 26 21 Q 30 9 36 3 Q 39 9 42 21" />
+          </g>
+          <g class="costume-item costume-pirate">
+            <path class="fox-paper" d="M 20 21 Q 27 10 34 11 Q 41 10 48 21 Q 34 25 20 21 Z" />
+            <path class="spot" d="M 22 21 Q 34 23 46 21 L 45 18 Q 34 20 23 18 Z" />
+            <path class="ink" stroke-width="1.5" d="M 20 21 Q 27 10 34 11 Q 41 10 48 21 Q 34 25 20 21" />
+            <path class="ink" stroke-width="1.1" d="M 26 27 L 43 32" opacity="0.8" />
+            <circle class="ink-dot" cx="39" cy="30.5" r="2.7" />
+          </g>
+          <g class="costume-item costume-detective">
+            <path class="fox-paper" d="M 21 22 Q 34 19 47 22 M 25 21 Q 27 12 34 12 Q 41 12 43 21 Z" />
+            <path class="spot" d="M 26 21 Q 34 19 42 21 L 41 18 Q 34 17 27 18 Z" />
+            <path class="ink" stroke-width="1.5" d="M 21 22 Q 34 19 47 22 M 25 21 Q 27 12 34 12 Q 41 12 43 21" />
+          </g>
+          <g class="costume-item costume-chef">
+            <path class="fox-paper" d="M 26 21 C 22 18 23 11 28 11 C 30 7 38 7 40 11 C 45 11 46 18 42 21 Q 34 23 26 21 Z" />
+            <path class="spot" d="M 26 21 Q 34 23 42 21 L 42 18 Q 34 20 26 18 Z" />
+            <path class="ink" stroke-width="1.5" d="M 26 21 C 22 18 23 11 28 11 C 30 7 38 7 40 11 C 45 11 46 18 42 21 Q 34 23 26 21" />
+          </g>
+          <g class="costume-item costume-astronaut">
+            <circle class="ink" cx="34" cy="28" r="16" stroke-width="1.45" stroke-dasharray="24 3 8 3" />
+            <path class="ink" stroke-width="1.35" d="M 34 12 L 37 6" />
+            <circle class="spot" cx="37.5" cy="5.5" r="2.1" />
+          </g>
+        </g>
+      </svg>
+    </div>`;
+  }
+
+  function renderSquad() {
+    const box = $('fox-squad');
+    if (!box) return;
+    const count = Math.min(3, Math.max(liveSubagentCount, demoSquadCount));
+    if (count <= 0) {
+      box.innerHTML = '';
+      return;
+    }
+    const label = liveSubagentCount > 0 ? `${liveSubagentCount} 个分身干活中` : `${count} 只迷你分身演练中`;
+    box.innerHTML = `<span class="squad-caption">${escapeHtml(label)}</span>` +
+      Array.from({ length: count }, (_, i) => buildMiniFoxSvg(i)).join('');
+  }
+
+  function launchPaperPlane() {
+    const plane = $('fox-paperplane');
+    if (!plane) return;
+    clearTimeout(planeTimer);
+    plane.removeAttribute('hidden');
+    plane.classList.remove('is-flying');
+    void plane.getBoundingClientRect();
+    plane.classList.add('is-flying');
+    FX.sound('whoosh');
+    planeTimer = setTimeout(() => {
+      plane.classList.remove('is-flying');
+      plane.setAttribute('hidden', '');
+    }, 1220);
+  }
+
+  function applyCostume(key, persist = false) {
+    const found = COSTUMES.find(c => c.key === key) || COSTUMES[0];
+    currentCostume = found.key;
+    if (astroStage) astroStage.dataset.costume = currentCostume;
+    const btn = $('btn-fox-costume'), txt = $('fox-costume-text');
+    if (btn) btn.classList.toggle('active', currentCostume !== 'none');
+    if (txt) txt.textContent = currentCostume === 'none' ? '装扮' : found.label;
+    if (persist) {
+      api('/api/prefs', { foxCostume: currentCostume }).catch(() => {});
+    }
+  }
+
+  if ($('btn-fox-costume')) {
+    $('btn-fox-costume').onclick = () => {
+      const idx = COSTUMES.findIndex(c => c.key === currentCostume);
+      const next = COSTUMES[(idx + 1) % COSTUMES.length];
+      applyCostume(next.key, true);
+      FX.sound('select');
+      if (manualCocoa) {
+        manualCocoa = false;
+        setMascotAnim(restingAnim());
+      } else if (currentAnim === 'idle') {
+        setMascotAnim('wave', 1375);
+      }
+      say(next.key === 'none' ? '换回经典红围巾啦。' : `整支小队换上「${next.label}」装扮！`, 2200);
+    };
+  }
+
+  if ($('btn-fox-squad')) {
+    $('btn-fox-squad').onclick = () => {
+      if (demoSquadCount > 0) {
+        demoSquadCount = 0;
+        renderSquad();
+        $('btn-fox-squad').textContent = '小队';
+        say('迷你分身们先收工啦。', 1800);
+      } else {
+        manualCocoa = false;
+        demoSquadCount = 2;
+        renderSquad();
+        setMascotAnim('coding', 5200);
+        launchPaperPlane();
+        $('btn-fox-squad').textContent = '收队';
+        say('摇来 2 只迷你分身，纸飞机出发！', 2800);
+      }
+    };
+    $('btn-fox-squad').oncontextmenu = e => {
+      e.preventDefault();
+      manualCocoa = !manualCocoa;
+      if (manualCocoa) {
+        demoSquadCount = 0;
+        renderSquad();
+        $('btn-fox-squad').textContent = '小队';
+        setMascotAnim('cocoa');
+        FX.sound('select');
+        say('戴上睡帽喝杯热可可，歇一会儿吧。', 2600);
+      } else {
+        setMascotAnim(restingAnim());
+        say('喝完可可，精神满满！', 1800);
+      }
+    };
+  }
+
   async function pollAgentStatus() {
     if (document.hidden || agentPollFailCount >= 4) return;
     try {
@@ -568,6 +750,23 @@
       const st = await api('/api/agent-status' + q);
       agentPollFailCount = 0;
       if (!st?.available) return;
+
+      // Sync live subagent mini-fox squad & flying paper plane from official hook
+      const nextSubs = Number(st.subagentCount) || 0;
+      if (nextSubs !== liveSubagentCount) {
+        const grew = nextSubs > liveSubagentCount;
+        liveSubagentCount = nextSubs;
+        renderSquad();
+        if (grew) say(`摇来 ${nextSubs} 只迷你分身帮忙啦！`, 2400);
+      }
+      if (st.lastPaperPlaneAt && st.lastPaperPlaneAt > lastSeenPlaneAt) {
+        const isFirstBoot = lastSeenPlaneAt === 0;
+        lastSeenPlaneAt = st.lastPaperPlaneAt;
+        if (!isFirstBoot && (Date.now() - st.lastPaperPlaneAt) < 15000) {
+          launchPaperPlane();
+        }
+      }
+      const hookPhase = (st.workPhase === 'peek' || st.workPhase === 'coding') ? st.workPhase : '';
 
       // Sync live detected model & active element from official hook state
       if (st.modelName || st.activeElement) {
@@ -588,14 +787,14 @@
         if (!wasRunning) {
           workStartedAt = performance.now();
           lastWorkQuoteAt = workStartedAt;
-          agentWorkPhase = 'coding';
+          agentWorkPhase = hookPhase || 'coding';
           if (isClinging) releaseCling(true);
-          setMascotAnim('coding');
-          say(pick(CODING_QUOTES), 3400);
+          setMascotAnim(agentWorkPhase);
+          say(agentWorkPhase === 'peek' ? '戴上眼镜查一下资料…' : pick(CODING_QUOTES), 3400);
         } else {
-          // Gently alternate between coding (12s) and peek/glasses reading (4s) on long tasks
+          // Prefer real hook tool phase (read/search -> peek, edit/run -> coding); fallback to gentle cycle
           const elapsed = (performance.now() - workStartedAt) / 1000;
-          const nextPhase = (Math.floor(elapsed) % 16) >= 12 ? 'peek' : 'coding';
+          const nextPhase = hookPhase || ((Math.floor(elapsed) % 16) >= 12 ? 'peek' : 'coding');
           if (nextPhase !== agentWorkPhase) {
             agentWorkPhase = nextPhase;
             setMascotAnim(nextPhase);
@@ -896,6 +1095,7 @@
     if (!text) return;
     if (btn) btn.disabled = true;
     if (isClinging) releaseCling(true);
+    launchPaperPlane();
     setMascotAnim('coding'); spinBusy('发送中');
     try {
       const convId = window.sidecar?.conversationId;
@@ -1412,6 +1612,16 @@
     const sPct = secondary ? Math.round(secondary.fraction * 100) : pPct;
     const sTier = tierOf(sPct);
 
+    // Busy-Fox easter egg: when quota hits <= 5%, put on nightcap & sip warm cocoa!
+    const wasDepleted = quotaDepleted;
+    quotaDepleted = (pPct <= 5 || sPct <= 5);
+    if (quotaDepleted && !wasDepleted && !agentRunning && !focusRunning) {
+      setMascotAnim('cocoa');
+      say('额度快见底啦，先戴上睡帽喝杯热可可等重置吧。', 3200);
+    } else if (!quotaDepleted && wasDepleted && !manualCocoa && currentAnim === 'cocoa') {
+      setMascotAnim(restingAnim());
+    }
+
     const othersHtml = groups.length > 1
       ? `<div class="usage-whisper">${groups.map((gr, idx) => {
           if (idx === activeUsageGroupIdx) return '';
@@ -1682,8 +1892,13 @@
     renderClingToggle();
     renderFocusButton();
     renderElementsStrip();
-    try { const p = await api('/api/prefs'); stardust = Number(p.stardust) || 0; } catch {}
+    try {
+      const p = await api('/api/prefs');
+      stardust = Number(p.stardust) || 0;
+      if (p.foxCostume) applyCostume(p.foxCostume, false);
+    } catch {}
     renderDust();
+    renderSquad();
     loadElements();
     loadUsage(false);
     loadActivity();
