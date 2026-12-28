@@ -168,16 +168,21 @@ function toggleFav(id) {
   const favs = new Set(Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : []);
   const raw = readJson(GALLERY_MANIFEST, { wallpapers: [] });
   const list = Array.isArray(raw) ? raw : (Array.isArray(raw.wallpapers) ? raw.wallpapers : []);
-  const item = list.find(w => w.id === id);
+  const item = list.find(w =>
+    w.id === id ||
+    (id.startsWith('fav-') && w.onlineId && ('fav-' + w.onlineId) === id) ||
+    (id.startsWith('fav-') && typeof w.id === 'string' && w.id.startsWith('fav-') && id.startsWith(w.id) && w.id.length >= 36)
+  );
   if (!item) throw new Error(`未找到壁纸: ${id}`);
+  const actualId = item.id;
   let favorited;
-  if (favs.has(id) || (item.favorited && !favs.has(id))) {
-    favs.delete(id);
+  if (favs.has(actualId) || (item.favorited && !favs.has(actualId))) {
+    favs.delete(actualId);
     favorited = false;
-    if (item.favorited && id.startsWith('fav-')) {
+    if (item.favorited && actualId.startsWith('fav-')) {
       const darkSrc = readJson(join(THEMES_DIR, '00-diy-studio.json'), {})?.wallpapers?.home?.src || '';
       if (darkSrc !== item.src) {
-        const nextList = list.filter(w => w.id !== id);
+        const nextList = list.filter(w => w.id !== actualId);
         writeAtomic(GALLERY_MANIFEST, JSON.stringify(Array.isArray(raw) ? nextList : { ...raw, wallpapers: nextList }, null, 2) + '\n');
         try { unlinkSync(join(PLUGIN_ROOT, item.src)); } catch {}
         if (item.thumb && item.thumb !== item.src) try { unlinkSync(join(PLUGIN_ROOT, item.thumb)); } catch {}
@@ -187,12 +192,12 @@ function toggleFav(id) {
       }
     }
   } else {
-    favs.add(id);
+    favs.add(actualId);
     favorited = true;
   }
   const favoriteIds = [...favs];
   writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, favoriteIds }, null, 2) + '\n');
-  return { ok: true, id, favorited, favoriteIds, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) };
+  return { ok: true, id: actualId, favorited, favoriteIds, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) };
 }
 
 async function runOnlineFeed(mode = 'daily', page = 1, force = false) {
@@ -203,8 +208,8 @@ async function runOnlineFeed(mode = 'daily', page = 1, force = false) {
 
 async function runOnlineApply(b64Item, surface = 'both') {
   const item = decodeB64Json(b64Item);
-  const favId = 'fav-' + String(item.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 36);
-  const existingFav = readGallery().find(w => w.id === favId);
+  const favId = 'fav-' + String(item.id || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 44);
+  const existingFav = readGallery().find(w => w.id === favId || (w.onlineId && w.onlineId === item.id));
   let relSrc = existingFav?.src || '';
   if (!relSrc || !existsSync(join(PLUGIN_ROOT, relSrc))) {
     const dl = await downloadDailyWallpaper(PLUGIN_ROOT, item);

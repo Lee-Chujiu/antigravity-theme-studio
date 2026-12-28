@@ -836,6 +836,15 @@ function Update-GalleryTabVisuals {
   (Find-El $StudioWin 'BtnOnlineNext').Visibility = if ($State.GalleryTab -eq 'daily') { 'Visible' } else { 'Collapsed' }
 }
 
+function Test-OnlineFav {
+  param([string]$OnlineId)
+  if (-not $OnlineId) { return $false }
+  foreach ($fid in $State.FavOnlineIds) {
+    if ($fid -eq $OnlineId -or ($fid.Length -ge 36 -and $OnlineId.StartsWith($fid))) { return $true }
+  }
+  return $false
+}
+
 function Rebuild-WallpaperGrid {
   $p = Get-Palette
   Update-GalleryTabVisuals
@@ -853,7 +862,7 @@ function Rebuild-WallpaperGrid {
       return
     }
     foreach ($item in $items) {
-      $isFav = $State.FavOnlineIds -contains $item.id
+      $isFav = Test-OnlineFav ([string]$item.id)
       $card = New-Object System.Windows.Controls.Border
       $card.Margin = New-Object System.Windows.Thickness(3)
       $card.CornerRadius = New-Object System.Windows.CornerRadius(7)
@@ -876,22 +885,29 @@ function Rebuild-WallpaperGrid {
         param($s,$e)
         $e.Handled = $true
         $it = $s.Tag
-        if ($State.FavOnlineIds -contains $it.id) {
-          $res = Invoke-StudioCli @('toggle-fav', ('fav-' + $it.id))
-          if ($res -and $res.ok) {
+        $oid = [string]$it.id
+        $titleCopy = [string]$it.title
+        if (Test-OnlineFav $oid) {
+          # Instant optimistic unfavorite (0ms visual update!)
+          $State.FavOnlineIds = @($State.FavOnlineIds | Where-Object { $_ -ne $oid -and -not ($_.Length -ge 36 -and $oid.StartsWith($_)) })
+          Rebuild-WallpaperGrid
+          Start-StudioCliAsync @('toggle-fav', ('fav-' + $oid)) -Slot ('fav-' + $oid) -OnDone ({
+            param($res)
             Refresh-LocalState; Rebuild-WallpaperGrid
-            Show-Toast "已取消收藏「$($it.title)」" 3
-          }
+            Show-Toast "已取消收藏「$titleCopy」" 3
+          }.GetNewClosure()) | Out-Null
         } else {
-          $s.IsEnabled = $false
-          Show-Toast "正在永久收藏「$($it.title)」…" 8
-          $titleCopy = [string]$it.title
-          Start-StudioCliAsync @('online-fav', (To-B64Json $it)) -Slot 'fav' -OnDone ({
+          # Instant optimistic favorite: turn star & border terracotta immediately (0ms!)
+          $State.FavOnlineIds = @($State.FavOnlineIds) + @($oid)
+          Rebuild-WallpaperGrid
+          Show-Toast "正在永久收藏「$titleCopy」…" 8
+          Start-StudioCliAsync @('online-fav', (To-B64Json $it)) -Slot ('fav-' + $oid) -OnDone ({
             param($res)
             if ($res -and $res.ok) {
               Refresh-LocalState; Rebuild-WallpaperGrid; Sync-WorkerState -SendPlane
               Show-Toast "已永久收藏「$titleCopy」到「我的收藏」！" 4
             } else {
+              $State.FavOnlineIds = @($State.FavOnlineIds | Where-Object { $_ -ne $oid })
               Rebuild-WallpaperGrid
               Show-Toast '收藏失败，请稍后重试' 3
             }

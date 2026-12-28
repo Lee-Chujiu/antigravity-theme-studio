@@ -1177,18 +1177,23 @@ function handleToggleGalleryFavorite(data) {
     const prefs = readPrefs();
     const favs = new Set(Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : []);
     const gallery = readGalleryManifest();
-    const item = gallery.find(w => w.id === id);
+    const item = gallery.find(w =>
+      w.id === id ||
+      (id.startsWith('fav-') && w.onlineId && ('fav-' + w.onlineId) === id) ||
+      (id.startsWith('fav-') && typeof w.id === 'string' && w.id.startsWith('fav-') && id.startsWith(w.id) && w.id.length >= 36)
+    );
     if (!item) return jsonResponse({ error: '未找到该壁纸' }, 404);
+    const actualId = item.id;
 
     let favorited;
-    if (favs.has(id) || (item.favorited && !favs.has(id) && !data?.forceAdd)) {
-      favs.delete(id);
+    if (favs.has(actualId) || (item.favorited && !favs.has(actualId) && !data?.forceAdd)) {
+      favs.delete(actualId);
       favorited = false;
       // If unfavoriting an online-collected fav-* item, cleanly remove it from permanent manifest if not currently worn
-      if (item.favorited && id.startsWith('fav-')) {
+      if (item.favorited && actualId.startsWith('fav-')) {
         const darkSrc = findThemeFileById('diy-studio')?.data?.wallpapers?.home?.src || '';
         if (darkSrc !== item.src) {
-          writeGalleryManifest(gallery.filter(w => w.id !== id));
+          writeGalleryManifest(gallery.filter(w => w.id !== actualId));
           const full = safeAssetPath(item.src);
           if (full && existsSync(full)) try { unlinkSync(full); } catch {}
           const tFull = item.thumb ? safeAssetPath(item.thumb) : null;
@@ -1199,11 +1204,11 @@ function handleToggleGalleryFavorite(data) {
         }
       }
     } else {
-      favs.add(id);
+      favs.add(actualId);
       favorited = true;
     }
     writePrefs({ favoriteIds: [...favs] });
-    return jsonResponse({ ok: true, id, favorited, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT), state: listState() });
+    return jsonResponse({ ok: true, id: actualId, favorited, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT), state: listState() });
   } catch (err) {
     return jsonResponse({ error: err?.message || '更新收藏状态失败' }, 400);
   }

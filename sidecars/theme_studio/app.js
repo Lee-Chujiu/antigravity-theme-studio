@@ -446,10 +446,14 @@
     }
   }
 
+  function isOnlineItemFav(onlineId) {
+    const list = state.favoritedOnlineIds || [];
+    return list.some(fid => fid === onlineId || (fid.length >= 36 && onlineId.startsWith(fid)));
+  }
+
   function renderOnlineFeed() {
     const grid = $('online-grid');
     if (!grid) return;
-    const favOnlineSet = new Set(state.favoritedOnlineIds || []);
     if (activeGalleryTab === 'daily') {
       $('gallery-count').textContent = `${onlineItems.length} 张今日 4K`;
     }
@@ -461,7 +465,7 @@
     const homeSrc = targetTheme?.wallpapers?.home?.src || '';
 
     grid.innerHTML = onlineItems.map((item, idx) => {
-      const isFav = favOnlineSet.has(item.id);
+      const isFav = isOnlineItemFav(item.id);
       const isWearing = homeSrc.includes(item.id);
       return `<div class="wp-card-box">
         <button type="button" class="wp-card${isWearing ? ' has-active selected' : ''}" data-oidx="${idx}">
@@ -506,10 +510,12 @@
         e.stopPropagation();
         const item = onlineItems[Number(starBtn.dataset.ostar)];
         if (!item) return;
+        const wasFav = isOnlineItemFav(item.id);
+        // Optimistic instant visual flip (0ms lag!)
+        starBtn.classList.toggle('is-fav', !wasFav);
         starBtn.disabled = true;
-        const favOnlineSetNow = new Set(state.favoritedOnlineIds || []);
         try {
-          if (favOnlineSetNow.has(item.id)) {
+          if (wasFav) {
             const res = await api('/api/gallery/favorite', { id: 'fav-' + item.id });
             state = res.state;
             if (Array.isArray(res.favoritedOnlineIds)) state.favoritedOnlineIds = res.favoritedOnlineIds;
@@ -526,6 +532,7 @@
           renderOnlineFeed();
           window.StudioEmit?.('state-ready', state);
         } catch (err) {
+          starBtn.classList.toggle('is-fav', wasFav);
           showToast(err.message, true);
         } finally {
           starBtn.disabled = false;

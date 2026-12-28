@@ -24,7 +24,7 @@ function writeAtomic(p, data) {
 }
 
 function sanitizeKey(s) {
-  return String(s || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 36) || 'wp';
+  return String(s || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 44) || 'wp';
 }
 
 function parseBingCopyright(raw) {
@@ -255,8 +255,12 @@ export async function saveFavoriteOnlineWallpaper(pluginRoot, item) {
   const safeId = 'fav-' + sanitizeKey(item?.id || Date.now().toString(36));
   const manifestPath = join(pluginRoot, 'assets', 'wallpapers.json');
   const raw = readJson(manifestPath, { wallpapers: [] });
-  const list = Array.isArray(raw) ? raw : (Array.isArray(raw.wallpapers) ? raw.wallpapers : []);
-  const existing = list.find(w => w.id === safeId);
+  const rawList = Array.isArray(raw) ? raw : (Array.isArray(raw.wallpapers) ? raw.wallpapers : []);
+  const existing = rawList.find(w =>
+    w.id === safeId ||
+    (w.onlineId && w.onlineId === item?.id) ||
+    (typeof w.id === 'string' && w.id.startsWith('fav-') && safeId.startsWith(w.id) && w.id.length >= 36)
+  );
   if (existing) {
     return { alreadySaved: true, entry: existing };
   }
@@ -298,6 +302,7 @@ export async function saveFavoriteOnlineWallpaper(pluginRoot, item) {
 
   const entry = {
     id: safeId,
+    onlineId: String(item?.id || ''),
     title: String(item.title || '收藏 4K 壁纸').slice(0, 38),
     category: '我的收藏',
     src: mainRel,
@@ -315,7 +320,7 @@ export async function saveFavoriteOnlineWallpaper(pluginRoot, item) {
     }
   };
 
-  const nextList = [entry, ...list];
+  const nextList = [entry, ...rawList];
   const nextRaw = Array.isArray(raw) ? nextList : { ...raw, wallpapers: nextList };
   writeAtomic(manifestPath, JSON.stringify(nextRaw, null, 2) + '\n');
   return { alreadySaved: false, entry };
@@ -359,7 +364,10 @@ export function getFavoritedOnlineIds(pluginRoot) {
   const manifestPath = join(pluginRoot, 'assets', 'wallpapers.json');
   const raw = readJson(manifestPath, { wallpapers: [] });
   const list = Array.isArray(raw) ? raw : (Array.isArray(raw.wallpapers) ? raw.wallpapers : []);
-  return list
-    .filter(w => typeof w?.id === 'string' && w.id.startsWith('fav-'))
-    .map(w => w.id.slice(4));
+  const out = new Set();
+  for (const w of list) {
+    if (typeof w?.onlineId === 'string' && w.onlineId) out.add(w.onlineId);
+    if (typeof w?.id === 'string' && w.id.startsWith('fav-')) out.add(w.id.slice(4));
+  }
+  return [...out];
 }
