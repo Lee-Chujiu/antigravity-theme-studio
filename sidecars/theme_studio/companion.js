@@ -120,6 +120,7 @@
   let manualCocoa = false;
   let demoSquadCount = 0;
   let liveSubagentCount = 0;
+  let hideLiveSquad = false;
   let lastSeenPlaneAt = 0;
   let clawdMailSeq = 0;
   let clawdBorn = 0;
@@ -796,8 +797,17 @@
     });
   }
 
-  function renderSquad() {
-    const count = Math.min(CLAWD_ROOM, Math.max(liveSubagentCount, demoSquadCount));
+  function renderSquad(dismissNow = false) {
+    const visibleLive = hideLiveSquad ? 0 : liveSubagentCount;
+    const count = Math.min(CLAWD_ROOM, Math.max(visibleLive, demoSquadCount));
+    if (dismissNow && count === 0) {
+      clawdHelpers = [];
+      clawdMail = [];
+      if (clawdLive) { clawdLive.helpers = []; clawdLive.mail = []; }
+      syncClawdDoing();
+      if (clawdLive) { clawdLive.helpers = []; clawdLive.mail = []; }
+      return;
+    }
     if (count > clawdHelpers.length) {
       const next = [...clawdHelpers];
       while (next.length < count) { clawdBorn += 1; next.push(clawdBorn); }
@@ -878,15 +888,19 @@
 
   if ($('btn-fox-squad')) {
     $('btn-fox-squad').onclick = () => {
-      if (demoSquadCount > 0) {
+      const anyVisible = demoSquadCount > 0 || (!hideLiveSquad && liveSubagentCount > 0);
+      if (anyVisible) {
         demoSquadCount = 0;
-        renderSquad();
+        hideLiveSquad = true;
+        renderSquad(true);
+        setMascotAnim(restingAnim());
         $('btn-fox-squad').textContent = '小队';
-        say('迷你 Clawd 们收工啦。', 1800);
+        say('迷你 Clawd 们全部收工啦。', 1800);
       } else {
         manualCocoa = false;
+        hideLiveSquad = false;
         demoSquadCount = 2;
-        renderSquad();
+        renderSquad(false);
         setMascotAnim('code', 6800);
         setTimeout(() => launchPaperPlane(), 500);
         $('btn-fox-squad').textContent = '收队';
@@ -921,11 +935,16 @@
 
       // Sync live subagent Mini Clawd squad & flying paper plane from official hook
       const nextSubs = Number(st.subagentCount) || 0;
+      if (nextSubs === 0 && hideLiveSquad) hideLiveSquad = false;
       if (nextSubs !== liveSubagentCount) {
         const grew = nextSubs > liveSubagentCount;
         liveSubagentCount = nextSubs;
         renderSquad();
-        if (grew) say(`摇来 ${nextSubs} 只迷你 Clawd 帮忙啦！`, 2400);
+        if (grew && !hideLiveSquad) say(`摇来 ${nextSubs} 只迷你 Clawd 帮忙啦！`, 2400);
+      }
+      if ($('btn-fox-squad')) {
+        const anyShown = demoSquadCount > 0 || (!hideLiveSquad && liveSubagentCount > 0);
+        $('btn-fox-squad').textContent = anyShown ? '收队' : '小队';
       }
       if (st.lastPaperPlaneAt && st.lastPaperPlaneAt > lastSeenPlaneAt) {
         const isFirstBoot = lastSeenPlaneAt === 0;

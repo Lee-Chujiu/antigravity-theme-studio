@@ -205,6 +205,7 @@ $State = [hashtable]::Synchronized(@{
   ActUntil     = [DateTime]::MinValue
   DemoSquad    = 0
   LiveSquad    = 0
+  HideSquad    = $false
   ManualCocoa  = $false
   QuotaDeplete = $false
   QuotaPct     = -1
@@ -507,7 +508,7 @@ function Render-ClawdParts {
 
   $mMinX = 9999.0; $mMinY = 9999.0; $mMaxX = -1.0; $mMaxY = -1.0
   $hMinX = 9999.0; $hMinY = 9999.0; $hMaxX = -1.0; $hMaxY = -1.0
-  $squadActive = ($State.DemoSquad -gt 0 -or $State.LiveSquad -gt 0)
+  $squadActive = ($State.DemoSquad -gt 0 -or ((-not $State.HideSquad) -and $State.LiveSquad -gt 0))
 
   foreach ($part in $Parts) {
     if ($part.Count -lt 5) { continue }
@@ -595,20 +596,22 @@ function Send-WorkerCmd {
 }
 
 function Sync-WorkerState {
-  param([switch]$SendPlane)
+  param([switch]$SendPlane, [switch]$DismissNow)
   $act = $State.Act
   if ($State.ActUntil -gt [DateTime]::MinValue -and (Get-Date) -ge $State.ActUntil) {
     $State.ActUntil = [DateTime]::MinValue
     $act = Resolve-RestingAct
     $State.Act = $act
   }
-  $squadN = [math]::Min(2, [math]::Max($State.LiveSquad, $State.DemoSquad))
+  $visibleLive = if ($State.HideSquad) { 0 } else { $State.LiveSquad }
+  $squadN = [math]::Min(2, [math]::Max($visibleLive, $State.DemoSquad))
   $msg = @{
     crew = $State.Costume
     act = $act
     helperCount = $squadN
   }
   if ($SendPlane) { $msg['plane'] = $true }
+  if ($DismissNow) { $msg['dismissNow'] = $true }
   Send-WorkerCmd $msg
 }
 
@@ -708,15 +711,18 @@ function Update-StatusPill {
   if ($State.StatusNote -and (Get-Date) -lt $State.StatusUntil) {
     $txt.Text = $State.StatusNote; $pill.Visibility = 'Visible'; $pill.Opacity = 0.96; return
   }
-  $squadN = [math]::Max($State.LiveSquad, $State.DemoSquad)
+  $visibleLive = if ($State.HideSquad) { 0 } else { $State.LiveSquad }
+  $squadN = [math]::Max($visibleLive, $State.DemoSquad)
   $qStr = if ($State.QuotaPct -ge 0) { " · $($State.QuotaPct)%" } else { '' }
   $actMap = @{ code='写代码中'; command='跑终端中'; read='读文件中'; web='查网页中'; reply='回复中'; done='完成了！'; spent='戴睡帽喝热可可' }
   if ($State.WorkRunning -or $State.Act -ne 'idle') {
     $lbl = if ($actMap.ContainsKey($State.Act)) { $actMap[$State.Act] } else { '工作中' }
     if ($squadN -gt 0 -and $State.Act -ne 'spent') { $txt.Text = "$lbl · $squadN 只迷你分身$qStr" } else { $txt.Text = "$lbl$qStr" }
     $pill.Visibility = 'Visible'; $pill.Opacity = 0.94
-  } elseif ($squadN -gt 0) {
-    $txt.Text = "$squadN 只迷你 Clawd 演练中$qStr"; $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
+  } elseif ($State.DemoSquad -gt 0) {
+    $txt.Text = "$($State.DemoSquad) 只迷你 Clawd 演练中$qStr"; $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
+  } elseif ($visibleLive -gt 0) {
+    $txt.Text = "后台 $visibleLive 个子代理工作中$qStr"; $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
   } elseif ($FoxWin.IsMouseOver -or $StudioWin.Visibility -eq 'Visible') {
     $txt.Text = "Clawd$qStr · 点我开工坊"
     $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
@@ -1288,12 +1294,22 @@ foreach ($cd in $CrewDefs) {
   $cosMenu.Items.Add($sub) | Out-Null
 }
 $ctx.Items.Add($cosMenu) | Out-Null
-$ctx.Items.Add((& $addMI '演练：召唤迷你 Clawd + 扔纸飞机' {
+$ctx.Items.Add((& $addMI '演练 / 收起迷你 Clawd 小队' {
   $State.ManualCocoa = $false
-  $State.DemoSquad = if ($State.DemoSquad -gt 0) { 0 } else { 2 }
-  $State.Act = if ($State.DemoSquad -gt 0) { 'code' } else { Resolve-RestingAct }
-  $State.ActUntil = if ($State.DemoSquad -gt 0) { (Get-Date).AddSeconds(12) } else { [DateTime]::MinValue }
-  Sync-WorkerState -SendPlane:($State.DemoSquad -gt 0)
+  $anyVisible = ($State.DemoSquad -gt 0 -or ((-not $State.HideSquad) -and $State.LiveSquad -gt 0))
+  if ($anyVisible) {
+    $State.DemoSquad = 0; $State.HideSquad = $true; $State.ActUntil = [DateTime]::MinValue
+    $State.Act = Resolve-RestingAct
+    (Find-El $StudioWin 'BtnSquad').Content = '小队'
+    Sync-WorkerState -DismissNow
+    Show-Toast '迷你 Clawd 已全部收队！' 2
+  } else {
+    $State.HideSquad = $false; $State.DemoSquad = 2
+    $State.Act = 'code'; $State.ActUntil = (Get-Date).AddSeconds(12)
+    (Find-El $StudioWin 'BtnSquad').Content = '收队'
+    Sync-WorkerState -SendPlane
+    Show-Toast '摇来 2 只迷你 Clawd 敲代码，纸飞机出发！' 3
+  }
   Update-StatusPill
 })) | Out-Null
 $ctx.Items.Add((& $addMI '预览：戴睡帽喝热可可' {
@@ -1418,13 +1434,24 @@ $DemoWorkList = @(@('code','写代码'),@('command','跑终端命令'),@('read',
 })
 (Find-El $StudioWin 'BtnSquad').Add_Click({
   $State.ManualCocoa = $false
-  $State.DemoSquad = if ($State.DemoSquad -gt 0) { 0 } else { 2 }
-  (Find-El $StudioWin 'BtnSquad').Content = if ($State.DemoSquad -gt 0) { '收队' } else { '小队' }
-  if ($State.DemoSquad -gt 0) {
-    $State.Act = 'code'; $State.ActUntil = (Get-Date).AddSeconds(12)
-    Sync-WorkerState -SendPlane; Show-Toast '摇来 2 只迷你 Clawd 敲代码，纸飞机出发！'
+  $anyVisible = ($State.DemoSquad -gt 0 -or ((-not $State.HideSquad) -and $State.LiveSquad -gt 0))
+  if ($anyVisible) {
+    $State.DemoSquad = 0
+    $State.HideSquad = $true
+    $State.ActUntil = [DateTime]::MinValue
+    $State.Act = Resolve-RestingAct
+    (Find-El $StudioWin 'BtnSquad').Content = '小队'
+    Sync-WorkerState -DismissNow
+    Update-StatusPill
+    Show-Toast '迷你 Clawd 已全部收队！' 2
   } else {
-    $State.Act = Resolve-RestingAct; Sync-WorkerState; Show-Toast '迷你 Clawd 收工啦' 2
+    $State.HideSquad = $false
+    $State.DemoSquad = 2
+    (Find-El $StudioWin 'BtnSquad').Content = '收队'
+    $State.Act = 'code'; $State.ActUntil = (Get-Date).AddSeconds(12)
+    Sync-WorkerState -SendPlane
+    Update-StatusPill
+    Show-Toast '摇来 2 只迷你 Clawd 敲代码，纸飞机出发！' 3
   }
 })
 (Find-El $StudioWin 'BtnPlane').Add_Click({ Sync-WorkerState -SendPlane; Show-Toast '手绘纸飞机出发！' 2 })
@@ -1486,10 +1513,13 @@ function Poll-RuntimeFiles {
     $subs = 0
     if ($ms.subagents) {
       foreach ($p in $ms.subagents.PSObject.Properties) {
-        if ($p.Value -and $p.Value.updatedAt -and (($nowMs - [long]$p.Value.updatedAt) -lt 60000)) { $subs++ }
+        if ($p.Value -and $p.Value.updatedAt -and (($nowMs - [long]$p.Value.updatedAt) -lt 25000)) { $subs++ }
       }
     }
+    if ($subs -eq 0 -and $State.HideSquad) { $State.HideSquad = $false }
     if ($subs -ne $State.LiveSquad) { $State.LiveSquad = $subs; $dirty = $true }
+    $anyShown = ($State.DemoSquad -gt 0 -or ((-not $State.HideSquad) -and $State.LiveSquad -gt 0))
+    (Find-El $StudioWin 'BtnSquad').Content = if ($anyShown) { '收队' } else { '小队' }
     if ($ms.lastPaperPlaneAt -and ([long]$ms.lastPaperPlaneAt -gt $State.LastPlaneAt)) {
       $first = ($State.LastPlaneAt -eq 0)
       $State.LastPlaneAt = [long]$ms.lastPaperPlaneAt

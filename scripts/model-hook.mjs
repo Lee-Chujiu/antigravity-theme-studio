@@ -45,10 +45,10 @@ try {
   const toolName = String(payload.toolCall?.name || '').toLowerCase()
     .replace(/^(?:client:|mcp:[^:]+:|default_api:|cortex_step_type_)+/, '');
 
-  // Prune stale subagents (> 60s without activity)
+  // Prune stale subagents (> 25s without activity)
   const subagents = {};
   for (const [sid, info] of Object.entries(prev.subagents || {})) {
-    if (info && info.updatedAt && (now - info.updatedAt) < 60000) subagents[sid] = info;
+    if (info && info.updatedAt && (now - info.updatedAt) < 25000) subagents[sid] = info;
   }
 
   // Child subagent event -> spawn/update/remove Mini Desk Fox without hijacking main model theme!

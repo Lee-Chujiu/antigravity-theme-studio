@@ -90,9 +90,20 @@ function applyCommand(msg) {
     state.mail = [...state.mail.slice(-4), { id: mailSeq, way: 'out', ...(target !== undefined ? { to: target } : {}) }];
     changed = true;
   }
+  if (msg.dismissNow) {
+    state.helpers = [];
+    live.helpers = [];
+    live.mail = [];
+    state.mail = [];
+    changed = true;
+  }
   if (changed) {
     live.now = Date.now();
     BC.hear(live, { ...state });
+    if (msg.dismissNow) {
+      live.helpers = [];
+      live.mail = [];
+    }
   }
   if (msg.click && Number.isFinite(msg.click.x) && Number.isFinite(msg.click.y)) {
     const ev = {
