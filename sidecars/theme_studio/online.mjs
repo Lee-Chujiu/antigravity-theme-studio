@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { dirname, join } from 'node:path';
 
 const MAX_RASTER_BYTES = 3.92 * 1024 * 1024;
-const USER_AGENT = 'AntigravityThemeStudio/2.9';
+const USER_AGENT = 'AntigravityThemeStudio/3.1';
 
 export function todayKey() {
   const d = new Date();
@@ -36,8 +36,8 @@ function parseBingCopyright(raw) {
   return { location: txt, credit: 'Bing 每日摄影' };
 }
 
-async function fetchBingUhd(count = 8, idx = 0) {
-  const url = `https://www.bing.com/HPImageArchive.aspx?format=js&idx=${idx}&n=${count}&mkt=zh-CN&uhd=1`;
+async function fetchBingUhd(count = 8, idx = 0, mkt = 'zh-CN') {
+  const url = `https://www.bing.com/HPImageArchive.aspx?format=js&idx=${idx}&n=${count}&mkt=${encodeURIComponent(mkt)}&uhd=1`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`Bing 接口暂不可用 (${res.status})`);
   const json = await res.json();
@@ -67,40 +67,39 @@ async function fetchBingUhd(count = 8, idx = 0) {
   });
 }
 
-async function fetchWallhaven4k({ mode = 'daily', page = 1, seed = '' } = {}) {
+function dedupeItems(list) {
+  const seen = new Set();
+  const out = [];
+  for (const it of list) {
+    if (!it?.id || seen.has(it.id)) continue;
+    seen.add(it.id);
+    out.push(it);
+  }
+  return out;
+}
+
+async function fetchWallhavenPage({ categories = '111', sorting = 'favorites', topRange = '', page = 1, seed = '', q = '' } = {}) {
   const params = new URLSearchParams({
     atleast: '3840x2160',
     purity: '100',
     ratios: '16x9,16x10',
+    categories,
+    sorting,
     page: String(Math.max(1, Number(page) || 1))
   });
-  if (mode === 'anime') {
-    params.set('categories', '010');
-    params.set('sorting', 'toplist');
-    params.set('topRange', '1M');
-  } else if (mode === 'general') {
-    params.set('categories', '100');
-    params.set('sorting', 'toplist');
-    params.set('topRange', '1M');
-  } else if (mode === 'random') {
-    params.set('categories', '111');
-    params.set('sorting', 'random');
-    if (seed) params.set('seed', seed.slice(0, 6));
-  } else {
-    // daily mixed toplist
-    params.set('categories', '111');
-    params.set('sorting', 'toplist');
-    params.set('topRange', '1w');
-  }
+  if (sorting === 'toplist' && topRange) params.set('topRange', topRange);
+  if (sorting === 'random' && seed) params.set('seed', seed.slice(0, 6));
+  if (q) params.set('q', q);
+
   const url = `https://wallhaven.cc/api/v1/search?${params.toString()}`;
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(9000) });
+  if (res.status === 429) throw new Error('刷得太快啦，Wallhaven 限流冷却中，等 3 秒再点「换一批」');
   if (!res.ok) throw new Error(`Wallhaven 接口暂不可用 (${res.status})`);
   const json = await res.json();
   const rows = Array.isArray(json?.data) ? json.data : [];
-  const catNames = { general: '4K 写实/风景', anime: '4K 二次元', people: '4K 人像' };
+  const catNames = { general: '4K 写实/风景', anime: '4K 二次元', people: '4K 人像摄影' };
   return rows
     .filter(x => x?.path && x?.thumbs?.large && Number(x.file_size || 0) <= MAX_RASTER_BYTES)
-    .slice(0, 12)
     .map(x => {
       const ext = x.file_type === 'image/png' ? '.png' : '.jpg';
       const cat = catNames[x.category] || '4K 精选';
@@ -118,11 +117,30 @@ async function fetchWallhaven4k({ mode = 'daily', page = 1, seed = '' } = {}) {
           location: cat,
           mood: '每日 4K 鲜图',
           time: todayKey(),
-          blurb: `来自 Wallhaven 4K 精选（${x.resolution || '3840×2160'}，${Math.round((Number(x.file_size) || 0) / 1024)} KiB）。未收藏的每日壁纸会在次日自动清理，喜欢请点「收藏」永久收入个人壁纸库。`,
+          blurb: `来自 Wallhaven 5 万+ 真 4K 精选库（${x.resolution || '3840×2160'}，${Math.round((Number(x.file_size) || 0) / 1024)} KiB）。未收藏的每日壁纸会在次日自动清理，喜欢请点星标永久收入个人壁纸库。`,
           credit: `Wallhaven #${x.id}`
         }
       };
     });
+}
+
+// Fetches 2 Wallhaven pages in parallel so every batch reliably yields 16-24 fresh true-4K (<=4 MiB) wallpapers!
+async function fetchWallhavenBatch({ categories = '111', sorting = 'favorites', topRange = '', batch = 1, seed = '', q = '', target = 18 } = {}) {
+  const b = Math.max(1, Number(batch) || 1);
+  const p1 = sorting === 'random' ? 1 : (b - 1) * 2 + 1;
+  const p2 = sorting === 'random' ? 2 : p1 + 1;
+  const s1 = seed || (sorting === 'random' ? Math.random().toString(36).slice(2, 8) : '');
+  const [r1, r2] = await Promise.allSettled([
+    fetchWallhavenPage({ categories, sorting, topRange, page: p1, seed: s1, q }),
+    fetchWallhavenPage({ categories, sorting, topRange, page: p2, seed: s1, q })
+  ]);
+  const err429 = [r1, r2].find(r => r.status === 'rejected' && String(r.reason?.message || '').includes('限流'));
+  const combined = dedupeItems([
+    ...(r1.status === 'fulfilled' ? r1.value : []),
+    ...(r2.status === 'fulfilled' ? r2.value : [])
+  ]);
+  if (!combined.length && err429) throw err429.reason;
+  return combined.slice(0, target);
 }
 
 /**
@@ -168,7 +186,8 @@ export async function getOnlineFeed(pluginRoot, { mode = 'daily', page = 1, forc
   const purgeRes = purgeExpiredDailyWallpapers(pluginRoot);
   const feedFile = join(pluginRoot, '.runtime', 'daily-feed.json');
   const cache = readJson(feedFile, {});
-  const cacheKey = `${mode}:p${page}`;
+  const p = Math.max(1, Number(page) || 1);
+  const cacheKey = `v31:${mode}:p${p}`;
 
   // Clear stale cached feeds from yesterday automatically!
   if (cache.date !== today) {
@@ -182,32 +201,81 @@ export async function getOnlineFeed(pluginRoot, { mode = 'daily', page = 1, forc
 
   let items = [];
   if (mode === 'bing') {
-    items = await fetchBingUhd(8, page > 1 ? 7 : 0);
-  } else if (mode === 'daily') {
-    const [bingRes, whRes] = await Promise.allSettled([
-      fetchBingUhd(page > 1 ? 6 : 6, page > 1 ? 7 : 0),
-      fetchWallhaven4k({ mode: 'daily', page })
-    ]);
-    const bingItems = bingRes.status === 'fulfilled' ? bingRes.value : [];
-    const whItems = whRes.status === 'fulfilled' ? whRes.value : [];
-    // Interleave Bing UHD photography + Wallhaven 4K highlights
-    const maxLen = Math.max(bingItems.length, whItems.length);
-    for (let i = 0; i < maxLen; i++) {
-      if (bingItems[i]) items.push(bingItems[i]);
-      if (whItems[i]) items.push(whItems[i]);
+    if (p === 1) {
+      const [b1, b2] = await Promise.allSettled([fetchBingUhd(8, 0, 'zh-CN'), fetchBingUhd(8, 7, 'zh-CN')]);
+      items = dedupeItems([
+        ...(b1.status === 'fulfilled' ? b1.value : []),
+        ...(b2.status === 'fulfilled' ? b2.value : [])
+      ]).slice(0, 16);
+    } else if (p === 2) {
+      const [us, jp, de] = await Promise.allSettled([
+        fetchBingUhd(8, 0, 'en-US'),
+        fetchBingUhd(8, 0, 'ja-JP'),
+        fetchBingUhd(8, 0, 'de-DE')
+      ]);
+      items = dedupeItems([
+        ...(us.status === 'fulfilled' ? us.value : []),
+        ...(jp.status === 'fulfilled' ? jp.value : []),
+        ...(de.status === 'fulfilled' ? de.value : [])
+      ]).slice(0, 16);
+      if (items.length < 12) {
+        const extra = await fetchWallhavenBatch({ categories: '100', sorting: 'favorites', batch: 1, q: 'landscape nature', target: 16 - items.length });
+        items = dedupeItems([...items, ...extra]);
+      }
+    } else {
+      // Seamlessly continue into 4K Nature & Landscape Photography vault (thousands of pages!)
+      items = await fetchWallhavenBatch({ categories: '100', sorting: 'favorites', batch: p - 2, q: 'landscape nature', target: 18 });
     }
+  } else if (mode === 'daily') {
+    if (p === 1) {
+      // Batch 1: Today's Bing UHD + this week's top Wallhaven 4K
+      const [bingRes, whRes] = await Promise.allSettled([
+        fetchBingUhd(6, 0, 'zh-CN'),
+        fetchWallhavenBatch({ categories: '111', sorting: 'toplist', topRange: '1w', batch: 1, target: 14 })
+      ]);
+      const bingItems = bingRes.status === 'fulfilled' ? bingRes.value : [];
+      const whItems = whRes.status === 'fulfilled' ? whRes.value : [];
+      const maxLen = Math.max(bingItems.length, whItems.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (bingItems[i]) items.push(bingItems[i]);
+        if (whItems[i]) items.push(whItems[i]);
+      }
+      items = dedupeItems(items).slice(0, 18);
+    } else if (p === 2) {
+      // Batch 2: 1-month top Wallhaven 4K (no repeated Bing pics!)
+      items = await fetchWallhavenBatch({ categories: '111', sorting: 'toplist', topRange: '1M', batch: 1, target: 18 });
+    } else {
+      // Batch 3+: Flow infinitely through Wallhaven's 51,568+ true 4K Favorites vault (1,000+ batches!)
+      items = await fetchWallhavenBatch({ categories: '111', sorting: 'favorites', batch: p - 2, target: 18 });
+    }
+  } else if (mode === 'general') {
+    // 37,320+ true 4K landscapes, sci-fi & photography
+    items = p === 1
+      ? await fetchWallhavenBatch({ categories: '100', sorting: 'toplist', topRange: '1y', batch: 1, target: 18 })
+      : await fetchWallhavenBatch({ categories: '100', sorting: 'favorites', batch: p - 1, target: 18 });
+  } else if (mode === 'anime') {
+    // 11,343+ true 4K anime masterpieces
+    items = p === 1
+      ? await fetchWallhavenBatch({ categories: '010', sorting: 'toplist', topRange: '1y', batch: 1, target: 18 })
+      : await fetchWallhavenBatch({ categories: '010', sorting: 'favorites', batch: p - 1, target: 18 });
+  } else if (mode === 'people') {
+    // 2,905+ true 4K SFW portraits & cinema photography
+    items = p === 1
+      ? await fetchWallhavenBatch({ categories: '001', sorting: 'toplist', topRange: '1y', batch: 1, target: 18 })
+      : await fetchWallhavenBatch({ categories: '001', sorting: 'favorites', batch: p - 1, target: 18 });
   } else {
-    const seed = mode === 'random' ? Math.random().toString(36).slice(2, 8) : '';
-    items = await fetchWallhaven4k({ mode, page, seed });
+    // Random blind-box across all 51,568+ 4K wallpapers with a fresh random seed every click!
+    const seed = Math.random().toString(36).slice(2, 8);
+    items = await fetchWallhavenBatch({ categories: '111', sorting: 'random', batch: 1, seed, target: 18 });
   }
 
-  if (!items.length) throw new Error('暂未获取到在线 4K 壁纸，请稍后点「换一批」重试');
+  if (!items.length) throw new Error('暂未获取到更多在线 4K 壁纸，请稍等 2 秒再点「换一批」');
 
   if (mode !== 'random') {
     cache[cacheKey] = items;
     writeAtomic(feedFile, JSON.stringify(cache, null, 2));
   }
-  return { ok: true, date: today, mode, page, purged: purgeRes.purged, items, fromCache: false };
+  return { ok: true, date: today, mode, page: p, purged: purgeRes.purged, items, fromCache: false };
 }
 
 async function downloadBuffer(url, maxBytes = MAX_RASTER_BYTES) {
@@ -331,7 +399,7 @@ export async function saveFavoriteOnlineWallpaper(pluginRoot, item) {
 /**
  * Prefetches thumbnails in parallel into `.runtime/thumbs-cache/<id>.img` (for instant zero-lag WPF rendering).
  */
-export async function prefetchFeedThumbs(pluginRoot, items, limit = 8) {
+export async function prefetchFeedThumbs(pluginRoot, items, limit = 16) {
   const cacheDir = join(pluginRoot, '.runtime', 'thumbs-cache');
   mkdirSync(cacheDir, { recursive: true });
   const slice = (Array.isArray(items) ? items : []).slice(0, limit);

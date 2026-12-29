@@ -407,7 +407,8 @@
 
   if ($('btn-online-more')) {
     $('btn-online-more').onclick = () => {
-      onlinePage = onlineMode === 'bing' ? (onlinePage === 1 ? 2 : 1) : onlinePage + 1;
+      if (onlineLoading) return;
+      onlinePage += 1;
       loadOnlineFeed(onlineMode === 'random');
     };
   }

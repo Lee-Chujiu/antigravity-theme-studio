@@ -453,7 +453,7 @@ $StudioXaml = @'
           <TextBlock x:Name="OnlineExpiryNote" Text="未收藏次日清空" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Microsoft YaHei UI" FontSize="9.5" />
         </Grid>
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,2,0">
+        <ScrollViewer x:Name="GalleryScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,2,0">
           <UniformGrid x:Name="WallpaperGrid" Columns="2" />
         </ScrollViewer>
       </Grid>
@@ -802,6 +802,7 @@ $OnlineModes = @(
   @{ Key='bing';    Label='Bing' },
   @{ Key='general'; Label='风景' },
   @{ Key='anime';   Label='动漫' },
+  @{ Key='people';  Label='人像' },
   @{ Key='random';  Label='随机' }
 )
 
@@ -900,11 +901,14 @@ function Load-OnlineFeed {
       $State.OnlineItems = @($res.items)
       if ($res.favoritedOnlineIds) { $State.FavOnlineIds = @($res.favoritedOnlineIds) }
       if ($res.purged -gt 0) {
-        Show-Toast "今日 4K 已刷新，并自动清理 $($res.purged) 张昨日未收藏缓存" 3
+        Show-Toast "第 $($State.OnlinePage) 批已就绪（$($res.items.Count) 张 4K），并清理 $($res.purged) 张旧缓存" 3
       } else {
-        Show-Toast "已刷新 $($res.items.Count) 张 4K 鲜图（第 $($State.OnlinePage) 批）" 2
+        Show-Toast "已换第 $($State.OnlinePage) 批 · $($res.items.Count) 张全新 4K（5万+图库）" 2
       }
-      if ($State.GalleryTab -eq 'daily') { Rebuild-WallpaperGrid }
+      if ($State.GalleryTab -eq 'daily') {
+        Rebuild-WallpaperGrid
+        try { (Find-El $StudioWin 'GalleryScroll').ScrollToTop() } catch {}
+      }
     } else {
       Show-Toast '拉取超时或网络波动，点「换一批」重试' 3
       if ($State.GalleryTab -eq 'daily') { Rebuild-WallpaperGrid }
@@ -951,7 +955,7 @@ function Rebuild-WallpaperGrid {
   $grid.Children.Clear()
 
   if ($State.GalleryTab -eq 'daily') {
-    $items = @($State.OnlineItems | Select-Object -First 8)
+    $items = @($State.OnlineItems | Select-Object -First 16)
     if ($items.Count -eq 0) {
       $empty = New-Object System.Windows.Controls.TextBlock
       $empty.Text = if ($State.FeedBusy) { '正在并发拉取今日 4K 鲜图，马上好…' } elseif ($State.OnlineLoaded) { '暂未获取到今日 4K，点右上角「换一批」重试' } else { '点「换一批」加载今日 4K 超清鲜图' }
@@ -1370,7 +1374,7 @@ $toggleAuthorCard = {
 })
 (Find-El $StudioWin 'BtnOnlineNext').Add_Click({
   if ($State.FeedBusy) { return }
-  $State.OnlinePage = if ($State.OnlineMode -eq 'bing') { if ($State.OnlinePage -eq 1) { 2 } else { 1 } } else { $State.OnlinePage + 1 }
+  $State.OnlinePage++
   Load-OnlineFeed ($State.OnlineMode -eq 'random')
 })
 (Find-El $StudioWin 'BtnAutoFloat').Add_Click({

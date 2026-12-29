@@ -213,7 +213,7 @@ function toggleFav(id) {
 
 async function runOnlineFeed(mode = 'daily', page = 1, force = false) {
   const feed = await getOnlineFeed(PLUGIN_ROOT, { mode, page: Number(page) || 1, force: force === 'true' || force === '1' });
-  await prefetchFeedThumbs(PLUGIN_ROOT, feed.items, 8);
+  await prefetchFeedThumbs(PLUGIN_ROOT, feed.items, 16);
   return { ...feed, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) };
 }
 

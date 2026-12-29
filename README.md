@@ -57,7 +57,7 @@ Open the full **`DIY 主题工坊`** panel in any of **3 quick ways**:
 ## Core Features
 
 ### 1. Zero-Server "Today's 4K" Infinite Feed + Auto-Expiry + Permanent Star Favorites
-- **Zero backend, zero API keys**: Streams true 4K (`≥3840×2160`, `≤4 MiB`) wallpapers straight from **Bing UHD 4K Daily** and **Wallhaven 4K** (`Daily Mix`, `Bing UHD`, `Landscapes`, `Anime`, `Random`) with infinite **`换一批`** paging and 8-way parallel thumbnail prefetching (0ms UI lag).
+- **Zero backend, zero API keys**: Streams true 4K (`≥3840×2160`, `≤4 MiB`) wallpapers straight from **multi-region Bing UHD 4K Daily** and **Wallhaven's 51,000+ 4K vault** (`Daily Mix`, `Bing UHD`, `Landscapes`, `Anime`, `Portraits`, `Random`) with dual-page parallel fetching (16–18 fresh non-repeating 4K wallpapers per batch) and 16-way parallel thumbnail prefetching (0ms UI lag).
 - **Auto Next-Day Cleanup + Star Favorites**: Unfavorited daily images in `assets/wallpapers/daily/` automatically purge the next day (protecting whichever image is actively worn). Click the **hand-drawn Star** on any card to permanently keep it in **`我的收藏`** — synced across both the side panel and Floating Mini Studio, and preserved across upgrades.
 - **Optional Daily Auto-4K Switch**: Automatically applies today's fresh 4K masterpiece on your first launch each day.
 

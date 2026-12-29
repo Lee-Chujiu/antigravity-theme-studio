@@ -1123,8 +1123,8 @@ function applyRelSrcToDiyCanvas(relSrc, surface = 'both') {
 
 async function handleOnlineFeed(data) {
   try {
-    const mode = ['daily', 'bing', 'general', 'anime', 'random'].includes(data?.mode) ? data.mode : 'daily';
-    const page = Math.max(1, Math.min(30, Number(data?.page) || 1));
+    const mode = ['daily', 'bing', 'general', 'anime', 'people', 'random'].includes(data?.mode) ? data.mode : 'daily';
+    const page = Math.max(1, Math.min(2000, Number(data?.page) || 1));
     const force = data?.force === '1' || data?.force === true;
     const feed = await getOnlineFeed(PLUGIN_ROOT, { mode, page, force });
     return jsonResponse({ ...feed, favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT) });
