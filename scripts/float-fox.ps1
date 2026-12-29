@@ -266,18 +266,18 @@ $FoxXaml = @'
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
-  <Grid x:Name="FoxRoot" Background="Transparent" Cursor="Hand">
+  <Grid x:Name="FoxRoot" Background="Transparent">
     <Canvas x:Name="StageCanvas" Width="356" Height="124" Background="Transparent">
-      <!-- Full-width hit target over Clawd + mini helpers so clicking/dragging anywhere works effortlessly -->
-      <Border x:Name="HitPad" Canvas.Left="4" Canvas.Top="4" Width="348" Height="94" CornerRadius="14" Background="#01000000" />
+      <!-- Dynamic tight hitboxes fitted per-frame to actual visible pixel bounds (100% click-through everywhere else!) -->
+      <Border x:Name="MainHitPad" Canvas.Left="190" Canvas.Top="52" Width="64" Height="46" CornerRadius="6" Background="#01000000" Cursor="Hand" />
+      <Border x:Name="HelperHitPad" Visibility="Collapsed" Canvas.Left="6" Canvas.Top="54" Width="136" Height="44" CornerRadius="6" Background="#01000000" Cursor="Hand" />
       <!-- Crisp 2x pixel-art Busy Clawd frame (172x48 -> 344x96 exact integer pixel rects!) -->
-      <Image x:Name="ClawdImage" Canvas.Left="6" Canvas.Top="2" Width="344" Height="96" Stretch="None"
+      <Image x:Name="ClawdImage" Canvas.Left="6" Canvas.Top="2" Width="344" Height="96" Stretch="None" IsHitTestVisible="False"
              RenderOptions.BitmapScalingMode="NearestNeighbor" />
-      <!-- Crisp minimal horizon line under Clawd's feet -->
-      <Path x:Name="HorizonLine" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.72"
-            Data="M 10,98 L 346,98" />
+      <!-- Minimal horizon line dynamically hugged under active character feet -->
+      <Line x:Name="HorizonLine" X1="184" Y1="98" X2="260" Y2="98" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.72" IsHitTestVisible="False" />
       <!-- Quiet Warm-Paper Floating Status Pill (hidden while idle & not hovered for clean desktop!) -->
-      <Border x:Name="StatusPill" Visibility="Collapsed" Canvas.Left="10" Canvas.Top="101" Padding="7,1.5,7,2" CornerRadius="7" BorderThickness="1" Opacity="0.88">
+      <Border x:Name="StatusPill" Visibility="Collapsed" Canvas.Left="160" Canvas.Top="101" Padding="7,1.5,7,2" CornerRadius="7" BorderThickness="1" Opacity="0.88" Cursor="Hand">
         <TextBlock x:Name="StatusText" Text="Clawd · 点我开迷你工坊" FontFamily="Microsoft YaHei UI" FontSize="10.5" />
       </Border>
     </Canvas>
@@ -490,8 +490,13 @@ $StudioWin = [Windows.Markup.XamlReader]::Parse($StudioXaml)
 function Find-El { param($Win, [string]$Name) return $Win.FindName($Name) }
 
 $ClawdImage = Find-El $FoxWin 'ClawdImage'
+$MainHitPad = Find-El $FoxWin 'MainHitPad'
+$HelperHitPad = Find-El $FoxWin 'HelperHitPad'
+$HorizonLineEl = Find-El $FoxWin 'HorizonLine'
+$StatusPillEl = Find-El $FoxWin 'StatusPill'
 
 # Render exact BusyClawd [x, y, w, h, color] pixel rectangles into WPF DrawingImage (2x crisp pixels!)
+# AND dynamically shrink/fit MainHitPad + HelperHitPad + HorizonLine to the exact visible pixels so empty space is 100% click-through!
 function Render-ClawdParts {
   param($Parts)
   if (-not $Parts) { return }
@@ -499,6 +504,11 @@ function Render-ClawdParts {
   $dc = $dg.Open()
   # Transparent anchor rectangle to lock exact 344x96 bounds
   $dc.DrawRectangle([System.Windows.Media.Brushes]::Transparent, $null, (New-Object System.Windows.Rect(0, 0, 344, 96)))
+
+  $mMinX = 9999.0; $mMinY = 9999.0; $mMaxX = -1.0; $mMaxY = -1.0
+  $hMinX = 9999.0; $hMinY = 9999.0; $hMaxX = -1.0; $hMaxY = -1.0
+  $squadActive = ($State.DemoSquad -gt 0 -or $State.LiveSquad -gt 0)
+
   foreach ($part in $Parts) {
     if ($part.Count -lt 5) { continue }
     $x = [math]::Round([double]$part[0] * 2.0)
@@ -507,12 +517,66 @@ function Render-ClawdParts {
     $h = [math]::Max(1, [math]::Round([double]$part[3] * 2.0))
     $col = [string]$part[4]
     $dc.DrawRectangle((Hex-Brush $col), $null, (New-Object System.Windows.Rect($x, $y, $w, $h)))
+
+    # Partition ground-zone pixels into Main Clawd zone (x >= 152) vs Mini Helper zone (x < 152)
+    # Ignore tiny airborne particles/planes above main sprite so stray particles never inflate hitbox
+    $x2 = $x + $w; $y2 = $y + $h
+    if ((-not $squadActive -and $y2 -ge 20) -or ($squadActive -and $x2 -ge 152)) {
+      if ($x -lt $mMinX) { $mMinX = $x }
+      if ($y -lt $mMinY) { $mMinY = $y }
+      if ($x2 -gt $mMaxX) { $mMaxX = $x2 }
+      if ($y2 -gt $mMaxY) { $mMaxY = $y2 }
+    } elseif ($squadActive -and $y2 -ge 42) {
+      if ($x -lt $hMinX) { $hMinX = $x }
+      if ($y -lt $hMinY) { $hMinY = $y }
+      if ($x2 -gt $hMaxX) { $hMaxX = $x2 }
+      if ($y2 -gt $hMaxY) { $hMaxY = $y2 }
+    }
   }
   $dc.Close()
   $dg.Freeze()
   $di = New-Object System.Windows.Media.DrawingImage($dg)
   $di.Freeze()
   $ClawdImage.Source = $di
+
+  # Fit MainHitPad tightly around Main Clawd + workstation (only +2px comfort margin; Canvas offset Left=6, Top=2)
+  if ($mMaxX -gt $mMinX -and $mMaxY -gt $mMinY) {
+    $pad = 2.0
+    $ml = [math]::Max(2.0, 6.0 + $mMinX - $pad)
+    $mt = [math]::Max(2.0, 2.0 + $mMinY - $pad)
+    $mw = [math]::Min(354.0 - $ml, ($mMaxX - $mMinX) + $pad * 2.0)
+    $mh = [math]::Min(97.0 - $mt, ($mMaxY - $mMinY) + $pad * 2.0)
+    [System.Windows.Controls.Canvas]::SetLeft($MainHitPad, $ml)
+    [System.Windows.Controls.Canvas]::SetTop($MainHitPad, $mt)
+    $MainHitPad.Width = [math]::Max(24.0, $mw)
+    $MainHitPad.Height = [math]::Max(20.0, $mh)
+  }
+
+  # Fit HelperHitPad strictly around visible Mini Clawds (Collapsed whenever no helpers are out!)
+  if ($squadActive -and $hMaxX -gt $hMinX -and $hMaxY -gt $hMinY) {
+    $pad = 2.0
+    $hl = [math]::Max(2.0, 6.0 + $hMinX - $pad)
+    $ht = [math]::Max(2.0, 2.0 + $hMinY - $pad)
+    $hw = [math]::Min(154.0 - $hl, ($hMaxX - $hMinX) + $pad * 2.0)
+    $hh = [math]::Min(97.0 - $ht, ($hMaxY - $hMinY) + $pad * 2.0)
+    [System.Windows.Controls.Canvas]::SetLeft($HelperHitPad, $hl)
+    [System.Windows.Controls.Canvas]::SetTop($HelperHitPad, $ht)
+    $HelperHitPad.Width = [math]::Max(20.0, $hw)
+    $HelperHitPad.Height = [math]::Max(18.0, $hh)
+    $HelperHitPad.Visibility = 'Visible'
+  } else {
+    $HelperHitPad.Visibility = 'Collapsed'
+  }
+
+  # Hug the minimal horizon line cleanly under the active character(s) instead of stretching across empty space
+  $lineL = if ($HelperHitPad.Visibility -eq 'Visible') { [math]::Max(6.0, [System.Windows.Controls.Canvas]::GetLeft($HelperHitPad) - 4.0) } else { [math]::Max(6.0, [System.Windows.Controls.Canvas]::GetLeft($MainHitPad) - 8.0) }
+  $lineR = [math]::Min(350.0, [System.Windows.Controls.Canvas]::GetLeft($MainHitPad) + $MainHitPad.Width + 8.0)
+  $HorizonLineEl.X1 = $lineL
+  $HorizonLineEl.X2 = [math]::Max($lineL + 36.0, $lineR)
+
+  # Keep StatusPill neatly anchored near the active character's left edge
+  $pillLeft = [math]::Min([math]::Max(8.0, $lineL), 188.0)
+  [System.Windows.Controls.Canvas]::SetLeft($StatusPillEl, $pillLeft)
 }
 
 # =====================================================================
