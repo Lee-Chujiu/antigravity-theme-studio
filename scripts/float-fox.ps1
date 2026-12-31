@@ -15,6 +15,7 @@ $CliPath = Join-Path $ScriptDir 'studio-cli.mjs'
 $WorkerPath = Join-Path $ScriptDir 'clawd-worker.mjs'
 $PrefsFile = Join-Path $RuntimeDir 'prefs.json'
 $ModelStateFile = Join-Path $RuntimeDir 'model-state.json'
+$LiveStatusFile = Join-Path $RuntimeDir 'live-status.json'
 $UsageCacheFile = Join-Path $RuntimeDir 'usage-cache.json'
 $PosFile = Join-Path $RuntimeDir 'float-pos.json'
 
@@ -205,6 +206,8 @@ $State = [hashtable]::Synchronized(@{
   ActUntil     = [DateTime]::MinValue
   DemoSquad    = 0
   LiveSquad    = 0
+  ActiveTasks  = 0
+  LastSeenStop = 0
   HideSquad    = $false
   ManualCocoa  = $false
   QuotaDeplete = $false
@@ -761,7 +764,8 @@ function Update-StatusPill {
   $actMap = @{ code='写代码中'; command='跑终端中'; read='读文件中'; web='查网页中'; reply='回复中'; done='完成了！'; spent='戴睡帽喝热可可' }
   if ($State.WorkRunning -or $State.Act -ne 'idle') {
     $lbl = if ($actMap.ContainsKey($State.Act)) { $actMap[$State.Act] } else { '工作中' }
-    if ($squadN -gt 0 -and $State.Act -ne 'spent') { $txt.Text = "$lbl · $squadN 只迷你分身$qStr" } else { $txt.Text = "$lbl$qStr" }
+    $taskStr = if ($State.WorkRunning -and $State.ActiveTasks -gt 1) { " · $($State.ActiveTasks) 个任务" } else { '' }
+    if ($squadN -gt 0 -and $State.Act -ne 'spent') { $txt.Text = "$lbl$taskStr · $squadN 只迷你分身$qStr" } else { $txt.Text = "$lbl$taskStr$qStr" }
     $pill.Visibility = 'Visible'; $pill.Opacity = 0.94
   } elseif ($State.DemoSquad -gt 0) {
     $txt.Text = "$($State.DemoSquad) 只迷你 Clawd 演练中$qStr"; $pill.Visibility = 'Visible'; $pill.Opacity = 0.92
@@ -1344,13 +1348,13 @@ $ctx.Items.Add((& $addMI '演练 / 收起迷你 Clawd 小队' {
   if ($anyVisible) {
     $State.DemoSquad = 0; $State.HideSquad = $true
     if (-not $State.WorkRunning -and -not $State.ManualCocoa) {
-      $State.Act = 'done'; $State.ActUntil = (Get-Date).AddMilliseconds(1450)
+      $State.Act = 'done'; $State.ActUntil = (Get-Date).AddMilliseconds(1750)
     } else {
       $State.ActUntil = [DateTime]::MinValue; $State.Act = Resolve-RestingAct
     }
     (Find-El $StudioWin 'BtnSquad').Content = '小队'
     Sync-WorkerState -DismissGraceful
-    Show-Toast '迷你 Clawd 挥手收队啦！' 2
+    Show-Toast '小分身叠罗汉跳回大 Clawd 身后收队啦！' 2
   } else {
     $State.HideSquad = $false; $State.DemoSquad = 2
     $State.Act = 'code'; $State.ActUntil = (Get-Date).AddSeconds(12)
@@ -1514,7 +1518,7 @@ $DemoWorkList = @(@('code','写代码'),@('command','跑终端命令'),@('read',
     $State.HideSquad = $true
     if (-not $State.WorkRunning -and -not $State.ManualCocoa) {
       $State.Act = 'done'
-      $State.ActUntil = (Get-Date).AddMilliseconds(1450)
+      $State.ActUntil = (Get-Date).AddMilliseconds(1750)
     } else {
       $State.ActUntil = [DateTime]::MinValue
       $State.Act = Resolve-RestingAct
@@ -1522,7 +1526,7 @@ $DemoWorkList = @(@('code','写代码'),@('command','跑终端命令'),@('read',
     (Find-El $StudioWin 'BtnSquad').Content = '小队'
     Sync-WorkerState -DismissGraceful
     Update-StatusPill
-    Show-Toast '迷你 Clawd 挥手收队啦！' 2
+    Show-Toast '小分身叠罗汉跳回大 Clawd 身后收队啦！' 2
   } else {
     $State.HideSquad = $false
     $State.DemoSquad = 2
@@ -1583,10 +1587,14 @@ function Poll-RuntimeFiles {
     if ($prefs.activeElement) { $State.ActiveElem = [string]$prefs.activeElement }
   }
   $ms = Read-JsonFile $ModelStateFile $null
+  $ls = Read-JsonFile $LiveStatusFile $null
+  $lsFresh = ($ls -and $ls.available -and $ls.updatedAt -and (($nowMs - [long]$ls.updatedAt) -lt 10000))
+  $wasRunning = $State.WorkRunning
+  $nextRunning = $false
+  $nextActiveTasks = 0
+  $explicitStop = $false
+
   if ($ms) {
-    $fresh = ($ms.updatedAt -and (($nowMs - [long]$ms.updatedAt) -lt 18000))
-    $wasRunning = $State.WorkRunning
-    $State.WorkRunning = ($fresh -and $ms.workState -eq 'running')
     $rawPhase = [string]($ms.workPhase)
     $State.WorkPhase = switch ($rawPhase) {
       'command' { 'command' }; 'read' { 'read' }; 'peek' { 'read' }; 'web' { 'web' }; 'reply' { 'reply' }; default { 'code' }
@@ -1594,7 +1602,7 @@ function Poll-RuntimeFiles {
     $subs = 0
     if ($ms.subagents) {
       foreach ($p in $ms.subagents.PSObject.Properties) {
-        if ($p.Value -and $p.Value.updatedAt -and (($nowMs - [long]$p.Value.updatedAt) -lt 25000)) { $subs++ }
+        if ($p.Value -and $p.Value.updatedAt -and (($nowMs - [long]$p.Value.updatedAt) -lt 90000)) { $subs++ }
       }
     }
     if ($subs -eq 0 -and $State.HideSquad) { $State.HideSquad = $false }
@@ -1606,15 +1614,52 @@ function Poll-RuntimeFiles {
       $State.LastPlaneAt = [long]$ms.lastPaperPlaneAt
       if (-not $first -and (($nowMs - $State.LastPlaneAt) -lt 15000)) { $sendPlane = $true }
     }
-    if ($State.WorkRunning) {
-      if ($State.Act -ne $State.WorkPhase) { $State.Act = $State.WorkPhase; $State.ActUntil = [DateTime]::MinValue; $dirty = $true }
-    } elseif ($wasRunning) {
+    if ($ms.lastExplicitStopAt -and ([long]$ms.lastExplicitStopAt -gt $State.LastSeenStop)) {
+      $firstStop = ($State.LastSeenStop -eq 0)
+      $State.LastSeenStop = [long]$ms.lastExplicitStopAt
+      if (-not $firstStop -and (($nowMs - $State.LastSeenStop) -lt 15000)) { $explicitStop = $true }
+    } elseif ($ms.event -eq 'Stop' -and $ms.updatedAt -and (($nowMs - [long]$ms.updatedAt) -lt 5000)) {
+      $explicitStop = $true
+    }
+  }
+
+  $hookJustStarted = ($ms -and $ms.workState -eq 'running' -and $ms.updatedAt -and (($nowMs - [long]$ms.updatedAt) -lt 3000))
+  if ($lsFresh) {
+    # Authoritative live truth from Antigravity ConversationService (never times out mid-thinking!)
+    $nextRunning = ([bool]$ls.running -or $hookJustStarted)
+    $nextActiveTasks = if ($ls.running) { [int]$ls.activeCount } elseif ($hookJustStarted) { 1 } else { 0 }
+  } elseif ($ms) {
+    # Fallback when sidecar live-status is absent: per-conversation activeSessions with 10-min safety TTL
+    $sessCount = 0
+    if ($ms.activeSessions) {
+      foreach ($p in $ms.activeSessions.PSObject.Properties) {
+        if ($p.Value -and $p.Value.updatedAt -and (($nowMs - [long]$p.Value.updatedAt) -lt 600000)) { $sessCount++ }
+      }
+    } elseif ($ms.workState -eq 'running' -and $ms.updatedAt -and (($nowMs - [long]$ms.updatedAt) -lt 180000)) {
+      $sessCount = 1
+    }
+    $nextRunning = ($sessCount -gt 0)
+    $nextActiveTasks = $sessCount
+  }
+
+  $State.WorkRunning = $nextRunning
+  $State.ActiveTasks = $nextActiveTasks
+
+  if ($State.WorkRunning) {
+    if ($State.Act -ne $State.WorkPhase) { $State.Act = $State.WorkPhase; $State.ActUntil = [DateTime]::MinValue; $dirty = $true }
+  } elseif ($wasRunning) {
+    if ($lsFresh -or $explicitStop) {
+      # Only celebrate "完成了！" when Antigravity genuinely finished (never on a stale timeout!)
       $State.Act = 'done'; $State.ActUntil = (Get-Date).AddSeconds(3); $dirty = $true
-      Refresh-TelemetryAsync $false $false
-    } elseif ($State.ActUntil -eq [DateTime]::MinValue) {
+    } else {
+      $State.ActUntil = [DateTime]::MinValue
       $rest = Resolve-RestingAct
       if ($State.Act -ne $rest) { $State.Act = $rest; $dirty = $true }
     }
+    Refresh-TelemetryAsync $false $false
+  } elseif ($State.ActUntil -eq [DateTime]::MinValue) {
+    $rest = Resolve-RestingAct
+    if ($State.Act -ne $rest) { $State.Act = $rest; $dirty = $true }
   }
   if ($State.ActUntil -gt [DateTime]::MinValue -and (Get-Date) -ge $State.ActUntil) {
     $State.ActUntil = [DateTime]::MinValue

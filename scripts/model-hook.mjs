@@ -45,10 +45,20 @@ try {
   const toolName = String(payload.toolCall?.name || '').toLowerCase()
     .replace(/^(?:client:|mcp:[^:]+:|default_api:|cortex_step_type_)+/, '');
 
-  // Prune stale subagents (> 25s without activity)
+  // Prune stale subagents (> 90s without activity; explicit Stop removes them in 0ms)
   const subagents = {};
   for (const [sid, info] of Object.entries(prev.subagents || {})) {
-    if (info && info.updatedAt && (now - info.updatedAt) < 25000) subagents[sid] = info;
+    if (info && info.updatedAt && (now - info.updatedAt) < 90000) subagents[sid] = info;
+  }
+
+  // Per-conversation active session tracker (prevents one conversation finishing or opening
+  // from falsely marking other still-running conversations as "done", and survives long thinking turns!)
+  const SESSION_TTL_MS = 10 * 60 * 1000;
+  const activeSessions = {};
+  for (const [cid, info] of Object.entries(prev.activeSessions || {})) {
+    if (info && info.updatedAt && (now - info.updatedAt) < SESSION_TTL_MS) {
+      activeSessions[cid] = info;
+    }
   }
 
   // Child subagent event -> spawn/update/remove Mini Desk Fox without hijacking main model theme!
@@ -59,8 +69,11 @@ try {
     } else {
       delete subagents.pending;
       subagents[key] = { id: key, tool: toolName || 'thinking', updatedAt: now };
+      if (rootId && activeSessions[rootId]) {
+        activeSessions[rootId].updatedAt = now;
+      }
     }
-    writeAtomic(MODEL_STATE_FILE, JSON.stringify({ ...prev, subagents, updatedAt: now }, null, 2) + '\n');
+    writeAtomic(MODEL_STATE_FILE, JSON.stringify({ ...prev, activeSessions, subagents, updatedAt: now }, null, 2) + '\n');
     process.exit(0);
   }
 
@@ -68,10 +81,6 @@ try {
   const resolvedElement = (event === 'SessionStart' || event === 'PreInvocation')
     ? (resolveElementFromModel(modelName) || prev.elementKey || 'atelier')
     : (prev.elementKey || 'atelier');
-
-  let workState = prev.workState || 'idle';
-  if (event === 'PreInvocation' || event === 'PreToolUse' || event === 'PostToolUse') workState = 'running';
-  else if (event === 'Stop' || event === 'SessionStart') workState = 'idle';
 
   // Map tool to authentic busy-clawd acts: command | code | read | web | reply
   let workPhase = prev.workPhase || 'code';
@@ -81,7 +90,35 @@ try {
     else if (/read|view|grep|find|list|doc|inspect/.test(toolName)) workPhase = 'read';
     else if (/edit|write|replace|create|patch|save/.test(toolName)) workPhase = 'code';
     else workPhase = 'reply';
+  } else if (event === 'PreInvocation') {
+    workPhase = 'code';
   }
+
+  const sessionKey = convId || 'default';
+  let lastExplicitStopAt = prev.lastExplicitStopAt || 0;
+  if (event === 'PreInvocation' || event === 'PreToolUse' || event === 'PostToolUse') {
+    const existing = activeSessions[sessionKey];
+    activeSessions[sessionKey] = {
+      workPhase,
+      tool: toolName || existing?.tool || null,
+      startedAt: existing?.startedAt || now,
+      updatedAt: now
+    };
+  } else if (event === 'Stop') {
+    delete activeSessions[sessionKey];
+    if (!convId) delete activeSessions.default;
+    delete subagents.pending;
+    if (Object.keys(activeSessions).length === 0) {
+      lastExplicitStopAt = now;
+    }
+  }
+  // Note: SessionStart (opening a new empty chat) must NOT clear other running conversations!
+
+  const activeList = Object.values(activeSessions).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const activeCount = activeList.length;
+  const workState = activeCount > 0 ? 'running' : 'idle';
+  const effectivePhase = activeList[0]?.workPhase || workPhase;
+
   let lastPaperPlaneAt = prev.lastPaperPlaneAt || 0;
   if (event === 'PreToolUse' && /send_message|invoke_subagent|swarm/.test(toolName)) {
     lastPaperPlaneAt = now;
@@ -89,17 +126,17 @@ try {
       subagents.pending = { id: 'pending', tool: 'spawn', updatedAt: now };
     }
   }
-  if (event === 'Stop') {
-    delete subagents.pending;
-  }
 
   const next = {
     conversationId: convId || prev.conversationId || '',
     modelName: modelName && modelName !== 'auto' ? modelName : (prev.modelName || ''),
     elementKey: resolvedElement,
     workState,
-    workPhase,
-    tool: toolName || null,
+    workPhase: effectivePhase,
+    activeCount,
+    activeSessions,
+    lastExplicitStopAt,
+    tool: toolName || activeList[0]?.tool || null,
     subagents,
     lastPaperPlaneAt,
     event,

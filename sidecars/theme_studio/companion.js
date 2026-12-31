@@ -122,6 +122,7 @@
   let liveSubagentCount = 0;
   let hideLiveSquad = false;
   let lastSeenPlaneAt = 0;
+  let lastSeenStopAt = 0;
   let clawdMailSeq = 0;
   let clawdBorn = 0;
   let clawdHelpers = [];
@@ -154,6 +155,7 @@
   let clawdLive = BC
     ? BC.begin({ ...clawdDoing }, resolveClawdEveryone('none'), 0, CLAWD_ROOM, {}, Date.now(), {})
     : null;
+  const squadFarewell = window.SquadFarewell ? window.SquadFarewell.createSquadFarewell() : null;
 
   function mapStateToClawdAct(st) {
     if (st === 'coding' || st === 'code') return 'code';
@@ -187,7 +189,7 @@
     BC.hear(clawdLive, { ...clawdDoing });
   }
 
-  function drawClawdParts(isStill = false) {
+  function drawEngineParts(isStill = false) {
     if (!BC || !clawdLive) return [];
     BC.paint.isCoarse = false;
     BC.paint.isCoarsest = false;
@@ -207,6 +209,14 @@
       isStill ? BC.stillOf(clawdLive) : BC.betweenOf(clawdLive)
     );
     return BC.fitting(parts);
+  }
+
+  function drawClawdParts(isStill = false) {
+    const base = drawEngineParts(isStill);
+    if (!isStill && squadFarewell && squadFarewell.isActive(clawdLive?.now || Date.now())) {
+      return squadFarewell.compose(base, clawdLive?.now || Date.now());
+    }
+    return base;
   }
 
   function renderClawdCanvas(isStill = false) {
@@ -258,13 +268,6 @@
       if (document.hidden) return;
       const isStill = Boolean(reducedMotion?.matches);
       clawdLive.now = Date.now();
-      if (!isStill) {
-        for (const h of clawdLive.helpers) {
-          if (h._fastDismiss && h.leaving !== undefined && h.leaving < 13) {
-            h.leaving += 0.16;
-          }
-        }
-      }
       clawdFrameTick = (clawdFrameTick + 1) % BC.FRAMES_PER_TICK;
       if (clawdFrameTick === 0) BC.tick(clawdLive, !isStill, CLAWD_ROOM);
       BC.deliver(clawdLive, CLAWD_ROOM, isStill);
@@ -807,20 +810,16 @@
   function renderSquad(dismissGraceful = false) {
     const visibleLive = hideLiveSquad ? 0 : liveSubagentCount;
     const count = Math.min(CLAWD_ROOM, Math.max(visibleLive, demoSquadCount));
+    if (count > 0 && squadFarewell) squadFarewell.cancel();
     if (dismissGraceful && count === 0) {
+      if (squadFarewell && clawdLive && clawdLive.helpers.length > 0 && !reducedMotion?.matches) {
+        clawdLive.now = Date.now();
+        squadFarewell.start(drawEngineParts(false), clawdLive.now);
+      }
       clawdHelpers = [];
       clawdMail = [];
       syncClawdDoing();
-      if (clawdLive && clawdLive.helpers.length > 0) {
-        // Stagger outermost mini Clawds first: happy ^ ^ hop + golden sparkles + smooth glide below horizon
-        const ordered = [...clawdLive.helpers].sort((a, b) => (b.place ?? 0) - (a.place ?? 0));
-        ordered.forEach((h, idx) => {
-          delete h.cut;
-          delete h.reads;
-          h._fastDismiss = true;
-          h.leaving = Math.max(h.leaving ?? 0, idx === 0 ? 2.4 : Math.max(0, 2.4 - idx * 2.4));
-        });
-      }
+      if (clawdLive) { clawdLive.helpers = []; clawdLive.mail = []; }
       return;
     }
     if (count > clawdHelpers.length) {
@@ -909,13 +908,13 @@
         hideLiveSquad = true;
         renderSquad(true);
         if (!agentRunning && !focusRunning && !manualCocoa) {
-          setMascotAnim('wave', 1400);
+          setMascotAnim('wave', 1700);
         } else {
           setMascotAnim(restingAnim());
         }
         FX.sound('pop');
         $('btn-fox-squad').textContent = '小队';
-        say('迷你 Clawd 们挥手收工啦！', 2000);
+        say('小分身叠罗汉跳回大 Clawd 身后收队啦！', 2200);
       } else {
         manualCocoa = false;
         hideLiveSquad = false;
@@ -1015,13 +1014,21 @@
           }
         }
       } else if (wasRunning) {
-        // Agent just finished a turn -> jump up & celebrate + refresh step/token ledger!
+        // Only celebrate real task completion (authoritative ConversationService or explicit Stop hook!)
+        const isExplicitStop = Boolean(st.lastExplicitStopAt && st.lastExplicitStopAt > lastSeenStopAt);
+        if (st.lastExplicitStopAt) lastSeenStopAt = st.lastExplicitStopAt;
         agentWorkPhase = 'coding';
         clearSpin();
-        setMascotAnim('wave', 1375);
-        FX.sound('success');
-        say('这段活干完啦，来看看结果！', 2800);
+        if (st.authoritative || isExplicitStop) {
+          setMascotAnim('wave', 1375);
+          FX.sound('success');
+          say('这段活干完啦，来看看结果！', 2800);
+        } else {
+          setMascotAnim(restingAnim());
+        }
         loadActivity();
+      } else if (st.lastExplicitStopAt && st.lastExplicitStopAt > lastSeenStopAt) {
+        lastSeenStopAt = st.lastExplicitStopAt;
       }
     } catch {
       agentPollFailCount++;

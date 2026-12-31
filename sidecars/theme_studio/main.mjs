@@ -39,6 +39,7 @@ const PREFS_FILE = join(RUNTIME_DIR, 'prefs.json');
 const MASCOT_FILE = join(RUNTIME_DIR, 'mascot.json');
 const SECRETS_FILE = join(RUNTIME_DIR, 'secrets.json');
 const MODEL_STATE_FILE = join(RUNTIME_DIR, 'model-state.json');
+const LIVE_STATUS_FILE = join(RUNTIME_DIR, 'live-status.json');
 const USAGE_CACHE_FILE = join(RUNTIME_DIR, 'usage-cache.json');
 
 mkdirSync(THEMES_DIR, { recursive: true });
@@ -1610,74 +1611,118 @@ function handleElementsApply(data) {
   }
 }
 
-async function readAgentStatus(conversationId) {
-  const hook = readModelHookState();
-  const hookFresh = hook.updatedAt && (Date.now() - hook.updatedAt) < 15000;
-  const hookRunning = Boolean(hookFresh && hook.workState === 'running');
-  const prefs = readPrefs();
-  const activeSubs = Object.values(hook.subagents || {}).filter(s => s && s.updatedAt && (Date.now() - s.updatedAt) < 60000);
-  const modelMeta = {
-    modelName: hook.modelName || '',
-    elementKey: hook.elementKey || '',
-    activeElement: prefs.lastAutoElement || prefs.activeElement || hook.elementKey || 'atelier',
-    autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
-    foxCostume: prefs.foxCostume || 'none',
-    hookTool: hookFresh ? (hook.tool || '') : '',
-    workPhase: hookFresh ? (hook.workPhase || 'coding') : 'coding',
-    subagentCount: activeSubs.length,
-    subagents: activeSubs.slice(0, 3),
-    lastPaperPlaneAt: hook.lastPaperPlaneAt || 0
-  };
+let lastLiveStatusSig = '';
+let lastLiveStatusWriteAt = 0;
+
+async function queryConversationServiceLive() {
   const addr = process.env.ANTIGRAVITY_LS_ADDRESS;
   const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
-  if (!addr || addr === 'localhost:1') {
-    return { available: Boolean(hook.updatedAt), running: hookRunning, runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE', activeCount: hookRunning ? 1 : 0, title: '', ...modelMeta };
-  }
+  if (!addr || addr === 'localhost:1') return { available: false };
   const headers = {
     'Content-Type': 'application/json',
     'Connect-Protocol-Version': '1',
     ...(csrf ? { 'x-antigravity-csrf-token': csrf } : {})
   };
   try {
-    if (conversationId && typeof conversationId === 'string') {
-      const res = await fetch(`http://${addr}/product.v1.ConversationService/GetConversation`, {
-        method: 'POST', headers, body: JSON.stringify({ conversationId }),
-        signal: AbortSignal.timeout(1200)
-      });
-      if (res.ok) {
-        const conv = await res.json();
-        const runState = conv?.state?.runState || 'RUN_STATE_IDLE';
-        const running = runState === 'RUN_STATE_RUNNING' || hookRunning;
-        return {
-          available: true,
-          running,
-          runState: running ? 'RUN_STATE_RUNNING' : runState,
-          activeCount: running ? 1 : 0,
-          title: conv?.annotations?.title || conv?.state?.summary || '',
-          ...modelMeta
-        };
-      }
-    }
     const res = await fetch(`http://${addr}/product.v1.ConversationService/ListConversations`, {
-      method: 'POST', headers, body: JSON.stringify({ pageSize: 6, includeArchived: false }),
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ pageSize: 30, includeArchived: false }),
       signal: AbortSignal.timeout(1200)
     });
-    if (!res.ok) return { available: Boolean(hook.updatedAt), running: hookRunning, runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE', activeCount: hookRunning ? 1 : 0, title: '', ...modelMeta };
+    if (!res.ok) return { available: false };
     const data = await res.json();
     const list = Array.isArray(data?.conversations) ? data.conversations : [];
-    const active = list.filter(c => c?.state?.runState === 'RUN_STATE_RUNNING');
-    const running = active.length > 0 || hookRunning;
+    const active = list.filter(c => {
+      const rs = c?.state?.runState;
+      return rs === 'RUN_STATE_RUNNING' || rs === 'RUN_STATE_CANCELLING';
+    });
+    const now = Date.now();
+    const payload = {
+      available: true,
+      running: active.length > 0,
+      activeCount: active.length,
+      activeIds: active.map(c => c.id).slice(0, 12),
+      title: active[0]?.annotations?.title || active[0]?.state?.summary || '',
+      updatedAt: now
+    };
+    const sig = `${payload.running}|${payload.activeCount}|${payload.activeIds.join(',')}`;
+    if (sig !== lastLiveStatusSig || (now - lastLiveStatusWriteAt) >= 5000) {
+      lastLiveStatusSig = sig;
+      lastLiveStatusWriteAt = now;
+      try { writeAtomic(LIVE_STATUS_FILE, JSON.stringify(payload, null, 2) + '\n'); } catch {}
+    }
+    return payload;
+  } catch {
+    return { available: false };
+  }
+}
+
+async function readAgentStatus(conversationId) {
+  const now = Date.now();
+  const hook = readModelHookState();
+  const prefs = readPrefs();
+
+  // Compute hook-derived active sessions (10-min safety TTL so long thinking turns never falsely time out!)
+  const SESSION_TTL_MS = 10 * 60 * 1000;
+  const activeHookSessions = Object.values(hook.activeSessions || {}).filter(
+    s => s && s.updatedAt && (now - s.updatedAt) < SESSION_TTL_MS
+  );
+  const hookActiveCount = activeHookSessions.length > 0
+    ? activeHookSessions.length
+    : ((hook.workState === 'running' && hook.updatedAt && (now - hook.updatedAt) < 180000) ? 1 : 0);
+  const hookRunning = hookActiveCount > 0;
+  const hookJustStarted = Boolean(hook.workState === 'running' && hook.updatedAt && (now - hook.updatedAt) < 3000);
+  const hookPhaseFresh = Boolean(hook.updatedAt && (now - hook.updatedAt) < SESSION_TTL_MS);
+
+  const activeSubs = Object.values(hook.subagents || {}).filter(s => s && s.updatedAt && (now - s.updatedAt) < 90000);
+  const modelMeta = {
+    modelName: hook.modelName || '',
+    elementKey: hook.elementKey || '',
+    activeElement: prefs.lastAutoElement || prefs.activeElement || hook.elementKey || 'atelier',
+    autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
+    foxCostume: prefs.foxCostume || 'none',
+    hookTool: hookPhaseFresh ? (hook.tool || '') : '',
+    workPhase: hookPhaseFresh ? (hook.workPhase || 'code') : 'code',
+    subagentCount: activeSubs.length,
+    subagents: activeSubs.slice(0, 3),
+    lastPaperPlaneAt: hook.lastPaperPlaneAt || 0,
+    lastExplicitStopAt: hook.lastExplicitStopAt || 0
+  };
+
+  // Authoritative ground truth from Antigravity's official ConversationService across ALL conversations!
+  const ls = await queryConversationServiceLive();
+  if (ls.available) {
+    const running = ls.running || hookJustStarted;
+    const activeCount = ls.running ? ls.activeCount : (hookJustStarted ? 1 : 0);
     return {
       available: true,
+      authoritative: true,
       running,
       runState: running ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE',
-      activeCount: Math.max(active.length, hookRunning ? 1 : 0),
-      title: active[0]?.annotations?.title || active[0]?.state?.summary || '',
+      activeCount,
+      title: ls.title || '',
       ...modelMeta
     };
-  } catch {
-    return { available: Boolean(hook.updatedAt), running: hookRunning, runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE', activeCount: hookRunning ? 1 : 0, title: '', ...modelMeta };
   }
+
+  return {
+    available: Boolean(hook.updatedAt),
+    authoritative: false,
+    running: hookRunning,
+    runState: hookRunning ? 'RUN_STATE_RUNNING' : 'RUN_STATE_IDLE',
+    activeCount: hookActiveCount,
+    title: '',
+    ...modelMeta
+  };
+}
+
+// Background mirror of official ConversationService running state into .runtime/live-status.json
+// so Windows Floating Clawd stays 100% synced even when the side panel is closed!
+if (process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_LS_ADDRESS !== 'localhost:1') {
+  queryConversationServiceLive().catch(() => {});
+  const liveSyncTimer = setInterval(() => { queryConversationServiceLive().catch(() => {}); }, 2500);
+  if (typeof liveSyncTimer.unref === 'function') liveSyncTimer.unref();
 }
 
 function launchFloatingFox(createShortcut = false) {
@@ -1704,6 +1749,7 @@ const app = new SidecarApp();
 app.page('/', staticFile('./index.html'));
 app.api('/styles.css', staticFile('./styles.css'), 'GET');
 app.api('/clawd-bundle.js', staticFile('./clawd-bundle.js'), 'GET');
+app.api('/squad-farewell.js', staticFile('./squad-farewell.js'), 'GET');
 app.api('/fx.js', staticFile('./fx.js'), 'GET');
 app.api('/companion.js', staticFile('./companion.js'), 'GET');
 app.api('/app.js', staticFile('./app.js'), 'GET');

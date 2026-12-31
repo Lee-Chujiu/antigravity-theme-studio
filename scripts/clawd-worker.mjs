@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline';
 import * as BC from '../sidecars/theme_studio/clawd-engine.mjs';
+import SquadFarewell from '../sidecars/theme_studio/squad-farewell.js';
 
 const LEGACY_CREW_MAP = {
   wizard: 'wizards',
@@ -29,8 +30,9 @@ const state = {
 let mailSeq = 0;
 let crewKey = 'none';
 let live = BC.begin({ ...state }, resolveEveryone(crewKey), 0, ROOM, {}, Date.now(), {});
+const farewell = SquadFarewell.createSquadFarewell();
 
-function drawCurrent() {
+function drawEngineParts() {
   BC.paint.isCoarse = false;
   BC.paint.isCoarsest = false;
   BC.greet(live, false);
@@ -47,6 +49,11 @@ function drawCurrent() {
     BC.betweenOf(live)
   );
   return BC.fitting(parts);
+}
+
+function drawCurrent() {
+  const base = drawEngineParts();
+  return farewell.isActive(live.now || Date.now()) ? farewell.compose(base, live.now || Date.now()) : base;
 }
 
 function applyCommand(msg) {
@@ -73,6 +80,7 @@ function applyCommand(msg) {
   }
   if (Number.isInteger(msg.helperCount)) {
     const n = Math.max(0, Math.min(ROOM, msg.helperCount));
+    if (n > 0) farewell.cancel();
     if (n !== state.helpers.length) {
       if (n > state.helpers.length) {
         const next = [...state.helpers];
@@ -92,6 +100,10 @@ function applyCommand(msg) {
   }
   let gracefulDismiss = false;
   if (msg.dismiss || msg.dismissNow) {
+    if (live.helpers.length > 0) {
+      live.now = Date.now();
+      farewell.start(drawEngineParts(), live.now);
+    }
     state.helpers = [];
     state.mail = [];
     gracefulDismiss = true;
@@ -100,15 +112,10 @@ function applyCommand(msg) {
   if (changed) {
     live.now = Date.now();
     BC.hear(live, { ...state });
-    if (gracefulDismiss && live.helpers.length > 0) {
-      // Stagger outermost mini Clawds first: instant happy ^ ^ hop + golden sparkles + smooth sink below horizon!
-      const ordered = [...live.helpers].sort((a, b) => (b.place ?? 0) - (a.place ?? 0));
-      ordered.forEach((h, idx) => {
-        delete h.cut;
-        delete h.reads;
-        h._fastDismiss = true;
-        h.leaving = Math.max(h.leaving ?? 0, idx === 0 ? 2.4 : Math.max(0, 2.4 - idx * 2.4));
-      });
+    if (gracefulDismiss) {
+      // Clear engine helpers immediately so our stack-jump farewell compositor renders them with zero ghosts
+      live.helpers = [];
+      live.mail = [];
     }
   }
   if (msg.click && Number.isFinite(msg.click.x) && Number.isFinite(msg.click.y)) {
@@ -167,12 +174,6 @@ let lastKey = '';
 const STEP_MS = 50; // smooth 20fps streaming, tiny CPU
 setInterval(() => {
   live.now = Date.now();
-  // Crisp ~1.35s tempo for explicit squad farewell (happy hop + sparkles + smooth glide beneath horizon)
-  for (const h of live.helpers) {
-    if (h._fastDismiss && h.leaving !== undefined && h.leaving < 13) {
-      h.leaving += 0.30;
-    }
-  }
   frameIdx = (frameIdx + 1) % 2;
   if (frameIdx === 0) BC.tick(live, true, ROOM);
   BC.deliver(live, ROOM, false);
