@@ -258,6 +258,13 @@
       if (document.hidden) return;
       const isStill = Boolean(reducedMotion?.matches);
       clawdLive.now = Date.now();
+      if (!isStill) {
+        for (const h of clawdLive.helpers) {
+          if (h._fastDismiss && h.leaving !== undefined && h.leaving < 13) {
+            h.leaving += 0.16;
+          }
+        }
+      }
       clawdFrameTick = (clawdFrameTick + 1) % BC.FRAMES_PER_TICK;
       if (clawdFrameTick === 0) BC.tick(clawdLive, !isStill, CLAWD_ROOM);
       BC.deliver(clawdLive, CLAWD_ROOM, isStill);
@@ -797,15 +804,23 @@
     });
   }
 
-  function renderSquad(dismissNow = false) {
+  function renderSquad(dismissGraceful = false) {
     const visibleLive = hideLiveSquad ? 0 : liveSubagentCount;
     const count = Math.min(CLAWD_ROOM, Math.max(visibleLive, demoSquadCount));
-    if (dismissNow && count === 0) {
+    if (dismissGraceful && count === 0) {
       clawdHelpers = [];
       clawdMail = [];
-      if (clawdLive) { clawdLive.helpers = []; clawdLive.mail = []; }
       syncClawdDoing();
-      if (clawdLive) { clawdLive.helpers = []; clawdLive.mail = []; }
+      if (clawdLive && clawdLive.helpers.length > 0) {
+        // Stagger outermost mini Clawds first: happy ^ ^ hop + golden sparkles + smooth glide below horizon
+        const ordered = [...clawdLive.helpers].sort((a, b) => (b.place ?? 0) - (a.place ?? 0));
+        ordered.forEach((h, idx) => {
+          delete h.cut;
+          delete h.reads;
+          h._fastDismiss = true;
+          h.leaving = Math.max(h.leaving ?? 0, idx === 0 ? 2.4 : Math.max(0, 2.4 - idx * 2.4));
+        });
+      }
       return;
     }
     if (count > clawdHelpers.length) {
@@ -893,9 +908,14 @@
         demoSquadCount = 0;
         hideLiveSquad = true;
         renderSquad(true);
-        setMascotAnim(restingAnim());
+        if (!agentRunning && !focusRunning && !manualCocoa) {
+          setMascotAnim('wave', 1400);
+        } else {
+          setMascotAnim(restingAnim());
+        }
+        FX.sound('pop');
         $('btn-fox-squad').textContent = '小队';
-        say('迷你 Clawd 们全部收工啦。', 1800);
+        say('迷你 Clawd 们挥手收工啦！', 2000);
       } else {
         manualCocoa = false;
         hideLiveSquad = false;

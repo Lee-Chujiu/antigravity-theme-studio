@@ -90,19 +90,25 @@ function applyCommand(msg) {
     state.mail = [...state.mail.slice(-4), { id: mailSeq, way: 'out', ...(target !== undefined ? { to: target } : {}) }];
     changed = true;
   }
-  if (msg.dismissNow) {
+  let gracefulDismiss = false;
+  if (msg.dismiss || msg.dismissNow) {
     state.helpers = [];
-    live.helpers = [];
-    live.mail = [];
     state.mail = [];
+    gracefulDismiss = true;
     changed = true;
   }
   if (changed) {
     live.now = Date.now();
     BC.hear(live, { ...state });
-    if (msg.dismissNow) {
-      live.helpers = [];
-      live.mail = [];
+    if (gracefulDismiss && live.helpers.length > 0) {
+      // Stagger outermost mini Clawds first: instant happy ^ ^ hop + golden sparkles + smooth sink below horizon!
+      const ordered = [...live.helpers].sort((a, b) => (b.place ?? 0) - (a.place ?? 0));
+      ordered.forEach((h, idx) => {
+        delete h.cut;
+        delete h.reads;
+        h._fastDismiss = true;
+        h.leaving = Math.max(h.leaving ?? 0, idx === 0 ? 2.4 : Math.max(0, 2.4 - idx * 2.4));
+      });
     }
   }
   if (msg.click && Number.isFinite(msg.click.x) && Number.isFinite(msg.click.y)) {
@@ -161,6 +167,12 @@ let lastKey = '';
 const STEP_MS = 50; // smooth 20fps streaming, tiny CPU
 setInterval(() => {
   live.now = Date.now();
+  // Crisp ~1.35s tempo for explicit squad farewell (happy hop + sparkles + smooth glide beneath horizon)
+  for (const h of live.helpers) {
+    if (h._fastDismiss && h.leaving !== undefined && h.leaving < 13) {
+      h.leaving += 0.30;
+    }
+  }
   frameIdx = (frameIdx + 1) % 2;
   if (frameIdx === 0) BC.tick(live, true, ROOM);
   BC.deliver(live, ROOM, false);

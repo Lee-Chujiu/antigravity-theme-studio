@@ -542,15 +542,15 @@ function Render-ClawdParts {
     $col = [string]$part[4]
     $dc.DrawRectangle((Hex-Brush $col), $null, (New-Object System.Windows.Rect($x, $y, $w, $h)))
 
-    # Partition ground-zone pixels into Main Clawd zone (x >= 152) vs Mini Helper zone (x < 152)
-    # Ignore tiny airborne particles/planes above main sprite so stray particles never inflate hitbox
+    # Partition ground-zone pixels cleanly by geometry: Main Clawd zone (x >= 152) vs Mini Helper zone (x < 152)
+    # This lets departing helpers glide smoothly down into the horizon line without distorting MainHitPad!
     $x2 = $x + $w; $y2 = $y + $h
-    if ((-not $squadActive -and $y2 -ge 20) -or ($squadActive -and $x2 -ge 152)) {
+    if ($x2 -ge 152 -and $y2 -ge 20) {
       if ($x -lt $mMinX) { $mMinX = $x }
       if ($y -lt $mMinY) { $mMinY = $y }
       if ($x2 -gt $mMaxX) { $mMaxX = $x2 }
       if ($y2 -gt $mMaxY) { $mMaxY = $y2 }
-    } elseif ($squadActive -and $y2 -ge 42) {
+    } elseif ($x2 -lt 152 -and $y2 -ge 42) {
       if ($x -lt $hMinX) { $hMinX = $x }
       if ($y -lt $hMinY) { $hMinY = $y }
       if ($x2 -gt $hMaxX) { $hMaxX = $x2 }
@@ -576,8 +576,9 @@ function Render-ClawdParts {
     $MainHitPad.Height = [math]::Max(20.0, $mh)
   }
 
-  # Fit HelperHitPad strictly around visible Mini Clawds (Collapsed whenever no helpers are out!)
-  if ($squadActive -and $hMaxX -gt $hMinX -and $hMaxY -gt $hMinY) {
+  # Fit HelperHitPad strictly around active Mini Clawds (click-through immediately once dismissed, even while sinking!)
+  $hasHelperPixels = ($hMaxX -gt $hMinX -and $hMaxY -gt $hMinY)
+  if ($squadActive -and $hasHelperPixels) {
     $pad = 2.0
     $hl = [math]::Max(2.0, 6.0 + $hMinX - $pad)
     $ht = [math]::Max(2.0, 2.0 + $hMinY - $pad)
@@ -592,8 +593,9 @@ function Render-ClawdParts {
     $HelperHitPad.Visibility = 'Collapsed'
   }
 
-  # Hug the minimal horizon line cleanly under the active character(s) instead of stretching across empty space
-  $lineL = if ($HelperHitPad.Visibility -eq 'Visible') { [math]::Max(6.0, [System.Windows.Controls.Canvas]::GetLeft($HelperHitPad) - 4.0) } else { [math]::Max(6.0, [System.Windows.Controls.Canvas]::GetLeft($MainHitPad) - 8.0) }
+  # Hug the horizon line cleanly under ALL visible characters (including departing minis smoothly sinking below it!)
+  $mainLeft = [math]::Max(6.0, [System.Windows.Controls.Canvas]::GetLeft($MainHitPad) - 8.0)
+  $lineL = if ($hasHelperPixels) { [math]::Max(6.0, [math]::Min($mainLeft, 6.0 + $hMinX - 6.0)) } else { $mainLeft }
   $lineR = [math]::Min(350.0, [System.Windows.Controls.Canvas]::GetLeft($MainHitPad) + $MainHitPad.Width + 8.0)
   $HorizonLineEl.X1 = $lineL
   $HorizonLineEl.X2 = [math]::Max($lineL + 36.0, $lineR)
@@ -619,7 +621,7 @@ function Send-WorkerCmd {
 }
 
 function Sync-WorkerState {
-  param([switch]$SendPlane, [switch]$DismissNow)
+  param([switch]$SendPlane, [switch]$DismissGraceful)
   $act = $State.Act
   if ($State.ActUntil -gt [DateTime]::MinValue -and (Get-Date) -ge $State.ActUntil) {
     $State.ActUntil = [DateTime]::MinValue
@@ -634,7 +636,7 @@ function Sync-WorkerState {
     helperCount = $squadN
   }
   if ($SendPlane) { $msg['plane'] = $true }
-  if ($DismissNow) { $msg['dismissNow'] = $true }
+  if ($DismissGraceful) { $msg['dismiss'] = $true }
   Send-WorkerCmd $msg
 }
 
@@ -1340,11 +1342,15 @@ $ctx.Items.Add((& $addMI '演练 / 收起迷你 Clawd 小队' {
   $State.ManualCocoa = $false
   $anyVisible = ($State.DemoSquad -gt 0 -or ((-not $State.HideSquad) -and $State.LiveSquad -gt 0))
   if ($anyVisible) {
-    $State.DemoSquad = 0; $State.HideSquad = $true; $State.ActUntil = [DateTime]::MinValue
-    $State.Act = Resolve-RestingAct
+    $State.DemoSquad = 0; $State.HideSquad = $true
+    if (-not $State.WorkRunning -and -not $State.ManualCocoa) {
+      $State.Act = 'done'; $State.ActUntil = (Get-Date).AddMilliseconds(1450)
+    } else {
+      $State.ActUntil = [DateTime]::MinValue; $State.Act = Resolve-RestingAct
+    }
     (Find-El $StudioWin 'BtnSquad').Content = '小队'
-    Sync-WorkerState -DismissNow
-    Show-Toast '迷你 Clawd 已全部收队！' 2
+    Sync-WorkerState -DismissGraceful
+    Show-Toast '迷你 Clawd 挥手收队啦！' 2
   } else {
     $State.HideSquad = $false; $State.DemoSquad = 2
     $State.Act = 'code'; $State.ActUntil = (Get-Date).AddSeconds(12)
@@ -1506,12 +1512,17 @@ $DemoWorkList = @(@('code','写代码'),@('command','跑终端命令'),@('read',
   if ($anyVisible) {
     $State.DemoSquad = 0
     $State.HideSquad = $true
-    $State.ActUntil = [DateTime]::MinValue
-    $State.Act = Resolve-RestingAct
+    if (-not $State.WorkRunning -and -not $State.ManualCocoa) {
+      $State.Act = 'done'
+      $State.ActUntil = (Get-Date).AddMilliseconds(1450)
+    } else {
+      $State.ActUntil = [DateTime]::MinValue
+      $State.Act = Resolve-RestingAct
+    }
     (Find-El $StudioWin 'BtnSquad').Content = '小队'
-    Sync-WorkerState -DismissNow
+    Sync-WorkerState -DismissGraceful
     Update-StatusPill
-    Show-Toast '迷你 Clawd 已全部收队！' 2
+    Show-Toast '迷你 Clawd 挥手收队啦！' 2
   } else {
     $State.HideSquad = $false
     $State.DemoSquad = 2
@@ -1604,6 +1615,11 @@ function Poll-RuntimeFiles {
       $rest = Resolve-RestingAct
       if ($State.Act -ne $rest) { $State.Act = $rest; $dirty = $true }
     }
+  }
+  if ($State.ActUntil -gt [DateTime]::MinValue -and (Get-Date) -ge $State.ActUntil) {
+    $State.ActUntil = [DateTime]::MinValue
+    $rest = Resolve-RestingAct
+    if ($State.Act -ne $rest) { $State.Act = $rest; $dirty = $true }
   }
   $uc = Read-JsonFile $UsageCacheFile $null
   if ($uc -and $uc.groups) {
