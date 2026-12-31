@@ -1288,6 +1288,182 @@
       toast(ok ? '已复制仓库链接：github.com/Lee-Chujiu/antigravity-theme-studio' : '复制失败', !ok);
     };
   }
+
+  /* =====================================================================
+   *  FESTIVAL GREETING NOTE, THEME SWITCHER & CUSTOM BLESSING WRITER
+   * ===================================================================== */
+  let festState = { today: null, festivals: [], autoFestivalTheme: true };
+  let viewingFestId = '';
+  let festBlessingIdx = 0;
+
+  function activeViewingFestival() {
+    if (viewingFestId) {
+      const hit = (festState.festivals || []).find(f => f.id === viewingFestId);
+      if (hit) return hit;
+    }
+    return festState.today || (festState.festivals || [])[0] || null;
+  }
+
+  function renderFestivalUI() {
+    const card = $('festival-card');
+    if (!card) return;
+    const f = activeViewingFestival();
+    if (!f) { card.hidden = true; return; }
+
+    // Show automatically on a real festival day, or whenever user clicked 「节令笺」
+    if (festState.today && !card.dataset.userClosed) card.hidden = false;
+    const lines = Array.isArray(f.blessings) && f.blessings.length ? f.blessings : [`${f.name}快乐！`];
+    const line = lines[festBlessingIdx % lines.length];
+    if ($('fest-seal')) $('fest-seal').textContent = f.shortSeal || f.name.slice(0, 2);
+    if ($('fest-name')) $('fest-name').textContent = festState.today && f.id === festState.today.id ? `${f.name} · 今日` : f.name;
+    if ($('fest-date')) $('fest-date').textContent = f.dateLabel || '';
+    if ($('fest-blessing')) $('fest-blessing').textContent = line;
+    if ($('fest-write-label')) $('fest-write-label').textContent = `给「${f.name}」加一句专属祝福`;
+
+    const chips = $('festival-chips');
+    if (chips) {
+      chips.innerHTML = (festState.festivals || []).map(item => {
+        const isToday = festState.today && item.id === festState.today.id;
+        return `<button type="button" class="fest-chip${item.id === f.id ? ' active' : ''}" data-fid="${escapeHtml(item.id)}">${escapeHtml(item.name)}${isToday ? '·今' : ''}</button>`;
+      }).join('');
+      chips.querySelectorAll('[data-fid]').forEach(btn => {
+        btn.onclick = () => {
+          viewingFestId = btn.dataset.fid;
+          festBlessingIdx = 0;
+          FX.sound('select');
+          renderFestivalUI();
+        };
+      });
+    }
+  }
+
+  async function loadFestivalState() {
+    try {
+      const data = await api('/api/festival');
+      if (data?.ok) {
+        festState = data;
+        if (data.today) {
+          viewingFestId = data.today.id;
+          // Mix today's warm blessings into Clawd's speech quotes!
+          if (Array.isArray(data.today.blessings) && data.today.blessings.length) {
+            mascotCfg.quotes = [...data.today.blessings, ...(mascotCfg.quotes || DEFAULT_QUOTES)].slice(0, 14);
+            setTimeout(() => say(data.today.blessings[0], 4200), 900);
+          }
+        }
+        renderFestivalUI();
+      }
+    } catch {}
+  }
+
+  if ($('btn-fest-open')) {
+    $('btn-fest-open').onclick = () => {
+      const card = $('festival-card');
+      if (!card) return;
+      if (card.hidden) {
+        delete card.dataset.userClosed;
+        card.hidden = false;
+        if ($('festival-drawer')) $('festival-drawer').hidden = false;
+        renderFestivalUI();
+      } else {
+        card.dataset.userClosed = '1';
+        card.hidden = true;
+      }
+      FX.sound('select');
+    };
+  }
+  if ($('btn-fest-next')) {
+    $('btn-fest-next').onclick = () => {
+      festBlessingIdx += 1;
+      renderFestivalUI();
+      const f = activeViewingFestival();
+      const lines = f?.blessings || [];
+      if (lines.length) say(lines[festBlessingIdx % lines.length], 3400);
+      FX.sound('pop');
+    };
+  }
+  if ($('btn-fest-drawer')) {
+    $('btn-fest-drawer').onclick = () => {
+      const dr = $('festival-drawer');
+      if (dr) dr.hidden = !dr.hidden;
+      FX.sound('select');
+    };
+  }
+  if ($('btn-fest-write')) {
+    $('btn-fest-write').onclick = () => {
+      if ($('festival-drawer')) $('festival-drawer').hidden = false;
+      const wr = $('festival-writer');
+      if (wr) {
+        wr.hidden = !wr.hidden;
+        if (!wr.hidden) $('fest-blessing-input')?.focus();
+      }
+    };
+  }
+  if ($('btn-fest-add-anniv-toggle')) {
+    $('btn-fest-add-anniv-toggle').onclick = () => {
+      const box = $('fest-anniv-box');
+      if (box) box.hidden = !box.hidden;
+    };
+  }
+
+  async function applyCurrentFestival(preferOnline = false, btn = null) {
+    const f = activeViewingFestival();
+    if (!f) return;
+    if (btn) btn.disabled = true;
+    window.StudioEmit('busy', { label: preferOnline ? `拉取${f.name} 4K 壁纸` : `换上${f.name}主题` });
+    try {
+      const res = await api('/api/festival/apply', { id: f.id, preferOnline });
+      if (res?.state) window.StudioEmit('state-updated', res.state);
+      FX.sound('level');
+      setMascotAnim('wave', 1375);
+      addDust(3);
+      say(res.blessing || `${f.name}快乐！`, 3600);
+      toast(`已换上「${f.name}」节日主题配色、4K 壁纸与主窗口祝福落款`);
+    } catch (err) {
+      toast(err.message || '切换节日主题失败', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  if ($('btn-fest-apply')) $('btn-fest-apply').onclick = e => applyCurrentFestival(false, e.currentTarget);
+  if ($('btn-fest-online')) $('btn-fest-online').onclick = e => applyCurrentFestival(true, e.currentTarget);
+
+  if ($('btn-fest-save-blessing')) {
+    $('btn-fest-save-blessing').onclick = async () => {
+      const f = activeViewingFestival();
+      const input = $('fest-blessing-input');
+      const text = input?.value.trim();
+      if (!f || !text) { FX.shake(input); return; }
+      try {
+        const res = await api('/api/festival/blessing', { festivalId: f.id, text, action: 'add' });
+        festState = res;
+        festBlessingIdx = 0;
+        input.value = '';
+        renderFestivalUI();
+        say(text, 3400);
+        toast(`已为「${f.name}」添加你的专属祝福语`);
+      } catch (err) { toast(err.message, true); }
+    };
+  }
+  if ($('btn-anniv-save')) {
+    $('btn-anniv-save').onclick = async () => {
+      const name = $('anniv-name')?.value.trim();
+      const mmdd = $('anniv-date')?.value.trim();
+      const blessing = $('anniv-blessing')?.value.trim();
+      try {
+        const res = await api('/api/festival/blessing', { action: 'add-custom', name, mmdd, blessing });
+        festState = res;
+        viewingFestId = res.festivals?.[0]?.id || viewingFestId;
+        festBlessingIdx = 0;
+        if ($('anniv-name')) $('anniv-name').value = '';
+        if ($('anniv-date')) $('anniv-date').value = '';
+        if ($('anniv-blessing')) $('anniv-blessing').value = '';
+        if ($('fest-anniv-box')) $('fest-anniv-box').hidden = true;
+        renderFestivalUI();
+        toast(`已添加专属纪念日「${name}（${mmdd}）」`);
+      } catch (err) { toast(err.message, true); }
+    };
+  }
   $('web-shortcuts')?.querySelectorAll('[data-url]').forEach(btn => {
     btn.onclick = () => openWebSidePane(btn.dataset.url, btn.textContent.trim());
   });
@@ -2137,6 +2313,7 @@
     renderTokenUnitBtn();
     renderDust();
     renderSquad();
+    loadFestivalState();
     loadElements();
     loadUsage(false);
     loadActivity();

@@ -215,6 +215,9 @@ $State = [hashtable]::Synchronized(@{
   AutoSwitch   = $false
   AutoLaunch   = $false
   AutoDaily    = $false
+  AutoFest     = $true
+  TodayFest    = $null
+  FestIdx      = 0
   ActiveElem   = 'atelier'
   Topmost      = $true
   LastPlaneAt  = 0L
@@ -246,6 +249,8 @@ if ($initData -and $initData.ok) {
   $State.AutoSwitch = [bool]$initData.prefs.autoSwitchByModel
   $State.AutoLaunch = [bool]$initData.prefs.autoLaunchFloat
   $State.AutoDaily  = [bool]$initData.prefs.autoDailyWallpaper
+  if ($null -ne $initData.prefs.autoFestivalTheme) { $State.AutoFest = [bool]$initData.prefs.autoFestivalTheme }
+  if ($initData.todayFestival) { $State.TodayFest = $initData.todayFestival }
   if ($initData.prefs.activeElement) { $State.ActiveElem = [string]$initData.prefs.activeElement }
   if ($initData.gallery) { $State.Gallery = @($initData.gallery) }
   if ($initData.favoritedOnlineIds) { $State.FavOnlineIds = @($initData.favoritedOnlineIds) }
@@ -410,8 +415,26 @@ $StudioXaml = @'
         </StackPanel>
       </Border>
 
-      <!-- Feedback Toast & Author Bookplate Drawer -->
+      <!-- Feedback Toast, Festival Greeting Strip & Author Bookplate Drawer -->
       <StackPanel Grid.Row="3">
+        <Border x:Name="FestivalStrip" Visibility="Collapsed" Margin="0,0,0,5" Padding="8,5" CornerRadius="6" BorderThickness="2.5,1,1,1">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="FestivalTextWrap" Cursor="Hand" ToolTip="点击换一句节日祝福">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="FestSealBox" CornerRadius="3" Padding="4,0.5" Margin="0,0,5,0">
+                  <TextBlock x:Name="FestSealTxt" Text="跨年" FontFamily="Songti SC, SimSun, Serif" FontSize="9.5" FontWeight="Bold" />
+                </Border>
+                <TextBlock x:Name="FestTitleTxt" Text="跨年夜" FontFamily="Songti SC, SimSun, Serif" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock x:Name="FestBlessingTxt" Text="" FontFamily="Microsoft YaHei UI" FontSize="10" Margin="0,3,6,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button x:Name="BtnFestApply" Grid.Column="1" Content="换节日主题" Cursor="Hand" VerticalAlignment="Center" Padding="7,3" FontSize="10.5" BorderThickness="1" Background="Transparent" ToolTip="一键换上今日节日配色、4K 节日壁纸与主窗口祝福落款" />
+          </Grid>
+        </Border>
         <Border x:Name="AuthorCard" Visibility="Collapsed" Margin="0,0,0,6" Padding="8,6" CornerRadius="6" BorderThickness="2,1,1,1">
           <Grid>
             <Grid.ColumnDefinitions>
@@ -671,6 +694,13 @@ function Apply-ThemePalette {
   (Find-El $StudioWin 'AuthorCardTitle').Foreground = $p.Ink
   (Find-El $StudioWin 'AuthorCardLicense').Foreground = $p.Muted
   $agh = Find-El $StudioWin 'BtnAuthorGitHub'; $agh.Foreground = $p.Ink; $agh.BorderBrush = $p.Line
+  $fs = Find-El $StudioWin 'FestivalStrip'; $fs.Background = $p.Surface; $fs.BorderBrush = $p.Accent
+  (Find-El $StudioWin 'FestSealBox').Background = $p.PriBg
+  (Find-El $StudioWin 'FestSealTxt').Foreground = $p.PriFg
+  (Find-El $StudioWin 'FestTitleTxt').Foreground = $p.Ink
+  (Find-El $StudioWin 'FestBlessingTxt').Foreground = $p.Ink
+  $bfa = Find-El $StudioWin 'BtnFestApply'; $bfa.Foreground = $p.Ink; $bfa.BorderBrush = $p.Line
+  Update-FestivalStrip
   $sh = Find-El $StudioWin 'BtnShuffle'; $sh.Background = $p.PriBg; $sh.Foreground = $p.PriFg
   foreach ($bn in @('BtnWorkDemo','BtnSquad','BtnPlane','BtnCocoa','BtnElemFold','BtnAutoModel','BtnOnlineNext')) {
     (Find-El $StudioWin $bn).Foreground = $p.Ink
@@ -684,6 +714,18 @@ function Apply-ThemePalette {
   Rebuild-ElementButtons
   Rebuild-OnlineModeButtons
   Rebuild-WallpaperGrid
+}
+
+function Update-FestivalStrip {
+  $fs = Find-El $StudioWin 'FestivalStrip'
+  if (-not $State.TodayFest) { $fs.Visibility = 'Collapsed'; return }
+  $fs.Visibility = 'Visible'
+  $f = $State.TodayFest
+  (Find-El $StudioWin 'FestSealTxt').Text = if ($f.shortSeal) { [string]$f.shortSeal } else { '节日' }
+  (Find-El $StudioWin 'FestTitleTxt').Text = "$($f.name) · $($f.dateLabel)"
+  $lines = @($f.blessings)
+  $txt = if ($lines.Count -gt 0) { [string]$lines[$State.FestIdx % $lines.Count] } else { "$($f.name)快乐！" }
+  (Find-El $StudioWin 'FestBlessingTxt').Text = $txt
 }
 
 function Update-AutoToggleLabels {
@@ -1333,6 +1375,11 @@ $ctx.Items.Add((& $addMI '随反重力启动自动弹出（开关）' {
   Update-AutoToggleLabels
   Show-Toast $(if ($State.AutoLaunch) { '已开启：重启开反重力会自动弹出 Clawd' } else { '已关闭自动弹出' }) 3
 })) | Out-Null
+$ctx.Items.Add((& $addMI '节日自动换装：跨年/春节/中秋等（开关）' {
+  $State.AutoFest = -not $State.AutoFest
+  Invoke-StudioCli @('set-pref', 'autoFestivalTheme', $(if ($State.AutoFest) { 'true' } else { 'false' })) | Out-Null
+  Show-Toast $(if ($State.AutoFest) { '已开启节日自动换装（含节日配色、4K壁纸与祝福语）' } else { '已关闭节日自动换装' }) 3
+})) | Out-Null
 $ctx.Items.Add((& $addMI '每日自动换一张 4K 壁纸（开关）' {
   $State.AutoDaily = -not $State.AutoDaily
   Invoke-StudioCli @('set-pref', 'autoDailyWallpaper', $(if ($State.AutoDaily) { 'true' } else { 'false' })) | Out-Null
@@ -1369,6 +1416,27 @@ $toggleAuthorCard = {
 (Find-El $StudioWin 'BtnAuthorGitHub').Add_Click({
   try { Start-Process 'https://github.com/Lee-Chujiu/antigravity-theme-studio' } catch {}
   Show-Toast '已打开作者 Lee-Chujiu（初九）的 GitHub 主页' 3
+})
+(Find-El $StudioWin 'FestivalTextWrap').Add_MouseLeftButtonUp({
+  $State.FestIdx++
+  Update-FestivalStrip
+  if ($State.TodayFest -and $State.TodayFest.blessings) {
+    $ls = @($State.TodayFest.blessings)
+    if ($ls.Count -gt 0) { Show-Toast ([string]$ls[$State.FestIdx % $ls.Count]) 4 }
+  }
+})
+(Find-El $StudioWin 'BtnFestApply').Add_Click({
+  if (-not $State.TodayFest) { return }
+  $fid = [string]$State.TodayFest.id
+  $fname = [string]$State.TodayFest.name
+  Show-Toast "正在换上「$fname」节日主题与 4K 壁纸…" 8
+  Start-StudioCliAsync @('festival-apply', $fid, 'false') -Slot 'festival' -OnDone ({
+    param($res)
+    if ($res -and $res.ok) {
+      Sync-WorkerState -SendPlane
+      Show-Toast "$($res.blessing)" 5
+    } else { Show-Toast '切换节日主题失败，请稍后重试' 3 }
+  }.GetNewClosure()) | Out-Null
 })
 (Find-El $StudioWin 'StatPrimary').Add_MouseLeftButtonUp({
   Show-Toast '正在刷新步数、Token 与周额度…' 3
@@ -1495,10 +1563,12 @@ function Poll-RuntimeFiles {
     $State.AutoSwitch = [bool]$prefs.autoSwitchByModel
     $al = [bool]$prefs.autoLaunchFloat
     $ad = [bool]$prefs.autoDailyWallpaper
+    $af = ($null -eq $prefs.autoFestivalTheme -or [bool]$prefs.autoFestivalTheme)
     if ($al -ne $State.AutoLaunch -or $ad -ne $State.AutoDaily) {
       $State.AutoLaunch = $al; $State.AutoDaily = $ad
       Update-AutoToggleLabels
     }
+    $State.AutoFest = $af
     if ($prefs.activeElement) { $State.ActiveElem = [string]$prefs.activeElement }
   }
   $ms = Read-JsonFile $ModelStateFile $null
@@ -1596,12 +1666,23 @@ if ($isCapture) {
   (Find-El $StudioWin 'ToastBar').Visibility = 'Collapsed'
   Save-VisualPng (Find-El $StudioWin 'StudioFrame') 348 552 (Join-Path $CapturePreviewDir 'v30_float_studio_author.png')
 
-  Write-Output 'V30_CAPTURE_DONE'
+  # 4. v3.2 Expanded Mini Studio showing Festival Strip (跨年夜 + blessing + 换节日主题)
+  (Find-El $StudioWin 'AuthorCard').Visibility = 'Collapsed'
+  Update-FestivalStrip
+  Save-VisualPng (Find-El $StudioWin 'StudioFrame') 348 560 (Join-Path $CapturePreviewDir 'v32_float_studio_festival.png')
+
+  Write-Output 'V32_CAPTURE_DONE'
   exit 0
 }
 
-# Run daily expiry & optional auto-4K check asynchronously right after launch (0ms startup block!)
-Start-StudioCliAsync @('daily-auto-check') -Slot 'daily-check' | Out-Null
+# Run daily expiry & festival/daily auto-wallpaper check asynchronously right after launch (0ms startup block!)
+Start-StudioCliAsync @('daily-auto-check') -Slot 'daily-check' -OnDone {
+  param($res)
+  if ($res -and $res.festivalApplied) {
+    Sync-WorkerState -SendPlane
+    Show-Toast "$($res.festivalApplied)快乐！$($res.blessing)" 6
+  }
+} | Out-Null
 
 # Draw immediate first frame synchronously so Clawd appears in 0ms!
 $initSpec = (@{ crew=$State.Costume; act=$State.Act; helperCount=0; frames=6 } | ConvertTo-Json -Compress)

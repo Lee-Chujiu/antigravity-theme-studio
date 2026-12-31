@@ -15,8 +15,15 @@ import {
   downloadDailyWallpaper,
   saveFavoriteOnlineWallpaper,
   getFavoritedOnlineIds,
-  prefetchFeedThumbs
+  prefetchFeedThumbs,
+  resolveFestivalWallpaper
 } from '../sidecars/theme_studio/online.mjs';
+import {
+  detectTodayFestival,
+  getFestivalById,
+  listAllFestivals,
+  buildFestivalThemeJson
+} from '../sidecars/theme_studio/festivals.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '..');
@@ -63,7 +70,11 @@ function readMascot() {
   };
 }
 
-function buildChatColSvg(theme) {
+function escapeXml(str) {
+  return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function buildChatColSvg(theme, festivalBanner = '') {
   const s = theme.seeds || {};
   const primary = s.primary || '#DE7356';
   const accent = s.link || '#E5A27C';
@@ -73,6 +84,9 @@ function buildChatColSvg(theme) {
   const group = mascot.showInMainWindow
     ? buildMascotSvgGroup({ mascot, primary, accent, bg, fg, canvasWidth: 960, canvasHeight: 900, customImageDataUrl: '' })
     : '';
+  const festText = festivalBanner
+    ? `<text x="934" y="68" text-anchor="end" fill="${primary}" fill-opacity="0.76" font-family="'Source Han Serif SC','Songti SC',SimSun,serif" font-size="10.2" letter-spacing="0.5">${escapeXml(String(festivalBanner).slice(0, 42))}</text>`
+    : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" width="960" height="900" preserveAspectRatio="xMidYMax slice">
   <g transform="translate(792, 26)" opacity="0.76">
     <text x="108" y="13" text-anchor="end" fill="${fg}" fill-opacity="0.52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.2" letter-spacing="0.8">BY LEE-CHUJIU · 初九</text>
@@ -81,6 +95,7 @@ function buildChatColSvg(theme) {
     <rect x="118.2" y="2.2" width="21.6" height="21.6" rx="1.8" fill="none" stroke="${bg}" stroke-opacity="0.65" stroke-width="0.9"/>
     <text x="129" y="16.5" text-anchor="middle" fill="${bg}" font-family="'Source Han Serif SC','Songti SC',SimSun,serif" font-size="10.2" font-weight="700">初九</text>
   </g>
+  ${festText}
   <g opacity="0.22">
     <path d="M24 868 Q 220 864 460 868 T 936 865" fill="none" stroke="${primary}" stroke-width="1.2" stroke-linecap="round"/>
   </g>
@@ -164,7 +179,7 @@ function decodeB64Json(b64) {
 }
 
 function setPref(key, rawVal) {
-  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement', 'tokenUnit', 'autoLaunchFloat', 'autoDailyWallpaper']);
+  const allowed = new Set(['foxCostume', 'studioPaper', 'autoSwitchByModel', 'activeElement', 'tokenUnit', 'autoLaunchFloat', 'autoDailyWallpaper', 'autoFestivalTheme']);
   if (!allowed.has(key)) throw new Error(`不支持的偏好项: ${key}`);
   const prefs = readJson(PREFS_FILE, {});
   let val = rawVal;
@@ -250,9 +265,37 @@ async function runOnlineFav(b64Item) {
   };
 }
 
+async function applyFestivalCli(festId, preferOnline = false) {
+  const prefs = readJson(PREFS_FILE, {});
+  const fest = (festId ? getFestivalById(festId, prefs) : null) || detectTodayFestival(prefs);
+  if (!fest) throw new Error('今日无内置节日或节日 ID 无效');
+  const wp = await resolveFestivalWallpaper(PLUGIN_ROOT, fest, { preferOnline });
+  const blessing = fest.blessings?.[0] || `${fest.name}快乐！`;
+  const bannerLine = `${fest.name} · ${blessing.slice(0, 30)}`;
+  for (const [mode, fname] of [['dark', '00-diy-studio.json'], ['light', '00b-diy-studio-light.json']]) {
+    const tid = mode === 'light' ? 'diy-studio-light' : 'diy-studio';
+    const colRel = `assets/chatcol-${tid}.svg`;
+    const themeJson = buildFestivalThemeJson(fest, mode, wp.relSrc, colRel);
+    writeAtomic(join(PLUGIN_ROOT, colRel), buildChatColSvg(themeJson, bannerLine));
+    writeAtomic(join(THEMES_DIR, fname), JSON.stringify(themeJson, null, 2) + '\n');
+  }
+  writeAtomic(PREFS_FILE, JSON.stringify({ ...prefs, activeFestivalId: fest.id }, null, 2) + '\n');
+  return { ok: true, id: fest.id, name: fest.name, blessing, wallpaperSrc: wp.relSrc, fromOnline: wp.fromOnline };
+}
+
 async function runDailyAutoCheck() {
   const purgeRes = purgeExpiredDailyWallpapers(PLUGIN_ROOT);
   const prefs = readJson(PREFS_FILE, {});
+  const todayFest = prefs.autoFestivalTheme !== false ? detectTodayFestival(prefs) : null;
+  const festStamp = todayFest ? `${todayFest.todayKey}:${todayFest.id}` : '';
+  if (todayFest && prefs.lastFestivalAutoApplied !== festStamp) {
+    try {
+      const applied = await applyFestivalCli(todayFest.id, false);
+      const nextPrefs = readJson(PREFS_FILE, {});
+      writeAtomic(PREFS_FILE, JSON.stringify({ ...nextPrefs, lastFestivalAutoApplied: festStamp }, null, 2) + '\n');
+      return { ok: true, purged: purgeRes.purged, festivalApplied: applied.name, blessing: applied.blessing };
+    } catch {}
+  }
   const today = todayKey();
   if (prefs.autoDailyWallpaper && prefs.lastDailyApplyDate !== today) {
     let feed = null;
@@ -317,10 +360,13 @@ function getState() {
       autoSwitchByModel: Boolean(prefs.autoSwitchByModel),
       autoLaunchFloat: Boolean(prefs.autoLaunchFloat),
       autoDailyWallpaper: Boolean(prefs.autoDailyWallpaper),
+      autoFestivalTheme: prefs.autoFestivalTheme !== false,
       favoriteIds: Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : [],
       activeElement: prefs.lastAutoElement || prefs.activeElement || 'atelier',
       stardust: Number(prefs.stardust) || 0
     },
+    todayFestival: detectTodayFestival(prefs),
+    festivals: listAllFestivals(prefs),
     favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT),
     modelState,
     usage,
@@ -409,6 +455,11 @@ async function runTelemetry(forceUsage = false) {
     else if (cmd === 'online-feed') out = await runOnlineFeed(args[0] || 'daily', args[1] || 1, args[2] || 'false');
     else if (cmd === 'online-apply') out = await runOnlineApply(args[0], args[1] || 'both');
     else if (cmd === 'online-fav') out = await runOnlineFav(args[0]);
+    else if (cmd === 'festival-status') {
+      const prefs = readJson(PREFS_FILE, {});
+      out = { ok: true, today: detectTodayFestival(prefs), autoFestivalTheme: prefs.autoFestivalTheme !== false, festivals: listAllFestivals(prefs) };
+    }
+    else if (cmd === 'festival-apply') out = await applyFestivalCli(args[0] || '', args[1] === 'true' || args[1] === '1');
     else if (cmd === 'daily-auto-check') out = await runDailyAutoCheck();
     else throw new Error(`未知命令: ${cmd || '(empty)'}`);
     process.stdout.write(JSON.stringify(out));

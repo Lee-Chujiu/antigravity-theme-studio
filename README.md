@@ -1,10 +1,10 @@
-# Antigravity Theme Studio v3.0 — Chujiu Edition (Daily 4K Feed & Busy Clawd)
+# Antigravity Theme Studio v3.2 — Chujiu Edition (Daily 4K, Festival Themes & Busy Clawd)
 
 **English** · **[简体中文完整使用指南 (README.zh-CN.md)](README.zh-CN.md)** · **Author: [Lee-Chujiu (初九)](https://github.com/Lee-Chujiu)** · **License: [CC BY-NC-SA 4.0](LICENSE) (Non-Commercial)**
 
 > **Original Author & License Notice**: Designed and built by **[Lee-Chujiu (初九)](https://github.com/Lee-Chujiu)**. All original code, hand-inked UI, Windows floating widget shell, Daily 4K & Favorites engine, and original themes/wallpapers are licensed under **[CC BY-NC-SA 4.0](LICENSE)** (Attribution-NonCommercial-ShareAlike 4.0). Free for personal use and learning; **strictly prohibited from commercial resale, paid bundles, or monetization**, and attribution to `Lee-Chujiu (初九)` must be preserved.
 
-An all-in-one **Google Antigravity** theme & wallpaper studio crafted in a **warm-paper hand-inked editorial aesthetic** with **vermilion `初九` seal colophons**. Everything — **Zero-Server Daily 4K Wallpapers + Permanent Star Favorites**, 13 offline 4K wallpapers, Elements Atelier themes, the authentic MIT-licensed **Busy Clawd** pixel squad (both in the side panel and as a transparent always-on-top Windows desktop widget), **Analog Quota Dial + Real-Time Steps & Token Ledger**, and a **Web / API / Scratchpad Workspace** — converges onto **ONE unified live canvas preset (`DIY 主题工坊`)**.
+An all-in-one **Google Antigravity** theme & wallpaper studio crafted in a **warm-paper hand-inked editorial aesthetic** with **vermilion `初九` seal colophons**. Everything — **Zero-Server Daily 4K Wallpapers + Permanent Star Favorites**, **14 Solar & Lunar Festival Themes with Blessings & Custom Anniversaries**, 14 offline 4K wallpapers, Elements Atelier themes, the authentic MIT-licensed **Busy Clawd** pixel squad (both in the side panel and as a transparent always-on-top Windows desktop widget), **Analog Quota Dial + Real-Time Steps & Token Ledger**, and a **Web / API / Scratchpad Workspace** — converges onto **ONE unified live canvas preset (`DIY 主题工坊`)**.
 
 ---
 
@@ -77,6 +77,11 @@ Open the full **`DIY 主题工坊`** panel in any of **3 quick ways**:
 - **13 Bundled 4K Wallpapers + Spotlight Story Cards**: 5 Elements Atelier gouache pieces (`01 H`, `02 He`, `06 C`, `10 Ne`, `∞ Or`) plus Atelier Sketch, Lofoten Aurora, Golden Hour Portrait, Kyoto Rain Lanterns, and Cyberpunk/Sci-Fi originals — works offline and supports drag-and-drop local 4K import.
 - **Optional Model-Driven Switching**: Off by default; toggle **`随模型换装`** ON to automatically match Elements themes to your active model.
 - **Open Mascot Studio & Workspace Hub**: 12×12 two-frame pixel painter, custom PNG/WebP/SVG mascot upload, Web Login side-by-side relay (Gemini / Claude / ChatGPT), Direct API Micro-Chat (keys stay strictly in gitignored `.runtime/secrets.json`), Pocket Scratchpad, and Focus Pomodoro (`25/15/5m`).
+
+### 5. Festival Themes, 4K Festive Wallpapers, Blessings & Custom Anniversaries (New in v3.2)
+- **14 Solar & Chinese Lunar Festivals Built In**: Automatic detection for **New Year's Eve, New Year's Day, Lunar New Year's Eve, Spring Festival, Lantern Festival, Valentine's Day, Qingming, Labor Day, Dragon Boat, Qixi, Mid-Autumn, National Day, 1024 Programmer's Day, and Christmas** — each paired with WCAG AA Dark/Light palettes, editorial blessings, and matching Busy Clawd crew attire.
+- **Auto Festival Switch (Toggleable)**: When enabled, automatically applies the day's festival palette, festive 4K wallpaper (including an original New Year's Eve 4K observatory fireworks piece, plus online festive 4K lookup with offline fallback), and a subtle blessing line in the main chat corner colophon.
+- **Custom Blessings & Personal Anniversaries**: Open the **节令笺 (Festival Card)** in the side panel to preview any festival, write your own blessings for any holiday, or add personal anniversaries (`MM-DD`) that greet you across both the side panel and Floating Mini Studio.
 
 ---
 

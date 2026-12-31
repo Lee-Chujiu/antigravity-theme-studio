@@ -428,6 +428,43 @@ export async function prefetchFeedThumbs(pluginRoot, items, limit = 16) {
 }
 
 /**
+ * Fetches a matching 4K festive wallpaper for a festival:
+ * - Prefers dedicated bundled offline 4K art if available and `!preferOnline`
+ * - Otherwise fetches a true-4K (<= 3.92 MiB) festive wallpaper from Wallhaven using `festival.wallpaperQuery`
+ *   and saves it into today's `assets/wallpapers/daily/` folder, falling back cleanly offline if network fails.
+ */
+export async function resolveFestivalWallpaper(pluginRoot, festival, { preferOnline = false } = {}) {
+  const localSrc = festival?.localWallpaperSrc || '';
+  const fallbackSrc = festival?.fallbackLocalSrc || 'assets/wallpapers/atelier-sketch-4k.webp';
+  const hasDedicatedLocal = localSrc && existsSync(join(pluginRoot, localSrc));
+
+  if (!preferOnline && hasDedicatedLocal && localSrc.includes('fest-')) {
+    return { relSrc: localSrc, fromOnline: false };
+  }
+
+  if (festival?.wallpaperQuery) {
+    try {
+      const seed = Math.random().toString(36).slice(2, 8);
+      const rows = await fetchWallhavenPage({
+        categories: '111',
+        sorting: preferOnline ? 'random' : 'favorites',
+        page: 1,
+        seed,
+        q: festival.wallpaperQuery
+      });
+      if (rows.length) {
+        const pick = rows[Math.floor(Math.random() * Math.min(rows.length, preferOnline ? 10 : 4))];
+        const dl = await downloadDailyWallpaper(pluginRoot, { ...pick, id: `fest-${festival.id}-${pick.id}` });
+        return { relSrc: dl.relSrc, fromOnline: true, credit: pick.story?.credit || 'Wallhaven 4K' };
+      }
+    } catch {}
+  }
+
+  if (hasDedicatedLocal) return { relSrc: localSrc, fromOnline: false };
+  return { relSrc: fallbackSrc, fromOnline: false };
+}
+
+/**
  * Returns the list of online item IDs (without the `fav-` prefix) currently saved permanently in wallpapers.json.
  */
 export function getFavoritedOnlineIds(pluginRoot) {

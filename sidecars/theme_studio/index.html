@@ -240,6 +240,50 @@
     <!-- ==================== TAB 0: COCKPIT (暖纸手绘驾驶舱) ==================== -->
     <div id="panel-cockpit" class="panel-stack">
 
+      <!-- 节令祝福笺（节日当天自动展开；平时收起，点「节令笺」随时预览 14 个节日或写自定义祝福） -->
+      <section id="festival-card" class="festival-card" hidden aria-label="节令祝福与节日主题">
+        <div class="fest-head">
+          <div class="fest-title-wrap">
+            <span id="fest-seal" class="fest-seal">跨年</span>
+            <strong id="fest-name" class="fest-name">跨年夜</strong>
+            <span id="fest-date" class="muted-mini">12 月 31 日</span>
+          </div>
+          <div class="mini-actions">
+            <button id="btn-fest-next" class="btn-tertiary" type="button">换一句</button>
+            <button id="btn-fest-drawer" class="btn-tertiary muted-link" type="button">全部节日</button>
+          </div>
+        </div>
+        <p id="fest-blessing" class="fest-blessing">旧岁千般皆过往，今夜灯火照新程。</p>
+        <div class="fest-actions">
+          <button id="btn-fest-apply" class="btn btn-secondary btn-xs" type="button">应用节日主题与 4K</button>
+          <button id="btn-fest-online" class="btn-tertiary" type="button">换张在线节日 4K</button>
+          <button id="btn-fest-write" class="btn-tertiary muted-link" type="button">写祝福</button>
+        </div>
+
+        <!-- 全部 14 节日切换 + 自定义祝福 / 纪念日 -->
+        <div id="festival-drawer" class="festival-drawer" hidden>
+          <div id="festival-chips" class="festival-chips"></div>
+          <div id="festival-writer" class="festival-writer" hidden>
+            <label class="field">
+              <span id="fest-write-label">给当前节日加一句专属祝福</span>
+              <input id="fest-blessing-input" type="text" maxlength="140" placeholder="写一句祝福语，比如：新年顺遂，代码常绿…" />
+            </label>
+            <div class="dock-buttons">
+              <button id="btn-fest-save-blessing" class="btn btn-secondary btn-xs" type="button">保存这句祝福</button>
+              <button id="btn-fest-add-anniv-toggle" class="btn-tertiary muted-link" type="button">+ 新增纪念日</button>
+            </div>
+            <div id="fest-anniv-box" class="fest-anniv-box" hidden>
+              <div class="field-grid-2">
+                <label class="field"><span>名称（如 生日/纪念日）</span><input id="anniv-name" type="text" maxlength="16" placeholder="我的生日" /></label>
+                <label class="field"><span>日期（MM-DD）</span><input id="anniv-date" type="text" maxlength="5" placeholder="08-18" /></label>
+              </div>
+              <label class="field"><span>当天祝福语</span><input id="anniv-blessing" type="text" maxlength="120" placeholder="祝自己生日快乐，自由热烈！" /></label>
+              <button id="btn-anniv-save" class="btn btn-secondary btn-xs" type="button">添加纪念日</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Section 1: 小奇点直接站在手绘地平线上，不套黑框、不做胶囊徽章 -->
       <section class="mascot-section">
         <div class="section-head">
@@ -250,6 +294,7 @@
             </span>
           </div>
           <div class="mini-actions">
+            <button id="btn-fest-open" class="btn-tertiary muted-link" type="button" title="查看节日祝福与 14 个节日主题">节令笺</button>
             <button id="btn-shuffle-4k" class="btn-tertiary muted-link" type="button" title="随机换一张 4K 壁纸到当前目标主题">随缘 4K</button>
             <button id="spotlight-pin" class="btn-tertiary muted-link" type="button" title="悬停或点击查看当前壁纸故事">
               <span id="spotlight-pin-text">壁纸故事</span>
@@ -768,6 +813,10 @@
 
       <!-- 底部安静自动化偏好行（零卡片边框） -->
       <section class="auto-prefs-row" aria-label="自动化偏好">
+        <button id="btn-auto-fest-toggle" class="ink-switch" type="button" role="switch" aria-checked="true" title="开启后，跨年/春节/中秋/圣诞等节日当天自动换上对应节日 4K 壁纸、主题配色与祝福语">
+          <span class="ink-switch-label">节日自动换装</span>
+          <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>
+        </button>
         <button id="btn-auto-float-toggle" class="ink-switch" type="button" role="switch" aria-checked="false" title="开启后，每次重启电脑打开 Antigravity 会自动弹出桌面悬浮 Clawd">
           <span class="ink-switch-label">随反重力自启悬浮窗</span>
           <span class="ink-switch-track" aria-hidden="true"><span class="ink-switch-knob"></span></span>

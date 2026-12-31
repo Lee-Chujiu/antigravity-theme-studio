@@ -1,6 +1,42 @@
 {
   "wallpapers": [
     {
+      "id": "fest-ny-eve-4k",
+      "title": "跨年夜 · 守岁窗台烟火",
+      "category": "节日限定",
+      "resolution": "3840×2160",
+      "custom": false,
+      "src": "assets/wallpapers/fest-ny-eve-4k.webp",
+      "thumb": "assets/wallpapers/thumbs/fest-ny-eve-4k.webp",
+      "defaultEffect": "hand-drawn",
+      "story": {
+        "location": "跨年夜 · 暖金观星画室",
+        "mood": "守岁灯火 · 辞旧迎新",
+        "time": "12 月 31 日 · 岁末零点",
+        "blurb": "旧岁千般皆过往，今夜灯火照新程。窗外是冬夜江城绽放的暖金烟火，窗台上是温热清茶、亚麻手帐与朱砂印盒——初九祝你岁岁欢愉，万事胜意。",
+        "credit": "Lee-Chujiu（初九）· 节日限定 4K"
+      },
+      "palette": {
+        "mode": "dark",
+        "seeds": {
+          "background": "#161318",
+          "foreground": "#F2ECE2",
+          "primary": "#E8B25C",
+          "primaryForeground": "#19130B",
+          "codeForeground": "#F5CE86",
+          "sidebar": "#110F13",
+          "card": "#201C23",
+          "homeGlow": "#E8B25C26",
+          "border": "#E5956B26",
+          "cardBorder": "#E8B25C38",
+          "link": "#E5956B",
+          "success": "#78C294",
+          "warning": "#E8B25C",
+          "error": "#E87A72"
+        }
+      }
+    },
+    {
       "id": "elem-hydrogen-4k",
       "title": "01 H · 氢 · 初星观星台",
       "category": "元素系列",

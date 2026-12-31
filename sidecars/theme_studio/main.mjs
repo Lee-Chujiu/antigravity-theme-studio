@@ -17,8 +17,15 @@ import {
   getOnlineFeed,
   downloadDailyWallpaper,
   saveFavoriteOnlineWallpaper,
-  getFavoritedOnlineIds
+  getFavoritedOnlineIds,
+  resolveFestivalWallpaper
 } from './online.mjs';
+import {
+  detectTodayFestival,
+  getFestivalById,
+  listAllFestivals,
+  buildFestivalThemeJson
+} from './festivals.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(HERE, '../..');
@@ -387,7 +394,7 @@ function buildAnimatedHomeSvg({ base64, mime, width, height, effect, primary, ac
 `;
 }
 
-export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg, mascot }) {
+export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg, mascot, festivalBanner = '' }) {
   const p = isHex6(primary) ? primary : '#DE7356';
   const a = isHex6(accent) ? accent : '#E5A27C';
   const w = isHex6(warning) ? warning : '#E5B567';
@@ -395,6 +402,7 @@ export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg,
   const f = isHex6(fg) ? fg : '#EFE9DF';
   const badgeTop = escapeXml(String(id || 'ATELIER').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) || 'ATELIER');
   const badgeSub = escapeXml(String(label || 'HAND-DRAWN').slice(0, 14));
+  const festLine = festivalBanner ? escapeXml(String(festivalBanner).slice(0, 44)) : '';
   const mCfg = mascot || readMascotConfig();
   const pos = mascotPositionCoords(mCfg.position);
   const mascotGroup = buildMascotSvgGroup({ mascot: mCfg, x: pos.x, y: pos.y, accent: p, accent2: a, ink: f, dark: b, cls: 'dccm' });
@@ -527,6 +535,7 @@ export function buildAutoChatSvgs({ id, label, primary, accent, warning, bg, fg,
     <circle cx="688" cy="44" r="3.4" fill="${p}" fill-opacity="0.88"/>
     <text x="718" y="39" fill="${p}" fill-opacity="0.86" font-family="Georgia, serif" font-size="10.2" letter-spacing="1.2">${badgeTop}</text>
     <text x="718" y="51" fill="${f}" fill-opacity="0.54" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.6" letter-spacing="0.8">BY LEE-CHUJIU · 初九</text>
+    ${festLine ? `<text x="862" y="72" text-anchor="end" fill="${p}" fill-opacity="0.72" font-family="'Source Han Serif SC','Songti SC',SimSun,serif" font-size="9.4" letter-spacing="0.5">${festLine}</text>` : ''}
     <!-- Hand-carved vermilion chop seal (初九) -->
     <g transform="translate(836, 30)" opacity="0.82">
       <rect x="0" y="0" width="26" height="26" rx="3.2" fill="${p}" fill-opacity="0.86"/>
@@ -678,6 +687,26 @@ function writePrefs(patch) {
   }
   if (typeof patch?.autoLaunchFloat === 'boolean') next.autoLaunchFloat = patch.autoLaunchFloat;
   if (typeof patch?.autoDailyWallpaper === 'boolean') next.autoDailyWallpaper = patch.autoDailyWallpaper;
+  if (typeof patch?.autoFestivalTheme === 'boolean') next.autoFestivalTheme = patch.autoFestivalTheme;
+  if (typeof patch?.lastFestivalAutoApplied === 'string') next.lastFestivalAutoApplied = patch.lastFestivalAutoApplied.slice(0, 64);
+  if (typeof patch?.activeFestivalId === 'string') next.activeFestivalId = patch.activeFestivalId.slice(0, 48);
+  if (patch?.festivalBlessings && typeof patch.festivalBlessings === 'object' && !Array.isArray(patch.festivalBlessings)) {
+    const clean = {};
+    for (const [k, arr] of Object.entries(patch.festivalBlessings)) {
+      if (!/^[a-z0-9_-]{1,40}$/i.test(k) || !Array.isArray(arr)) continue;
+      clean[k] = arr.map(s => String(s || '').trim().slice(0, 140)).filter(Boolean).slice(0, 10);
+    }
+    next.festivalBlessings = clean;
+  }
+  if (Array.isArray(patch?.customFestivals)) {
+    next.customFestivals = patch.customFestivals.slice(0, 20).map(cf => ({
+      id: String(cf?.id || Date.now().toString(36)).replace(/[^a-z0-9_-]/gi, '').slice(0, 24),
+      name: String(cf?.name || '').trim().slice(0, 20),
+      shortSeal: String(cf?.shortSeal || cf?.name || '').trim().slice(0, 2),
+      mmdd: /^\d{2}-\d{2}$/.test(String(cf?.mmdd || '').trim()) ? String(cf.mmdd).trim() : '',
+      blessing: String(cf?.blessing || '').trim().slice(0, 140)
+    })).filter(cf => cf.name && cf.mmdd && cf.blessing);
+  }
   if (typeof patch?.lastDailyApplyDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(patch.lastDailyApplyDate)) {
     next.lastDailyApplyDate = patch.lastDailyApplyDate;
   }
@@ -918,7 +947,9 @@ function listState() {
     favoriteIds: Array.isArray(prefs.favoriteIds) ? prefs.favoriteIds : [],
     favoritedOnlineIds: getFavoritedOnlineIds(PLUGIN_ROOT),
     autoLaunchFloat: Boolean(prefs.autoLaunchFloat),
-    autoDailyWallpaper: Boolean(prefs.autoDailyWallpaper)
+    autoDailyWallpaper: Boolean(prefs.autoDailyWallpaper),
+    autoFestivalTheme: prefs.autoFestivalTheme !== false,
+    todayFestival: detectTodayFestival(prefs)
   };
 }
 
@@ -1222,6 +1253,92 @@ function handleToggleGalleryFavorite(data) {
   }
 }
 
+async function applyFestivalById(festivalId, { preferOnline = false, syncCrew = false } = {}) {
+  const prefs = readPrefs();
+  const fest = getFestivalById(festivalId, prefs) || detectTodayFestival(prefs);
+  if (!fest) throw new Error('未找到对应的节日配置');
+  const wp = await resolveFestivalWallpaper(PLUGIN_ROOT, fest, { preferOnline });
+  const blessing = fest.blessings?.[0] || `${fest.name}快乐！`;
+  const bannerLine = `${fest.name} · ${blessing.slice(0, 30)}`;
+  for (const [mode, fname] of [['dark', '00-diy-studio.json'], ['light', '00b-diy-studio-light.json']]) {
+    const tid = mode === 'light' ? 'diy-studio-light' : 'diy-studio';
+    const pal = mode === 'light' ? fest.light : fest.dark;
+    const colRel = `assets/chatcol-${tid}.svg`;
+    const { chatColSvg } = buildAutoChatSvgs({
+      id: tid, label: 'DIY 主题工坊',
+      primary: pal.seeds.primary, accent: pal.seeds.link, warning: pal.seeds.warning,
+      bg: pal.seeds.background, fg: pal.seeds.foreground,
+      festivalBanner: bannerLine
+    });
+    writeAtomic(join(PLUGIN_ROOT, colRel), chatColSvg);
+    const themeJson = buildFestivalThemeJson(fest, mode, wp.relSrc, colRel);
+    writeAtomic(join(THEMES_DIR, fname), JSON.stringify(themeJson, null, 2) + '\n');
+  }
+  const patch = { activeFestivalId: fest.id };
+  if (syncCrew && fest.clawdCrew) patch.foxCostume = fest.clawdCrew;
+  writePrefs(patch);
+  return { festival: fest, wallpaperSrc: wp.relSrc, fromOnline: wp.fromOnline, blessing };
+}
+
+function readFestivalPayload() {
+  const prefs = readPrefs();
+  return {
+    ok: true,
+    today: detectTodayFestival(prefs),
+    autoFestivalTheme: prefs.autoFestivalTheme !== false,
+    activeFestivalId: prefs.activeFestivalId || '',
+    festivals: listAllFestivals(prefs)
+  };
+}
+
+async function handleFestivalApply(data) {
+  try {
+    const id = String(data?.id || '').trim();
+    const res = await applyFestivalById(id, {
+      preferOnline: Boolean(data?.preferOnline),
+      syncCrew: Boolean(data?.syncCrew)
+    });
+    return jsonResponse({ ok: true, ...res, ...readFestivalPayload(), state: listState() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '切换节日主题失败' }, 400);
+  }
+}
+
+function handleFestivalBlessing(data) {
+  try {
+    const prefs = readPrefs();
+    const action = String(data?.action || 'add');
+    if (action === 'add-custom') {
+      const name = String(data?.name || '').trim().slice(0, 20);
+      const mmdd = String(data?.mmdd || '').trim();
+      const blessing = String(data?.blessing || '').trim().slice(0, 140);
+      if (!name || !/^\d{2}-\d{2}$/.test(mmdd) || !blessing) {
+        return jsonResponse({ error: '请填写节日名称、日期（如 08-18）和祝福语' }, 400);
+      }
+      const list = Array.isArray(prefs.customFestivals) ? [...prefs.customFestivals] : [];
+      list.unshift({ id: Date.now().toString(36), name, shortSeal: name.slice(0, 2), mmdd, blessing });
+      writePrefs({ customFestivals: list });
+      return jsonResponse({ ok: true, ...readFestivalPayload() });
+    }
+    const festId = String(data?.festivalId || '').trim();
+    const text = String(data?.text || '').trim().slice(0, 140);
+    if (!festId) return jsonResponse({ error: '缺少节日 ID' }, 400);
+    const map = { ...(prefs.festivalBlessings || {}) };
+    const cur = Array.isArray(map[festId]) ? [...map[festId]] : [];
+    if (action === 'remove') {
+      map[festId] = cur.filter(s => s !== text);
+    } else {
+      if (!text) return jsonResponse({ error: '请先写一句祝福语' }, 400);
+      if (!cur.includes(text)) cur.unshift(text);
+      map[festId] = cur.slice(0, 10);
+    }
+    writePrefs({ festivalBlessings: map });
+    return jsonResponse({ ok: true, ...readFestivalPayload() });
+  } catch (err) {
+    return jsonResponse({ error: err?.message || '保存祝福语失败' }, 400);
+  }
+}
+
 async function runStartupAutomation() {
   try { purgeExpiredDailyWallpapers(PLUGIN_ROOT); } catch {}
   const prefs = readPrefs();
@@ -1229,6 +1346,17 @@ async function runStartupAutomation() {
     setTimeout(() => {
       try { launchFloatingFox(false); } catch {}
     }, 1600);
+  }
+  const todayFest = prefs.autoFestivalTheme !== false ? detectTodayFestival(prefs) : null;
+  const festStamp = todayFest ? `${todayFest.todayKey}:${todayFest.id}` : '';
+  if (todayFest && prefs.lastFestivalAutoApplied !== festStamp) {
+    setTimeout(async () => {
+      try {
+        await applyFestivalById(todayFest.id, { preferOnline: false, syncCrew: false });
+        writePrefs({ lastFestivalAutoApplied: festStamp });
+      } catch {}
+    }, 1200);
+    return;
   }
   const today = todayKey();
   if (prefs.autoDailyWallpaper && prefs.lastDailyApplyDate !== today) {
@@ -1603,6 +1731,9 @@ app.api('/api/gallery/create-theme', data => createThemeFromGallery(data), 'POST
 app.api('/api/online/feed', async data => await handleOnlineFeed(data), 'GET');
 app.api('/api/online/apply', async data => await handleOnlineApply(data), 'POST');
 app.api('/api/online/favorite', async data => await handleOnlineFavorite(data), 'POST');
+app.api('/api/festival', () => jsonResponse(readFestivalPayload()), 'GET');
+app.api('/api/festival/apply', async data => await handleFestivalApply(data), 'POST');
+app.api('/api/festival/blessing', data => handleFestivalBlessing(data), 'POST');
 app.api('/api/float/launch', data => launchFloatingFox(Boolean(data?.createShortcut)), 'POST');
 
 runStartupAutomation();

@@ -344,12 +344,25 @@
   function syncAutoSwitches() {
     const autoDaily = Boolean(state.autoDailyWallpaper);
     const autoFloat = Boolean(state.autoLaunchFloat);
+    const autoFest = state.autoFestivalTheme !== false;
     for (const id of ['btn-auto-daily-toggle', 'btn-daily-auto-switch']) {
       const el = $(id);
       if (el) el.setAttribute('aria-checked', autoDaily ? 'true' : 'false');
     }
     const fl = $('btn-auto-float-toggle');
     if (fl) fl.setAttribute('aria-checked', autoFloat ? 'true' : 'false');
+    const fe = $('btn-auto-fest-toggle');
+    if (fe) fe.setAttribute('aria-checked', autoFest ? 'true' : 'false');
+  }
+
+  async function toggleAutoFestival() {
+    const next = !(state.autoFestivalTheme !== false);
+    try {
+      await api('/api/prefs', { autoFestivalTheme: next });
+      state.autoFestivalTheme = next;
+      syncAutoSwitches();
+      showToast(next ? '已开启「节日自动换装」：跨年、春节、中秋等节日自动换主题与祝福' : '已关闭节日自动换装');
+    } catch (err) { showToast(err.message, true); }
   }
 
   async function toggleAutoDaily() {
@@ -375,6 +388,7 @@
   if ($('btn-auto-daily-toggle')) $('btn-auto-daily-toggle').onclick = toggleAutoDaily;
   if ($('btn-daily-auto-switch')) $('btn-daily-auto-switch').onclick = toggleAutoDaily;
   if ($('btn-auto-float-toggle')) $('btn-auto-float-toggle').onclick = toggleAutoFloat;
+  if ($('btn-auto-fest-toggle')) $('btn-auto-fest-toggle').onclick = toggleAutoFestival;
 
   function setGalleryTab(tab) {
     activeGalleryTab = tab;
