@@ -271,7 +271,9 @@ async function applyFestivalCli(festId, preferOnline = false) {
   if (!fest) throw new Error('今日无内置节日或节日 ID 无效');
   const wp = await resolveFestivalWallpaper(PLUGIN_ROOT, fest, { preferOnline });
   const blessing = fest.blessings?.[0] || `${fest.name}快乐！`;
-  const bannerLine = `${fest.name} · ${blessing.slice(0, 30)}`;
+  const firstClause = (blessing.match(/^[^。！？!?]+[。！？!?]?/) || [blessing])[0].trim();
+  const shortBlessing = firstClause.length <= 28 ? firstClause : firstClause.slice(0, 27) + '…';
+  const bannerLine = `${fest.name} · ${shortBlessing}`;
   for (const [mode, fname] of [['dark', '00-diy-studio.json'], ['light', '00b-diy-studio-light.json']]) {
     const tid = mode === 'light' ? 'diy-studio-light' : 'diy-studio';
     const colRel = `assets/chatcol-${tid}.svg`;
