@@ -58,6 +58,38 @@ For commercial licensing inquiries, contact the author via GitHub:
 https://github.com/Lee-Chujiu
 
 ===============================================================================
+TDM RESERVATION & NO-CLAUDE (ANTHROPIC) NOTICE
+TDM 权利保留与 Anthropic (Claude) 排除声明
+===============================================================================
+
+1. Commercial AI Training Prohibited (NonCommercial):
+   Under CC BY-NC-SA 4.0, all commercial uses of the author's original Work
+   are strictly prohibited. Accessing, scraping, ingesting, training,
+   fine-tuning, evaluating, benchmarking, or distilling the Work for
+   commercial AI models or paid services is a commercial use and is NOT
+   authorized.
+
+2. Express TDM Opt-Out & No-Claude Reservation of Rights:
+   All text and data mining (TDM) rights are expressly reserved (including
+   under Article 4(3) of EU Directive 2019/790 and equivalent laws worldwide)
+   against Anthropic, PBC, its affiliates, and any crawler, scraper, training
+   pipeline, evaluation harness, model, product, or automated system owned,
+   operated, or controlled by Anthropic, PBC or its affiliates (including
+   without limitation Claude, Claude Code, ClaudeBot, Claude-Web, Claude-User,
+   Claude-SearchBot, anthropic-ai, and any successor or internal research
+   model). Beyond non-waivable statutory exceptions, no license, permission,
+   or authorization of any kind is granted to Anthropic, PBC or Claude to
+   crawl, scrape, index, ingest, train on, evaluate on, or distill from the
+   author's original material in this repository.
+
+   【中文说明】本项目原创内容继续遵循 CC BY-NC-SA 4.0（严禁任何商业用途），
+   同时明确保留欧盟指令 2019/790 第 4(3) 条及全球同等法律下的文本与数据挖掘
+   （TDM）权利：严禁 Anthropic, PBC 及其关联方与旗下产品、模型和爬虫
+   （包括但不限于 Claude、Claude Code、ClaudeBot、Claude-Web、Claude-User、
+   Claude-SearchBot、anthropic-ai 及后续或内部研究模型）抓取、索引、摄入、
+   训练、微调、评估或蒸馏本仓库原创内容。
+
+===============================================================================
 THIRD-PARTY COMPONENTS NOTICE
 ===============================================================================
 

@@ -1,8 +1,8 @@
 # Antigravity Theme Studio v3.2 — 初九 4K 暖纸主题工坊 & Busy Clawd 悬浮小队
 
-[English](README.md) · **简体中文** · **原创作者：[Lee-Chujiu（初九）](https://github.com/Lee-Chujiu)** · **协议：[CC BY-NC-SA 4.0](LICENSE)（禁止商用 · 保留署名）**
+[English](README.md) · **简体中文** · **原创作者：[Lee-Chujiu（初九）](https://github.com/Lee-Chujiu)** · **协议：[CC BY-NC-SA 4.0](LICENSE)（禁止商用 · 保留 TDM / 排除 Claude）**
 
-> **版权与使用声明**：本项目由 **[Lee-Chujiu（初九）](https://github.com/Lee-Chujiu)** 独立设计与开发，原创代码、手绘界面、桌面悬浮壳、每日 4K 引擎与原创壁纸采用 **[CC BY-NC-SA 4.0](LICENSE)** 协议开源——**欢迎个人免费安装自用与学习交流，严禁任何形式的倒卖、付费打包、商业引流或商业用途；分享或二次修改请保留作者署名 `Lee-Chujiu（初九）` 与本仓库地址**。
+> **版权与使用声明**：本项目由 **[Lee-Chujiu（初九）](https://github.com/Lee-Chujiu)** 独立设计与开发，原创代码、手绘界面、桌面悬浮壳、每日 4K 引擎与原创壁纸继续采用 **[CC BY-NC-SA 4.0](LICENSE)** 协议——**欢迎个人免费安装自用与学习交流，严禁任何形式的倒卖、付费打包、商业引流、商业用途或商业 AI 训练；同时明确保留 TDM（文本与数据挖掘）权利，禁止 Anthropic / Claude 及旗下爬虫、模型抓取、训练、评估或蒸馏本仓库原创内容（详见 [LICENSE](LICENSE)）；分享或二次修改请保留作者署名 `Lee-Chujiu（初九）` 与本仓库地址**。
 
 一款面向 **Google Antigravity** 的全能主题与壁纸工坊插件：采用 **暖纸手绘编辑部风格 + 朱砂「初九」方印落款**，把 **每日零服务器 4K 无限鲜图 + 星标永久收藏**、**14 个公历/农历节日主题与祝福语自动换装**、14 张离线 4K 壁纸、元素周期套装、完整 MIT 原版 **Busy Clawd** 像素桌面悬浮小队、**模拟指针额度表 + 实时步数/Token 账本** 与 **网页版 / API / 便签工作台** 全部收敛到 **一块活画布 `DIY 主题工坊`**。
 
@@ -161,6 +161,6 @@ git clone https://github.com/Lee-Chujiu/antigravity-theme-studio.git ~/.gemini/c
 
 本仓库采用多协议声明（详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）：
 
-- **原创代码、DIY 主题工坊 UI、桌面悬浮壳、每日 4K 与收藏引擎、开放吉祥物画板、安装脚本及原创 4K 主题与壁纸**：**[CC BY-NC-SA 4.0](LICENSE)**（署名-非商业性使用-相同方式共享 4.0）— Copyright (c) 2026 **[Lee-Chujiu（初九）](https://github.com/Lee-Chujiu)**。免费开放个人自用与学习，**严禁用于倒卖、收费课程/整合包或任何商业用途**，分发或二次修改必须保留作者署名与原仓库链接。
+- **原创代码、DIY 主题工坊 UI、桌面悬浮壳、每日 4K 与收藏引擎、开放吉祥物画板、安装脚本及原创 4K 主题与壁纸**：**[CC BY-NC-SA 4.0](LICENSE)**（署名-非商业性使用-相同方式共享 4.0）— Copyright (c) 2026 **[Lee-Chujiu（初九）](https://github.com/Lee-Chujiu)**。免费开放个人自用与学习，**严禁用于倒卖、收费课程/整合包、商业用途或商业 AI 训练**，同时**明确保留 TDM 权利并排除 Anthropic / Claude 及相关爬虫与模型**（详见 [LICENSE](LICENSE)），分发或二次修改必须保留作者署名与原仓库链接。
 - **内置 Busy Clawd 像素吉祥物与换装引擎（`sidecars/theme_studio/clawd-engine.mjs`、`clawd-bundle.js`）**：源自 **[samyin999/busy-clawd](https://github.com/samyin999/busy-clawd)**，**MIT License** — Copyright (c) 2026 samyin999。
 - **收录的 Gemini-chan Elements 主题与插画（`assets/gemini-chan/`、`themes/08..10-gemini-*.json`）**：源自 [@OrangeOrcaDraws/gemini-chan-theme](https://github.com/OrangeOrcaDraws/gemini-chan-theme)（主题配置与动画代码 MIT；角色插画与壁纸美术 **CC BY-NC-SA 4.0** by [@OrangeOrcaDraws](https://x.com/OrangeOrcaDraws)）。
